@@ -3727,7 +3727,8 @@ sembrar: `_2_e29` en Castillos con dos ciudades (la capital junto al borde del m
 Rama `claude/medida-asalto-larga`. La segunda ejecución larga a velocidad real que pedía la Q10 de
 [SPEC-BOTS-ASSAULT](../specs/bots-assault.md) antes de tocar los números del asalto, ahora con los bots que fundan
 fuera de la vista (repaso de E35), juegan todas sus ciudades (E41) y buscan sitio alrededor de cualquiera (E42).
-Sólo mide; la propuesta que sale de las dos ejecuciones va en otra rama, como spec en `Draft`.
+Sólo mide; la propuesta que sale de las dos ejecuciones es [assault-balance.md](../specs/assault-balance.md), en
+`Draft` (rama `claude/slice-equilibrio-asalto`).
 
 **Cuentas.** La inmunidad es la fundación más 72 h, calculada al vuelo (`City.FallImmuneUntilMs`): unas cuentas
 `_e42` nuevas no habrían podido caer en 3 h. Sólo el juego `_e30` tenía las cuatro capitales fuera de la inmunidad (la
