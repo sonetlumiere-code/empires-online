@@ -3722,3 +3722,78 @@ sembrar: `_2_e29` en Castillos con dos ciudades (la capital junto al borde del m
 - **`_1_e29`** (Bronce, una ciudad, en (501, 235), junto al borde derecho) sigue sin sitio en las dos pasadas.
 - **Sin comprobar en el navegador:** la cuarta ciudad de `_3_e29` y la tercera de `_2_e29` en el mapa; el panel del
   navegador integrado no se usó en esta prueba.
+
+## Medida larga del asalto (2026-11-27)
+
+Rama `claude/medida-asalto-larga`. La segunda ejecución larga a velocidad real que pedía la Q10 de
+[SPEC-BOTS-ASSAULT](../specs/bots-assault.md) antes de tocar los números del asalto, ahora con los bots que fundan
+fuera de la vista (repaso de E35), juegan todas sus ciudades (E41) y buscan sitio alrededor de cualquiera (E42).
+Sólo mide; la propuesta que sale de las dos ejecuciones va en otra rama, como spec en `Draft`.
+
+**Cuentas.** La inmunidad es la fundación más 72 h, calculada al vuelo (`City.FallImmuneUntilMs`): unas cuentas
+`_e42` nuevas no habrían podido caer en 3 h. Sólo el juego `_e30` tenía las cuatro capitales fuera de la inmunidad (la
+de `_2_e30` desde las 20:19 del 2026-11-27); en `_e29` sólo la capital de `_2_e29`, y las `_e35` son inmunes hasta el
+2026-11-28. Se usan las `_e30` tal como estaban: `_1_e30` en Hierro, `_2_e30` en Bronce, `_3_e30` en Castillos, una
+ciudad cada uno, y el saqueador en Castillos, que no se siembra (ya pasó de Hierro).
+
+**La ejecución.** `pnpm run bots -- --web http://localhost:3001 --constructores 3 --saqueadores 1 --sufijo e30
+--semilla 42 --duracion 3h`, de 20:21 a 23:21 (2 h 59 min), con `main` en `5c5c3ff`, el servidor a velocidad real
+(asalto de 900 s, inmunidad de 72 h, muralla de 120 s × `production.speed`) y la Mac despierta con `caffeinate`.
+Registro `bots/runs/2026-11-27T23-21-03-788Z-42.jsonl` (sin versionar).
+
+**Antes de medir, un fallo arreglado** (precisión de `RN-BOT-014`, [bots-assault.md](../specs/bots-assault.md) §9.1):
+los 7 asaltos `blocked` de la prueba de E41 y del repaso de la piedra eran el saqueador abriendo la muralla de la 58,
+inmune, porque el motivo de la muralla tapaba el de la inmunidad. Sin el arreglo, cada refundada de esta ejecución
+habría vuelto a atraerlo.
+
+- **Asaltos y caídas:** 6 partidas de asalto (6 militares y 2 arietes cada una), 9 estandartes y **2 caídas en
+  2 h 59 min: 0,67 por hora**, lo mismo que la del 2026-11-25. `_2_e30` (Hierro, 25 de población): sale a los 12,9 min,
+  se reúne en 1 min 18 s, abre la muralla en 1,2 min, planta y **cae a los 900 s** (minuto 38,8), 25 min 57 s después
+  de salir; su muralla en obra (minuto 29,5) la derriban los arietes. `_1_e30` (Castillos, 18): sale a los 47,9 min,
+  cae a los 900 s del estandarte (minuto 75,4), 27 min 27 s después de salir, sin perder a nadie: con 631 de piedra por
+  hora no la rehízo. Las dos, exactamente a los 900 s de plantar.
+- **El que no cae:** `_3_e30` (Castillos, persa, 1 715 de piedra por hora) aguanta 4 partidas y 7 estandartes. En cada
+  una los arietes abren la muralla en ≈ 1,4 min, el estandarte se planta, y el defensor encarga otra muralla en los
+  30–80 ms siguientes; sus guerreros, que entrena uno tras otro (55 en la ejecución), matan a los arietes, y la muralla
+  se completa en 104 s y rompe el asalto (`wall_completed` 4 veces, a los 1,8, 3,7, 1,8 y 4,2 min de plantar). Con dos
+  arietes la partida gana a la obra (4 murallas en obra derribadas); con uno, no: la obra sube 1 500 de vida en 104 s
+  (≈ 14 por segundo) y un ariete derriba 40 cada 3 s (≈ 13). Las partidas vuelven por `too_few` (2) y `no_rams` (1); la
+  última seguía en pie al acabar. El portaestandarte (la misma unidad, 691) no muere nunca.
+- **Coste del atacante:** 17 bajas propias (1 en las dos caídas, 13 en los asaltos a `_3_e30`, 3 en una partida de
+  saqueo al principio), 7 arietes perdidos (6 contra `_3_e30`) y 4 entrenados en la ejecución (45 s cada uno); 72
+  enemigos muertos y 16 derribos. El atacante no pasa apuros de madera (12 541 por hora): el ariete no es lo que falta.
+- **Coste del defensor que aguanta:** `_3_e30` pierde 57 guerreros y 13 murallas, y rehace 6 (200 de piedra y 100 de
+  madera cada una) sin bajar de piedra.
+- **El vencido:** las dos caídas eran la única ciudad, así que refundan: la 72 de `_2_e30` en (122, 225) y la 74 de
+  `_1_e30` en (113, 159). Recuperan la población de antes en 15 s y 39 s. `_2_e30` levanta la muralla a los 30 min,
+  **funda su segunda ciudad** (la 75, en (91, 256), a 31 tiles) 50 min después de caer y pasa a Castillos 1 h 25 min
+  después de caer; `_1_e30` no levanta muralla y no encuentra sitio (`no_site` 3, `stuck` 1).
+- **La ciudad tomada (E36):** el saqueador se queda las dos, la 71 (de `_2_e30`, en Hierro) y la 73 (de `_1_e30`, en
+  Castillos), y las juega desde el minuto 39 y el 76: 8 de población en 3 min, 5 532 y 5 724 de madera por hora. Ninguna
+  ciudad sin jugar en ningún minuto.
+- **Fundaciones:** 1 lograda (la de `_2_e30` tras caer); `_3_e30` hace 25 búsquedas `no_site` y `_1_e30` pierde un
+  intento por `stuck`.
+- **Varados:** el barrido del saqueador encuentra en 6 vistas los 11 de población que faltaban, los militares y
+  arietes que las pasadas de E32 dejaron fuera de la vista (17 de vuelta); el de `_2_e30`, 14 en 9 vistas.
+
+**Las dos ejecuciones juntas** (2026-11-25 con `_e29` y 2026-11-27 con `_e30`, 6 h a velocidad real):
+
+| | 2026-11-25 (`_e29`) | 2026-11-27 (`_e30`) | Juntas |
+|---|---|---|---|
+| Partidas de asalto / estandartes | 5 / 5 | 6 / 9 | 11 / 14 |
+| Caídas (por hora) | 2 (0,67) | 2 (0,67) | 4 (0,67) |
+| De la salida a la caída | 28 min 31 s y 31 min 56 s | 25 min 57 s y 27 min 27 s | 26–32 min |
+| Bajas del atacante en las caídas | 0 y 0 | 1 y 0 | 1 |
+| Asaltos rotos por la muralla rehecha | 1 | 4 | 5 |
+| Partidas que vuelven cortas (`too_few`, `no_rams`) | 2 | 3 | 5 |
+| Rotos por la muerte del portaestandarte | 0 | 0 | 0 |
+| Arietes perdidos | 4 | 7 | 11 |
+
+- **Lo que dicen:** toda caída llega a los 900 s exactos de un estandarte en una ciudad que no rehízo la muralla
+  (sin piedra o con la obra derribada a tiempo), y no le cuesta casi nada al atacante. En las dos ejecuciones largas ningún asalto
+  lo rompe la muerte del portaestandarte: lo único que lo rompe es la muralla completa, que el defensor con piedra rehace en 104–120 s,
+  un octavo del plazo, por 200 de piedra. Contra él, cada intento cuesta al atacante 3–5 unidades y los dos arietes, y
+  ninguno de los dos defensores en Castillos con piedra cayó al primer intento (`_3_e29` cayó al segundo, sin bajas;
+  `_2_e29` y `_3_e30`, nunca). La inmunidad de 72 h no se puede medir en 3 h: lo que hace es sacar al vencido de la lista,
+  y por eso en las dos ejecuciones el saqueador acaba sólo con el blanco que no cae.
+- **Sin comprobar en el navegador:** nada visual cambia en esta medida.
