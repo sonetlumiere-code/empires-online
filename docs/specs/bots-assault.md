@@ -348,6 +348,10 @@ Lo que la implementación concreta dentro de las reglas y las decisiones:
   con 3 arietes perdidos y 7 murallas abiertas para nada (el defensor las rehízo con su piedra). Ahora el motivo se pide con la muralla quitada de los
   edificios (`reasonBeyondWall`): el blanco sólo se elige si, abierta, se podría asaltar, y la partida que llega a una
   así vuelve con `blocked` sin derribar nada (`assault.test.ts`, visto caer sin el arreglo). El HUD no cambia.
+- **Precisión (2026-11-27): la segunda ejecución larga**, en [milestones.md](../roadmap/milestones.md#medida-larga-del-asalto-2026-11-27):
+  2 caídas en 2 h 59 min (0,67 por hora) con las cuentas `_e30`, a los 900 s exactos del estandarte; 9 estandartes y
+  4 asaltos rotos por la muralla rehecha (en 104 s) contra `_3_e30`, en Castillos, que no cae. Con las dos, la Q10 pasa
+  a una spec propia con estos datos.
 
 ## 10. Decisiones de producto (2026-11-23)
 
