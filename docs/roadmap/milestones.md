@@ -3797,3 +3797,28 @@ habría vuelto a atraerlo.
   `_2_e29` y `_3_e30`, nunca). La inmunidad de 72 h no se puede medir en 3 h: lo que hace es sacar al vencido de la lista,
   y por eso en las dos ejecuciones el saqueador acaba sólo con el blanco que no cae.
 - **Sin comprobar en el navegador:** nada visual cambia en esta medida.
+
+## E43 — El equilibrio del asalto
+
+**Estado: EN CURSO (2026-11-28)**, rama `claude/slice-equilibrio-asalto`. Contrato:
+[SPEC-ASSAULT-BALANCE](../specs/assault-balance.md), propuesta el 2026-11-27 y aceptada el 2026-11-28: la persona
+usuaria aceptó sus siete decisiones con la recomendación del agente. [ADR-053](../decisions/ADR-053-wall-does-not-break-assault.md),
+sin migración. Nace de las dos ejecuciones largas del asalto (§E32 y la medida larga del 2026-11-27, arriba).
+
+**Objetivo.** Que la muralla que se completa durante un asalto no lo rompa: protege del siguiente, y el asalto en pie lo
+deciden el portaestandarte y su plazo.
+
+**Alcance.** El servidor deja de romper el asalto con la ciudad amurallada (`RN-SIEGE-015`,
+[INV-CITY-026](../invariants/city.md#inv-city-026)); los bots sostienen el asalto propio con la ciudad amurallada; la
+medida con una pasada corta y una ejecución larga con las cuentas `_e35`. **No entra** (spec §2): el plazo, la
+inmunidad, la muralla, el ariete, la defensa del constructor bot; mensajes, tablas o migraciones.
+
+### Entregables
+
+1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones; ADR-053; `INV-CITY-026` registrado sin
+   cobertura; precisiones de `RN-SIEGE-011` en [city-fall.md](../specs/city-fall.md), de §4.4 en
+   [bots-assault.md](../specs/bots-assault.md) y de `unit.assault` en [websocket-protocol.md](../specs/websocket-protocol.md).
+2. Servidor: `assaultBroken` sin la muralla, con el golden y el test de recuperación; `INV-CITY-026` verificado por
+   mutación.
+3. Bots: la partida que sostiene su asalto con la ciudad amurallada, con su test.
+4. Docs, `verify:full` y prueba en vivo (spec Q7): la pasada corta y la ejecución larga de 3 h con las `_e35`.

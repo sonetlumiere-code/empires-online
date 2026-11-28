@@ -970,6 +970,38 @@ la refundación con el nombre de la caída, `TestLaRefundadaLlevaElNombreBase` (
 
 ---
 
+<a id="inv-city-026"></a>
+## INV-CITY-026 — Un asalto en pie no termina porque la ciudad asaltada vuelva a estar amurallada
+
+| Campo | Valor |
+|---|---|
+| Severidad | ALTO |
+| Aplicación | DOMAIN, TEST |
+| Milestone | E43 |
+| Política ante violación | Sin detección en runtime; la garantía es estructural y de test |
+| Cobertura | **Sin cobertura**: registrado con [SPEC-ASSAULT-BALANCE](../specs/assault-balance.md) el 2026-11-28, antes de su código. |
+
+**Enunciado.** Mientras un asalto está en pie, que la ciudad asaltada pase a tener una muralla completa no lo termina:
+sólo lo terminan la unidad que sostiene el estandarte (muerta, con otra orden o fuera de su tile), el predicado de
+agresión (la paz, la protección del asaltante), la ausencia del asaltante o la caída a su plazo. Vale también para un
+asalto cargado al arrancar con la ciudad ya amurallada.
+
+**Razón.** Con la muralla como causa de fin, un defensor con piedra no caía nunca: la encargaba a los 30–80 ms de la
+brecha y se completaba en 104 s, un octavo del plazo ([SPEC-ASSAULT-BALANCE](../specs/assault-balance.md) §1,
+[ADR-053](../decisions/ADR-053-wall-does-not-break-assault.md)).
+
+**Cómo se garantiza.**
+
+- `DOMAIN` — `assaultBroken`, en la fase 5 del tick de `internal/game/simulation`, no mira `State.Walled`
+  (`RN-SIEGE-015`). Plantar sigue pidiendo la brecha (`RN-SIEGE-010`), así que la muralla protege del asalto siguiente.
+
+**Cómo se verifica.** Pendiente: los tests de §9 de la spec.
+
+**Violación en runtime.** Ninguna detección: un asalto roto de más no deja el estado incoherente, sólo da al defensor
+una defensa que la regla no le da.
+
+---
+
 ## Trazabilidad
 
 | Invariante | Componente propietario | Relacionado con |
@@ -999,3 +1031,4 @@ la refundación con el nombre de la caída, `TestLaRefundadaLlevaElNombreBase` (
 | INV-CITY-023 | `internal/persistence/postgres`, `internal/game/simulation` | [INV-CITY-020](#inv-city-020), [ADR-050](../decisions/ADR-050-city-fall.md), [ADR-051](../decisions/ADR-051-multi-city-capital.md) |
 | INV-CITY-024 | `internal/persistence/postgres`, `internal/game/simulation` | [INV-CITY-023](#inv-city-023), [ADR-052](../decisions/ADR-052-city-taken.md) |
 | INV-CITY-025 | `internal/domain/city`, `internal/persistence/postgres` | [INV-CITY-022](#inv-city-022), [INV-CITY-024](#inv-city-024) |
+| INV-CITY-026 | `internal/game/simulation` | [INV-CITY-021](#inv-city-021), [ADR-053](../decisions/ADR-053-wall-does-not-break-assault.md) |

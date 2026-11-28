@@ -136,7 +136,8 @@ bots juegan como clientes del protocolo fuera del servidor, con la red y el esta
 **2026-11-23**, de cómo una ciudad cae por un asalto durable y su caída la arrasa y refunda a su dueño en una sola
 transacción, sin que nadie se quede sin ciudad ni con dos; y ADR-051, del **2026-11-24**, de cómo un jugador puede tener
 dos ciudades en pie con una capital que responde por él y un hueco único por ciudad en la base; y ADR-052, del
-**2026-11-25**, de cómo la ciudad tomada es una fila nueva del vencedor que hereda los edificios completos de la caída.
+**2026-11-25**, de cómo la ciudad tomada es una fila nueva del vencedor que hereda los edificios completos de la caída; y ADR-053, del **2026-11-28**, de cómo la muralla que se completa durante un asalto
+no lo rompe.
 Todos los ficheros viven en este mismo directorio, `docs/decisions/`, y todos están en estado `Aceptado`;
 ADR-004, ADR-007, ADR-010, ADR-011 y ADR-012 llevan una nota de sustitución parcial (por ADR-014, ADR-031,
 ADR-019, ADR-013 y ADR-018).
@@ -195,6 +196,7 @@ ADR-019, ADR-013 y ADR-018).
 | [050](ADR-050-city-fall.md) | Una ciudad cae por un asalto durable, y su caída la arrasa y refunda a su dueño en una sola transacción | Aceptado | La ciudad caída se queda como fila con `fallen_at` y el dueño sigue inmutable; `city_assaults` como encargo durable al modo de `territory_claims`, con el predicado de agresión en cada tick y la protección del asaltado sólo al ordenar; el trabajo `CityFall` con las claves de las dos ciudades, que busca el sitio fuera del tick bajo el cerrojo de fundación y arrasa, refunda y resuelve lo que colgaba de la ciudad en una transacción, aplicada en la RAM en un solo comando; `cities_one_standing_per_owner` y el centro único parcial en `000030`; el snapshot nuevo a las sesiones del vencido. Descarta traspasar la ciudad, borrar la fila, refundar en otro trabajo, buscar el sitio en el tick, una vida para el Centro Urbano y cerrar las sesiones del vencido |
 | [051](ADR-051-multi-city-capital.md) | Un jugador puede tener dos ciudades en pie, con una capital que responde por él y un hueco único por ciudad en la base | Aceptado | La capital es la de id menor en pie y `State.CityOf` la devuelve; `cities.slot` (1 o 2) con un índice único parcial por dueño y hueco; la caída elige en su transacción arrasar sin refundar si queda otra; la fundación como encargo en dos fases |
 | [052](ADR-052-city-taken.md) | La ciudad tomada es una fila nueva del vencedor que hereda los edificios completos de la caída | Aceptado | Si el vencedor tiene hueco, la caída inserta una ciudad suya en el mismo centro con `taken_from_city_id`; los edificios completos cambian de ciudad en la misma transacción; ninguna fila cambia de dueño |
+| [053](ADR-053-wall-does-not-break-assault.md) | La muralla que se completa durante un asalto no lo rompe | Aceptado | Precisa ADR-050 §2: `assaultBroken` deja de mirar `State.Walled`; plantar sigue pidiendo la brecha, y la muralla rehecha protege del asalto siguiente |
 
 Decisiones que el proyecto aplica pero que **no** tienen ADR propio, y de las que por tanto no debe
 citarse ninguno: el monorepo pnpm con módulo Go (canon §2), el determinismo mediante `Clock` y

@@ -136,7 +136,7 @@ distancia. Un blanco amurallado pide al menos un ariete vivo en la partida.
 |---|---|---|
 | Muere el portaestandarte | La ciudad sin `assault`, su guerrero `DEAD` | Otro guerrero vivo planta el estandarte (`unit.assault`), si quedan. |
 | El defensor empieza a reconstruir la muralla | Un `WALL` de la ciudad en obra | Los arietes (y, si no hay, los guerreros de escolta) la derriban con `unit.demolish`: una ciudad en brecha admite cualquier golpe sobre cualquier edificio (`RN-SIEGE-004`), también uno en obra (`RN-COMBAT-029`). |
-| La muralla se completa | La ciudad amurallada, el asalto roto (`RN-SIEGE-011`) | Vuelve a §4.3 paso 2 con los arietes que queden. Sin arietes, la partida vuelve a casa. |
+| La muralla se completa | La ciudad amurallada, el asalto roto (`RN-SIEGE-011`) | Vuelve a §4.3 paso 2 con los arietes que queden. Sin arietes, la partida vuelve a casa. **Precisión (2026-11-28, [assault-balance.md](assault-balance.md)):** la muralla completa ya no rompe el asalto (`RN-SIEGE-015`); con el asalto propio en pie la partida sigue sosteniéndolo y no derriba la muralla. |
 | Llega la paz o la protección del asaltante | `INVALID_TARGET` o `CITY_PROTECTED` al replantar | La partida vuelve; el blanco se enfría como hoy. |
 | Quedan menos de `assaultMinWarriors` guerreros (por defecto 2) | — | La partida vuelve. |
 | Vence `assaultTimeoutMs` (por defecto 45 min) desde la salida | — | La partida vuelve. |

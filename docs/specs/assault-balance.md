@@ -8,13 +8,13 @@ durante los 900 s del plazo, y no una obra de 104 a 120 s.
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-ASSAULT-BALANCE` |
-| Estado | Draft (2026-11-27). Espera las decisiones de producto de §10; no se implementa hasta entonces. |
-| Milestone | Se abre en la aceptación (sería E43). |
+| Estado | Accepted (2026-11-28). Propuesta en `Draft` el 2026-11-27; la persona usuaria aceptó las siete recomendaciones de §10. |
+| Milestone | E43 El equilibrio del asalto |
 | Canon | §1.3 (el servidor es la única verdad), §9 (presencia y protección), §19 (niveles de test) |
 | Depende de | [city-fall.md](city-fall.md), [siege-engines.md](siege-engines.md), [combat-siege.md](combat-siege.md), [combat-response.md](combat-response.md), [bots-assault.md](bots-assault.md) |
-| Decisiones | Si se acepta la Q1 recomendada, un ADR nuevo (el 053) que precisa [ADR-050](../decisions/ADR-050-city-fall.md) §2: hoy fija que la ciudad que vuelve a estar amurallada rompe el asalto. Sin protocolo, base ni migración nuevos. |
-| Precisaría | `RN-SIEGE-011` de [city-fall.md](city-fall.md) («lo rompen … y la muralla completa»), la fila «La muralla se completa» de [bots-assault.md](bots-assault.md) §4.4 y el «Efectos» de `unit.assault` en [websocket-protocol.md](websocket-protocol.md) §7. |
-| Invariantes | Si se acepta, un invariante nuevo de la familia `INV-CITY` (§8) y una regla nueva, `RN-SIEGE-015` (§4.2). Cita [INV-CITY-021](../invariants/city.md#inv-city-021) e [INV-SEC-001](../invariants/security.md#inv-sec-001). |
+| Decisiones | [ADR-053](../decisions/ADR-053-wall-does-not-break-assault.md), que precisa [ADR-050](../decisions/ADR-050-city-fall.md) §2 (la ciudad que vuelve a estar amurallada rompía el asalto). Sin protocolo, base ni migración nuevos. |
+| Precisa | `RN-SIEGE-011` de [city-fall.md](city-fall.md) («lo rompen … y la muralla completa»), la fila «La muralla se completa» de [bots-assault.md](bots-assault.md) §4.4 y el «Efectos» de `unit.assault` en [websocket-protocol.md](websocket-protocol.md) §7. |
+| Invariantes | Registra [INV-CITY-026](../invariants/city.md#inv-city-026) (§8), sin cobertura hasta su implementación, y una regla nueva, `RN-SIEGE-015` (§4.2). Cita [INV-CITY-021](../invariants/city.md#inv-city-021) e [INV-SEC-001](../invariants/security.md#inv-sec-001). |
 
 ## 1. Objetivo
 
@@ -131,7 +131,7 @@ las otras causas. La razón de fin `WALLED` (`cityfall.EndWalled`) deja de escri
 
 ## 8. Invariantes
 
-Si se acepta, un invariante nuevo de la familia `INV-CITY`: **un asalto en pie no termina por completarse la muralla
+Registra [INV-CITY-026](../invariants/city.md#inv-city-026): **un asalto en pie no termina por completarse la muralla
 de la ciudad asaltada**, comprobado en la simulación y en la recuperación (el asalto cargado con la ciudad amurallada
 sigue hasta su plazo). Cita [INV-CITY-021](../invariants/city.md#inv-city-021) (un asalto activo por ciudad: no
 cambia) e [INV-SEC-001](../invariants/security.md#inv-sec-001).
@@ -145,20 +145,20 @@ cambia) e [INV-SEC-001](../invariants/security.md#inv-sec-001).
 | Unit (Vitest, `apps/bots`) | Con el asalto propio en pie y la ciudad amurallada, la partida sigue sosteniendo y no manda derribar la muralla; sin asalto propio y amurallada, vuelve a la brecha. |
 | Mutación | Volver a romper el asalto con la muralla completa hace caer el golden y el test de recuperación. |
 
-## 10. Preguntas de producto (para decidir)
+## 10. Decisiones de producto (2026-11-28)
 
-Cada fila deja la recomendación del agente, en negrita, y las alternativas. No se acepta ni se implementa hasta que
-la persona usuaria decida.
+La persona usuaria aceptó el 2026-11-28 la recomendación de cada pregunta. Cada fila deja la decisión (en negrita) y las
+alternativas que se descartaron. Son decisiones de producto, no de ingeniería: cambiarlas es cambiar la spec.
 
-| # | Pregunta | Recomendación | Alternativas |
-|---|---|---|---|
-| Q1 | ¿Qué hace la muralla rehecha durante un asalto? | **Nada al asalto en pie: no lo rompe; protege del siguiente.** Es lo que corta el «rehacer y ganar» de §1 punto 2 sin quitarle valor a la muralla, y el defensor gana si mata al portaestandarte, la contrajugada que el plazo de 900 s ya supone. | **No dejar encargar la muralla con un asalto en pie**: no basta, porque el defensor la encarga a los 30–80 ms de la brecha, antes del estandarte; **que la obra en brecha tarde el plazo del asalto** (900 s): parecido, pero con un número más que equilibrar; **dejarlo como está**: un defensor con piedra no cae mientras le dure (0 de 7 estandartes contra `_3_e30`), y el ajuste iría en los bots (más arietes por partida). |
-| Q2 | ¿El plazo del asalto? | **900 s, sin cambios.** Ninguna medida lo ha puesto a prueba: con Q1, por primera vez el defensor tendrá que matar al portaestandarte dentro del plazo, y eso es lo que mide la ejecución de Q7. | **600 s** (más caídas y más rápidas; poco tiempo para que una persona responda); **1 200 s** (más margen al defensor, a costa de que el atacante sostenga 20 min). |
-| Q3 | ¿La inmunidad de 72 h? | **Sin cambios.** En 3 h no se puede medir; sólo saca al vencido de la lista, que es su papel (no caer en bucle). | **24 h** (el vencido vuelve a ser blanco al día siguiente; con la caída que toma la ciudad, castiga mucho); **72 h sólo para la refundada**, no para una ciudad fundada (otra regla, y las fundaciones serían blanco al instante). |
-| Q4 | ¿El tiempo y el coste de la muralla (120 s × rasgo, 200 de piedra y 100 de madera)? | **Sin cambios.** Con Q1, el tiempo de la muralla sólo cuenta entre asaltos, que es donde debe proteger. | **Más lenta en brecha** (p. ej. 600 s mientras haya un enemigo en el anillo): otra condición que el cliente tendría que explicar; **más cara** (no cambia que 200 de piedra frenen a un asalto entero). |
-| Q5 | ¿El coste del ariete (150 de madera y 75 de piedra, 45 s)? | **Sin cambios.** Nunca fue lo que faltó: el saqueador entrena 4 en 3 h sin notarlo. | **Más barato o con más vida**, que sólo tendría sentido si se mantiene la muralla que rompe el asalto (Q1 «dejarlo como está»). |
-| Q6 | ¿La defensa del constructor bot? | **Sin cambios en este slice** (la Q4 de [bots-assault.md](bots-assault.md)): sus guardias responden solos, entrena guerreros y rehace la muralla. Así la medida de Q7 dice qué hace la regla con la defensa de hoy. | **Que sus guerreros vayan a por el portaestandarte** al recibir `CITY_ASSAULTED`: más parecido a una persona, pero cambia dos cosas a la vez; queda para otra spec si la medida dice que cae siempre. |
-| Q7 | ¿Cómo se mide? | **Una pasada corta** (asalto de 120 s, inmunidad 0, cuentas sembradas) para ver una muralla rehecha que no rompe el asalto, **y una ejecución larga de 3 h** a velocidad real con las cuentas `_e35`, todas fuera de su inmunidad desde las 04:02 del 2026-11-28, comparada con las dos de §1. | **Con `_3_e30`** y otras dos cuentas fuera de inmunidad (el defensor de §1 es el caso que importa, pero las `_1_e30` y `_2_e30` refundadas son inmunes hasta el 2026-11-30); **sólo la corta** (rápida, sin medida de equilibrio). |
+| # | Pregunta | Decisión |
+|---|---|---|
+| Q1 | ¿Qué hace la muralla rehecha durante un asalto? | **Nada al asalto en pie: no lo rompe; protege del siguiente.** Es lo que corta el «rehacer y ganar» de §1 punto 2 sin quitarle valor a la muralla, y el defensor gana si mata al portaestandarte, la contrajugada que el plazo de 900 s ya supone. Descartadas: **No dejar encargar la muralla con un asalto en pie**: no basta, porque el defensor la encarga a los 30–80 ms de la brecha, antes del estandarte; **que la obra en brecha tarde el plazo del asalto** (900 s): parecido, pero con un número más que equilibrar; **dejarlo como está**: un defensor con piedra no cae mientras le dure (0 de 7 estandartes contra `_3_e30`), y el ajuste iría en los bots (más arietes por partida). |
+| Q2 | ¿El plazo del asalto? | **900 s, sin cambios.** Ninguna medida lo ha puesto a prueba: con Q1, por primera vez el defensor tendrá que matar al portaestandarte dentro del plazo, y eso es lo que mide la ejecución de Q7. Descartadas: **600 s** (más caídas y más rápidas; poco tiempo para que una persona responda); **1 200 s** (más margen al defensor, a costa de que el atacante sostenga 20 min). |
+| Q3 | ¿La inmunidad de 72 h? | **Sin cambios.** En 3 h no se puede medir; sólo saca al vencido de la lista, que es su papel (no caer en bucle). Descartadas: **24 h** (el vencido vuelve a ser blanco al día siguiente; con la caída que toma la ciudad, castiga mucho); **72 h sólo para la refundada**, no para una ciudad fundada (otra regla, y las fundaciones serían blanco al instante). |
+| Q4 | ¿El tiempo y el coste de la muralla (120 s × rasgo, 200 de piedra y 100 de madera)? | **Sin cambios.** Con Q1, el tiempo de la muralla sólo cuenta entre asaltos, que es donde debe proteger. Descartadas: **Más lenta en brecha** (p. ej. 600 s mientras haya un enemigo en el anillo): otra condición que el cliente tendría que explicar; **más cara** (no cambia que 200 de piedra frenen a un asalto entero). |
+| Q5 | ¿El coste del ariete (150 de madera y 75 de piedra, 45 s)? | **Sin cambios.** Nunca fue lo que faltó: el saqueador entrena 4 en 3 h sin notarlo. Descartadas: **Más barato o con más vida**, que sólo tendría sentido si se mantiene la muralla que rompe el asalto (Q1 «dejarlo como está»). |
+| Q6 | ¿La defensa del constructor bot? | **Sin cambios en este slice** (la Q4 de [bots-assault.md](bots-assault.md)): sus guardias responden solos, entrena guerreros y rehace la muralla. Así la medida de Q7 dice qué hace la regla con la defensa de hoy. Descartadas: **Que sus guerreros vayan a por el portaestandarte** al recibir `CITY_ASSAULTED`: más parecido a una persona, pero cambia dos cosas a la vez; queda para otra spec si la medida dice que cae siempre. |
+| Q7 | ¿Cómo se mide? | **Una pasada corta** (asalto de 120 s, inmunidad 0, cuentas sembradas) para ver una muralla rehecha que no rompe el asalto, **y una ejecución larga de 3 h** a velocidad real con las cuentas `_e35`, todas fuera de su inmunidad desde las 04:02 del 2026-11-28, comparada con las dos de §1. Descartadas: **Con `_3_e30`** y otras dos cuentas fuera de inmunidad (el defensor de §1 es el caso que importa, pero las `_1_e30` y `_2_e30` refundadas son inmunes hasta el 2026-11-30); **sólo la corta** (rápida, sin medida de equilibrio). |
 
 ## 11. Documentos relacionados
 
