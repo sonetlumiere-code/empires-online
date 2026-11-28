@@ -223,6 +223,7 @@ export type RaidKind = 'pillage' | 'assault';
 export type AssaultStage = 'breach' | 'plant' | 'hold';
 
 /** Por qué se rompió un asalto plantado (SPEC-BOTS-ASSAULT §4.7). */
+/** `wall_completed` ya no sale (RN-SIEGE-015); se queda para leer registros antiguos. */
 export type AssaultBreak = 'holder_died' | 'wall_completed' | 'peace' | 'protected';
 
 /** Por qué vuelve una partida de asalto sin la caída (§4.4). */
@@ -1356,16 +1357,15 @@ function assaultStrike(
   if (ours) {
     if (r.stage !== 'hold') r = { ...r, stage: 'hold', holder: ours.unitId, planted: r.planted + 1 };
   } else if (r.stage === 'hold') {
-    // Se rompió (RN-SIEGE-011): por qué, con lo que se ve.
+    // Se rompió (RN-SIEGE-011): por qué, con lo que se ve. La muralla completa ya no lo
+    // rompe (RN-SIEGE-015): con el portaestandarte vivo, la causa la sabe el servidor.
     const holder = r.holder === null ? undefined : units.get(r.holder);
     const dead = r.holder === null || !r.warriors.includes(r.holder) || holder?.status === 'DEAD';
     const lastBreak: AssaultBreak = dead
       ? 'holder_died'
-      : isWalled
-        ? 'wall_completed'
-        : view.city.presenceState === 'PROTECTED'
-          ? 'protected'
-          : 'peace';
+      : view.city.presenceState === 'PROTECTED'
+        ? 'protected'
+        : 'peace';
     r = { ...r, stage: isWalled ? 'breach' : 'plant', holder: null, breaks: r.breaks + 1, lastBreak };
     if (lastBreak === 'peace' || lastBreak === 'protected') return { ...r, abandon: 'blocked' };
   }
@@ -1381,7 +1381,9 @@ function assaultStrike(
     }
   };
 
-  if (isWalled) {
+  // Con el asalto propio en pie, la muralla que se completa no lo rompe (RN-SIEGE-015):
+  // se sigue sosteniendo y no se derriba.
+  if (isWalled && !ours) {
     // La brecha: sólo el ariete golpea la muralla completa (RN-SIEGE-004, RN-BOT-014), y
     // sólo si, abierta, la ciudad se podría asaltar (inmune, protegida, en paz…: se vuelve).
     const fighter = fighterIds.map((id) => units.get(id)).find((u) => u !== undefined && u.status !== 'DEAD');

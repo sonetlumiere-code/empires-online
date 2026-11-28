@@ -33,7 +33,8 @@ const (
 	EndUnit = "UNIT"
 	// EndBlocked: la paz, o el asaltante ausente o protegido.
 	EndBlocked = "BLOCKED"
-	// EndWalled: la ciudad volvió a estar amurallada.
+	// EndWalled: la ciudad volvió a estar amurallada. Desde SPEC-ASSAULT-BALANCE
+	// (ADR-053) no se escribe; se conserva para leer los asaltos terminados así.
 	EndWalled = "WALLED"
 	// EndConflict: la base rechazó la caída.
 	EndConflict = "CONFLICT"

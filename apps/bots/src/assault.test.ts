@@ -330,11 +330,28 @@ describe('el asalto reunido (SPEC-BOTS-ASSAULT §4.3, §4.4)', () => {
     expect(types(noRams.commands)).toEqual(['unit.demolish', 'unit.demolish']);
   });
 
-  it('la muralla se completa: el asalto se rompe y los arietes vuelven a por ella', () => {
-    const v = view({ city: ironCity(), units: [warrior(1, { x: 137, y: 100 }), ...near.slice(1), ...rams], foreignCities: [victim()], foreignBuildings: [WALL] });
+  it('RN-SIEGE-015: con el asalto propio en pie y la muralla completa, la partida sigue sosteniéndolo', () => {
+    // SPEC-ASSAULT-BALANCE: la muralla que se completa ya no rompe el asalto; derribarla
+    // no sirve de nada y el estandarte no se vuelve a contar.
+    const held = victim({ assault: { playerId: ME, unitId: 1, startedAtMs: NOW, endsAtMs: NOW + 900_000 } });
+    const v = view({ city: ironCity(), units: [warrior(1, { status: 'CLAIMING' }), ...near.slice(1), ...rams], foreignCities: [held], foreignBuildings: [WALL] });
     const { commands, memory } = decide(v, saqueador, withRaid(assaultRaid({ stage: 'hold', holder: 1, planted: 1 })), NOW, rng(), solo);
-    expect(memory.raid).toMatchObject({ breaks: 1, lastBreak: 'wall_completed', stage: 'breach', holder: null });
-    expect(types(commands)).toEqual(['unit.demolish', 'unit.demolish']);
+    expect(memory.raid).toMatchObject({ stage: 'hold', holder: 1, planted: 1, breaks: 0 });
+    expect(memory.raid?.abandon).toBeNull();
+    expect(commands.filter((c) => c.type === 'unit.demolish')).toEqual([]);
+  });
+
+  it('amurallada y sin el asalto propio: con el portaestandarte muerto vuelve a la brecha; vivo, se rompió por otra causa', () => {
+    const memory = onRaidLoss(withRaid(assaultRaid({ stage: 'hold', holder: 1, planted: 1 })), 1);
+    const v = view({ city: ironCity(), units: [...near.slice(1), ...rams], foreignCities: [victim()], foreignBuildings: [WALL] });
+    const dead = decide(v, saqueador, memory, NOW, rng(), solo);
+    expect(dead.memory.raid).toMatchObject({ breaks: 1, lastBreak: 'holder_died', stage: 'breach', holder: null });
+    expect(types(dead.commands)).toEqual(['unit.demolish', 'unit.demolish']);
+
+    const alive = view({ city: ironCity(), units: [warrior(1, { x: 137, y: 100 }), ...near.slice(1), ...rams], foreignCities: [victim()], foreignBuildings: [WALL] });
+    const other = decide(alive, saqueador, withRaid(assaultRaid({ stage: 'hold', holder: 1, planted: 1 })), NOW, rng(), solo);
+    expect(other.memory.raid?.abandon).toBe('blocked');
+    expect(other.commands.filter((c) => c.type === 'unit.demolish')).toEqual([]);
   });
 
   it('vuelve con menos de 2 militares, sin arietes contra una amurallada, o al vencer su plazo', () => {
