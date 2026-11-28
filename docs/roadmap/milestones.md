@@ -3879,6 +3879,8 @@ Servidor (de la rama) y web de desarrollo en esta Mac; `pnpm run bots -- --web h
 - **Hallazgos para otra spec:** el saqueador da piedra en los tratos aunque le falte para los arietes (su reserva de
   piedra en Hierro, `bots-assault.md` §4.8, no frena el comercio); la partida sigue derribando la muralla **en obra**
   mientras sostiene (`RN-BOT-016`), que ya no le sirve (spec §9.1). Ninguna fundación en las `_e35`: el anillo de sus
-  ciudades no tiene sitio libre.
+  ciudades no tiene sitio libre. La propuesta es [bots-ram-stone.md](../specs/bots-ram-stone.md), en `Draft` (rama
+  `claude/slice-piedra-arietes`); su §1.1 precisa la lectura del registro: sí recolecta piedra (unos 740 por hora) y lo
+  que se la come es la elaboración de su bien (810 de piedra entre los minutos 34 y 113), más que los tratos (140).
 - **Sin comprobar en el navegador:** la muralla completa con la cuenta atrás del asalto aún en marcha; el panel del
   navegador integrado no se usó (el cliente no cambia: pinta `CityView.assault` y la muralla como antes).
