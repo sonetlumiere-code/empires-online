@@ -3879,8 +3879,36 @@ Servidor (de la rama) y web de desarrollo en esta Mac; `pnpm run bots -- --web h
 - **Hallazgos para otra spec:** el saqueador da piedra en los tratos aunque le falte para los arietes (su reserva de
   piedra en Hierro, `bots-assault.md` §4.8, no frena el comercio); la partida sigue derribando la muralla **en obra**
   mientras sostiene (`RN-BOT-016`), que ya no le sirve (spec §9.1). Ninguna fundación en las `_e35`: el anillo de sus
-  ciudades no tiene sitio libre. La propuesta es [bots-ram-stone.md](../specs/bots-ram-stone.md), en `Draft` (rama
-  `claude/slice-piedra-arietes`); su §1.1 precisa la lectura del registro: sí recolecta piedra (unos 740 por hora) y lo
+  ciudades no tiene sitio libre. La propuesta es [bots-ram-stone.md](../specs/bots-ram-stone.md) (§E44,
+  abajo); su §1.1 precisa la lectura del registro: sí recolecta piedra (unos 740 por hora) y lo
   que se la come es la elaboración de su bien (810 de piedra entre los minutos 34 y 113), más que los tratos (140).
 - **Sin comprobar en el navegador:** la muralla completa con la cuenta atrás del asalto aún en marcha; el panel del
   navegador integrado no se usó (el cliente no cambia: pinta `CityView.assault` y la muralla como antes).
+
+## E44 — La piedra de los arietes
+
+**Estado: EN CURSO (2026-11-28)**, en la rama `claude/slice-piedra-arietes`. Contrato:
+[SPEC-BOTS-RAM-STONE](../specs/bots-ram-stone.md), propuesta y aceptada el 2026-11-28: la persona usuaria aceptó sus
+cinco decisiones con la recomendación del agente. Sin ADR nuevo: no cambia el servidor, ni el protocolo, ni la base.
+Nace de la ejecución larga de E43 (§E43, arriba): el saqueador pasa 78,7 min sin arietes porque la elaboración de su
+bien y sus tratos se comen la piedra, y sus arietes y su escolta mueren derribando la muralla en obra mientras sostiene.
+
+**Objetivo.** Que el saqueador rehaga sus arietes en cuanto los pierde y que la partida sostenga su asalto sin
+exponerlos.
+
+**Alcance.** En `apps/bots`: la reserva de los arietes antes de elaborar y de comerciar (`RN-BOT-027`); la partida que
+no derriba nada con su asalto en pie (`RN-BOT-028`, que precisa `RN-BOT-016`); las medidas nuevas del resumen (spec
+§4.5). **No entra** (spec §2): el constructor, la tabla de precios, `goalOf`, la recolección, el servidor, el protocolo
+y el cliente web.
+
+### Entregables
+
+1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones; `RN-BOT-027` y `RN-BOT-028`, con precisiones de
+   `RN-BOT-010` y §9.1 de [bots-trade.md](../specs/bots-trade.md), de `RN-BOT-016`, §4.4 y §4.8 de
+   [bots-assault.md](../specs/bots-assault.md) y de las reglas en [bots.md](../specs/bots.md). Sin invariantes.
+2. **PENDIENTE** — Bots: la reserva y la partida que sostiene sin derribar, con sus tests (`decide.test.ts`,
+   `commerce.test.ts`, `assault.test.ts`).
+3. **PENDIENTE** — Resumen (spec §4.5, `log.test.ts`); docs (`docs/architecture/frontend.md`, spec §9.1);
+   `verify:full`.
+4. **PENDIENTE** — Prueba en vivo (spec Q5): la pasada corta de 60 min; la ejecución larga de 3 h con las `_e35`, desde
+   el 2026-12-01 a las 06:28.

@@ -274,7 +274,7 @@ Continúan las de [bots.md](bots.md) §4.7.
 |---|---|
 | `RN-BOT-008` | Sin `--con-humanos`, un bot sólo propone o acepta tratados y tratos con jugadores cuyo nombre empieza por `bot_`. Las compras del mercado pueden ser a cualquiera, porque el mercado es anónimo para quien compra ([markets.md](markets.md)). |
 | `RN-BOT-009` | Un bot nunca propone un trato, publica, compra ni propone un tratado que el HUD tendría deshabilitado con el mismo espejo (extensión de `RN-BOT-002` a los paneles de diplomacia, comercio y mercado). |
-| `RN-BOT-010` | Un bot acepta un trato sólo si lo que recibe vale, según su tabla de precios, al menos lo que da, y si lo que da no le deja por debajo de su siguiente meta. |
+| `RN-BOT-010` | Un bot acepta un trato sólo si lo que recibe vale, según su tabla de precios, al menos lo que da, y si lo que da no le deja por debajo de su siguiente meta. **Precisión (2026-11-28, [bots-ram-stone.md](bots-ram-stone.md), E44):** desde Hierro, el saqueador tampoco por debajo de lo que cuestan sus arietes (`RN-BOT-027`); en Castillos no hay siguiente meta y era su único suelo. |
 | `RN-BOT-011` | Un saqueador nunca propone ni acepta `NON_AGGRESSION` ni `ALLIANCE`. |
 | `RN-BOT-012` | Una partida de saqueo no ordena `unit.pillage` hasta estar reunida (o vencido `rallyTimeoutMs` con al menos `raidMinParty` guerreros), y entonces lo ordena a todos sin intercalar otras órdenes. |
 | `RN-BOT-013` | **Precisión (2026-11-22, [trade-reach.md](trade-reach.md), E30).** Un bot no vuelve a proponer ni a aceptar un trato, durante la misma ejecución, con un jugador con el que una propuesta o una aceptación volvió con `PATH_TOO_LONG` o `PATH_NOT_FOUND`, ni a comprar una oferta del mercado que volvió así. Las ciudades no se mueven y el terreno es inmutable: la ruta no va a aparecer. Sustituye, para esos códigos, el enfriamiento de blanco de §5. |
@@ -337,7 +337,9 @@ Lo que la implementación concreta dentro de las reglas y las decisiones:
   §4.6. El ariete no responde porque no ataca (`CanAttack` falso).
 - **El saqueador elabora su bien.** Para que Q1 tenga sentido, su perfil levanta el taller y elabora hasta 40 de su
   bien, guardando 30 para tres unidades de civilización ([bots.md](bots.md) §4.3, precisión). No construye mercado
-  (Q4).
+  (Q4). **Precisión (2026-11-28, [bots-ram-stone.md](bots-ram-stone.md), E44):** desde Hierro elabora sólo por encima
+  de la reserva de sus arietes (`RN-BOT-027`): en Castillos, la elaboración que reponía las pieles regaladas en tratos
+  le dejó 78,7 min sin arietes.
 - **Orden de las reglas.** El comercio va después de investigar y antes de los guardias del constructor: con dos
   órdenes por despertar (`RN-BOT-003`), recolectar, construir e investigar van antes. `market.list` cuenta como una de
   las dos.
