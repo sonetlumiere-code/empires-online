@@ -8,7 +8,7 @@ durante los 900 s del plazo, y no una obra de 104 a 120 s.
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-ASSAULT-BALANCE` |
-| Estado | Accepted (2026-11-28). Propuesta en `Draft` el 2026-11-27; la persona usuaria aceptó las siete recomendaciones de §10. |
+| Estado | Implemented (2026-11-28). Propuesta en `Draft` el 2026-11-27; la persona usuaria aceptó las siete recomendaciones de §10; en `main` desde la fusión `34ef49e`, con la CI en verde. |
 | Milestone | E43 El equilibrio del asalto |
 | Canon | §1.3 (el servidor es la única verdad), §9 (presencia y protección), §19 (niveles de test) |
 | Depende de | [city-fall.md](city-fall.md), [siege-engines.md](siege-engines.md), [combat-siege.md](combat-siege.md), [combat-response.md](combat-response.md), [bots-assault.md](bots-assault.md) |

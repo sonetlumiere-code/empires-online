@@ -3800,8 +3800,7 @@ habría vuelto a atraerlo.
 
 ## E43 — El equilibrio del asalto
 
-**Estado: HECHO en la rama (2026-11-28)**, `claude/slice-equilibrio-asalto`, fusionado en `main` local sin empujar;
-pasa a `Implemented` con la CI en verde. Contrato:
+**Estado: HECHO (2026-11-28)**, en `main` desde la fusión `34ef49e` (rama `claude/slice-equilibrio-asalto`), con la CI en verde. Contrato:
 [SPEC-ASSAULT-BALANCE](../specs/assault-balance.md), propuesta el 2026-11-27 y aceptada el 2026-11-28: la persona
 usuaria aceptó sus siete decisiones con la recomendación del agente. [ADR-053](../decisions/ADR-053-wall-does-not-break-assault.md),
 sin migración. Nace de las dos ejecuciones largas del asalto (§E32 y la medida larga del 2026-11-27, arriba).
