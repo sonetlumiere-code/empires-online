@@ -3727,7 +3727,8 @@ sembrar: `_2_e29` en Castillos con dos ciudades (la capital junto al borde del m
 Rama `claude/medida-asalto-larga`. La segunda ejecución larga a velocidad real que pedía la Q10 de
 [SPEC-BOTS-ASSAULT](../specs/bots-assault.md) antes de tocar los números del asalto, ahora con los bots que fundan
 fuera de la vista (repaso de E35), juegan todas sus ciudades (E41) y buscan sitio alrededor de cualquiera (E42).
-Sólo mide; la propuesta que sale de las dos ejecuciones va en otra rama, como spec en `Draft`.
+Sólo mide; la propuesta que sale de las dos ejecuciones es [assault-balance.md](../specs/assault-balance.md), en
+`Draft` (rama `claude/slice-equilibrio-asalto`).
 
 **Cuentas.** La inmunidad es la fundación más 72 h, calculada al vuelo (`City.FallImmuneUntilMs`): unas cuentas
 `_e42` nuevas no habrían podido caer en 3 h. Sólo el juego `_e30` tenía las cuatro capitales fuera de la inmunidad (la
@@ -3796,3 +3797,89 @@ habría vuelto a atraerlo.
   `_2_e29` y `_3_e30`, nunca). La inmunidad de 72 h no se puede medir en 3 h: lo que hace es sacar al vencido de la lista,
   y por eso en las dos ejecuciones el saqueador acaba sólo con el blanco que no cae.
 - **Sin comprobar en el navegador:** nada visual cambia en esta medida.
+
+## E43 — El equilibrio del asalto
+
+**Estado: HECHO en la rama (2026-11-28)**, `claude/slice-equilibrio-asalto`, fusionado en `main` local sin empujar;
+pasa a `Implemented` con la CI en verde. Contrato:
+[SPEC-ASSAULT-BALANCE](../specs/assault-balance.md), propuesta el 2026-11-27 y aceptada el 2026-11-28: la persona
+usuaria aceptó sus siete decisiones con la recomendación del agente. [ADR-053](../decisions/ADR-053-wall-does-not-break-assault.md),
+sin migración. Nace de las dos ejecuciones largas del asalto (§E32 y la medida larga del 2026-11-27, arriba).
+
+**Objetivo.** Que la muralla que se completa durante un asalto no lo rompa: protege del siguiente, y el asalto en pie lo
+deciden el portaestandarte y su plazo.
+
+**Alcance.** El servidor deja de romper el asalto con la ciudad amurallada (`RN-SIEGE-015`,
+[INV-CITY-026](../invariants/city.md#inv-city-026)); los bots sostienen el asalto propio con la ciudad amurallada; la
+medida con una pasada corta y una ejecución larga con las cuentas `_e35`. **No entra** (spec §2): el plazo, la
+inmunidad, la muralla, el ariete, la defensa del constructor bot; mensajes, tablas o migraciones.
+
+### Entregables
+
+1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones; ADR-053; `INV-CITY-026` registrado sin
+   cobertura; precisiones de `RN-SIEGE-011` en [city-fall.md](../specs/city-fall.md), de §4.4 en
+   [bots-assault.md](../specs/bots-assault.md) y de `unit.assault` en [websocket-protocol.md](../specs/websocket-protocol.md).
+2. **HECHO** — Servidor: `assaultBroken` sin la muralla, con los tests de simulación y de recuperación
+   (`city_fall_test.go`); `INV-CITY-026` ✓, verificado por mutación.
+3. **HECHO** — Bots: la partida que sostiene su asalto con la ciudad amurallada, con sus tests (`assault.test.ts`) y el
+   fallo que destaparon (spec §9.1).
+4. **HECHO** — Docs (spec §9.1, `city-fall.md`, `frontend.md`, invariantes), `verify:full` en verde y prueba en vivo
+   (spec Q7), abajo: dos pasadas cortas y la ejecución larga de 3 h con las `_e35`.
+
+### Prueba en vivo (2026-11-28)
+
+Servidor (de la rama) y web de desarrollo en esta Mac; `pnpm run bots -- --web http://localhost:3001 --constructores 3
+--saqueadores 1`. Registros en `bots/runs/` (sin versionar).
+
+- **Pasada corta 1** (`--sufijo e30 --semilla 43 --duracion 30m`, `EO_CITY_ASSAULT_SECONDS=120`,
+  `EO_CITY_FALL_IMMUNITY_HOURS=0`): el saqueador tumba la refundada de `_2_e30` a los 120 s del estandarte, sin bajas.
+  No enseña lo de la Q7: los dos arietes derriban cada muralla en obra (3) antes de que se complete.
+- **Pasada corta 2** (`--semilla 44 --duracion 60m`, asalto de 600 s para que el defensor tenga tiempo, inmunidad 0):
+  contra la colonia de `_2_e30` (la 75, en Hierro), la brecha y el estandarte a los 11,8 min; muere un ariete y **la
+  muralla se completa a los 13,56 min, 1,7 min después del estandarte, sin romper el asalto** (`wall rebuilt` del
+  defensor y ningún `broken` del saqueador); la ciudad cae a los 600 s exactos (minuto 21,83). Después cae la capital
+  de `_1_e30` (Castillos, sin muralla) a los 600 s, y el tercer asalto sigue en pie al acabar. **2 caídas en 60 min**.
+- **Ejecución larga** (2026-11-28, `--sufijo e35 --semilla 42 --duracion 3h`, de 04:03 a 07:03, la rama en `a9950ee`,
+  velocidad real: asalto de 900 s, inmunidad de 72 h, ya vencida para las cuatro). Las `_e35` tal como estaban:
+  `_1_e35` y `_2_e35` en Hierro, `_3_e35` en Bronce, una ciudad cada uno, y el saqueador en Castillos. Registro
+  `bots/runs/2026-11-28T07-03-03-314Z-42.jsonl`.
+  - **Asaltos y caídas:** 4 partidas de asalto, 4 estandartes y **2 caídas en 2 h 59 min, 0,67 por hora**. `_2_e35`
+    (Hierro) cae a los 900 s del estandarte, 15 min 59 s después de salir, sin bajas: los arietes derriban sus cuatro
+    murallas en obra. `_3_e35`, ya en Castillos, cae al segundo intento, 23 min 21 s después de salir, con los dos
+    arietes muertos a los 5 y 11 min del estandarte y la escolta sosteniéndolo.
+  - **Ninguno roto por la muralla.** Contra `_1_e35` (Hierro) **la muralla se completa dos veces durante el asalto**
+    (a los 5,8 y 7,7 min del estandarte) y el asalto sigue. Los dos que no cuajan vuelven por `too_few`: el defensor
+    mata a la escolta (a los 14,7 min del estandarte contra `_3_e35`, 20 s antes de la caída, y a los 9,6 min contra
+    `_1_e35`). Es la contrajugada que pedía la Q1.
+  - **Coste del atacante:** 12 bajas propias, todas en los dos asaltos que no cuajan y en la segunda caída; 6 arietes
+    perdidos; 64 enemigos muertos.
+  - **Lo que frena al saqueador es la piedra.** Tras perder los arietes en el minuto 34, no tiene los 75 de piedra de
+    otro hasta el minuto 112: la piedra se queda entre 5 y 52 (no recolecta piedra, y en sus tratos acepta dar 20 de
+    piedra por 40 de madera una docena de veces). Mientras, 16 partidas de saqueo contra la refundada de `_2_e35`,
+    inmune al asalto (2 592 de madera). Con la piedra de sus ciudades tomadas, desde el minuto 120 entrena los arietes
+    en el acto.
+  - **El vencido:** `_2_e35` refunda (la 81) y recupera la población en 49 s, levanta la muralla a los 10 min 51 s y
+    pasa a Castillos 50 min después de caer; `_3_e35` refunda (la 83), recupera la población en 15 s y no levanta
+    muralla. El saqueador se queda las dos (la 80 y la 82) y las juega (8 de población, 7 009 y 8 647 de madera por
+    hora). Ninguna fundación: 66 búsquedas `no_site`.
+
+**Las tres ejecuciones largas** (6 h con la regla de antes y 3 h con la de E43):
+
+| | Antes (`_e29` y `_e30`) | E43 (`_e35`) |
+|---|---|---|
+| Estandartes / caídas | 14 / 4 (29 %) | 4 / 2 (50 %) |
+| Caídas por hora | 0,67 | 0,67 |
+| Rotos por la muralla rehecha | 5 | 0 (dos murallas completadas durante un asalto) |
+| Vuelven porque el defensor mata a la escolta (`too_few`) | 4 | 2 |
+| Bajas del atacante en las caídas | 1 en 4 | 2 en 2 |
+| Bajas del atacante en los asaltos que no cuajan | 23 en 7 partidas | 10 en 2 |
+
+- **Lo que dice:** la muralla ya no decide el asalto en pie; lo decide la pelea, y el defensor gana la mitad de las
+  veces matando a la escolta. Las caídas por hora no suben porque el saqueador pasa 80 min sin arietes por la piedra;
+  no es el coste del ariete (Q5) sino que el bot saqueador regala la piedra en sus tratos y no la recolecta.
+- **Hallazgos para otra spec:** el saqueador da piedra en los tratos aunque le falte para los arietes (su reserva de
+  piedra en Hierro, `bots-assault.md` §4.8, no frena el comercio); la partida sigue derribando la muralla **en obra**
+  mientras sostiene (`RN-BOT-016`), que ya no le sirve (spec §9.1). Ninguna fundación en las `_e35`: el anillo de sus
+  ciudades no tiene sitio libre.
+- **Sin comprobar en el navegador:** la muralla completa con la cuenta atrás del asalto aún en marcha; el panel del
+  navegador integrado no se usó (el cliente no cambia: pinta `CityView.assault` y la muralla como antes).

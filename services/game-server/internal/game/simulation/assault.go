@@ -613,10 +613,9 @@ func (s *Simulation) assaultBroken(as *assaultState, now time.Time) string {
 	if !ok {
 		return cityfall.EndUnit
 	}
-	// RN-SIEGE-011: la ciudad que vuelve a estar amurallada lo rompe.
-	if s.state.Walled(c.ID) {
-		return cityfall.EndWalled
-	}
+	// SPEC-ASSAULT-BALANCE RN-SIEGE-015 (ADR-053): la ciudad que vuelve a estar
+	// amurallada ya no lo rompe; la muralla protege del asalto siguiente, porque
+	// plantar pide la brecha (RN-SIEGE-010).
 	// RN-COMBAT-041: la paz y la protección del asaltante, en cada tick.
 	if code, _ := s.assaultBlocked(u, c, u.Tile(), now, false); code != "" {
 		return cityfall.EndBlocked

@@ -385,7 +385,6 @@ func TestLoQueRompeUnAsalto(t *testing.T) {
 			propia, _ := h.state.City(h.cityID)
 			propia.Faction = "ORDER"
 		}, cityfall.EndBlocked},
-		{"la muralla se completa", func(h *harness, c *city.City) { conMuralla(h, c, true, 0) }, cityfall.EndWalled},
 		{"el asaltante se protege", func(h *harness, _ *city.City) {
 			propia, _ := h.state.City(h.cityID)
 			propia.PresenceState = city.PresenceProtected
@@ -422,6 +421,77 @@ func TestLoQueRompeUnAsalto(t *testing.T) {
 		assert.Empty(t, store.endReasons())
 		assert.Equal(t, 1, store.fallCount(), "cae aunque su dueño se haya desconectado")
 	})
+}
+
+// SPEC-ASSAULT-BALANCE RN-SIEGE-015 e INV-CITY-026: la muralla que se completa
+// a mitad del plazo no rompe el asalto, y la ciudad cae en el tick exacto de
+// los 900 s; amurallada, impide el asalto siguiente si éste se rompe por otra
+// causa.
+func TestLaMurallaQueSeCompletaNoRompeElAsalto(t *testing.T) {
+	t.Run("cae a su plazo con la muralla completa", func(t *testing.T) {
+		h, store, enemigo, ciudad := escenarioDeCaida(t, nil)
+		h.asaltar(sitiadorID, ciudad.ID)
+		h.tick()
+		require.Len(t, store.starts, 1)
+		finMs := store.starts[0].Assault.EndsAtMs
+		// La obra que el defensor encargó al abrirse la brecha se completa a los 5 min.
+		obraMs := h.clk.NowMs() + (5 * time.Minute).Milliseconds()
+		conMuralla(h, ciudad, false, obraMs)
+		h.hasta(obraMs + 1_000)
+		require.True(t, h.state.Walled(ciudad.ID), "la muralla ya está completa")
+		assert.Empty(t, store.endReasons(), "RN-SIEGE-015: no lo rompe")
+		_, _, sigue := h.state.ActiveAssault(ciudad.ID)
+		assert.True(t, sigue)
+		assert.Equal(t, unit.StatusClaiming, h.estadoDe(sitiadorID))
+
+		h.hasta(finMs - 100)
+		assert.Zero(t, store.fallCount())
+		h.hasta(finMs)
+		require.Equal(t, 1, store.fallCount(), "cae en el tick en que vence el plazo")
+		assert.Equal(t, enemigo, store.falls[0].OwnerID)
+		assert.Empty(t, store.endReasons())
+	})
+
+	t.Run("roto por otra causa, la muralla impide el siguiente", func(t *testing.T) {
+		h, store, _, ciudad := escenarioDeCaida(t, nil)
+		h.asaltar(sitiadorID, ciudad.ID)
+		h.tick()
+		conMuralla(h, ciudad, true, 0)
+		h.advance(time.Second)
+		assert.Empty(t, store.endReasons())
+		u, _ := h.state.Unit(sitiadorID)
+		u.HP, u.Status = 0, unit.StatusDead
+		h.advance(time.Second)
+		assert.Equal(t, []string{cityfall.EndUnit}, store.endReasons(), "lo rompe la muerte del portaestandarte")
+		ponerUnidad(h, 302, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 18, Y: 40}, 60)
+		h.asaltar(302, ciudad.ID)
+		assert.Equal(t, []string{protocol.CodeInvalidTarget}, h.codigos(), "RN-SIEGE-010: plantar pide la brecha")
+		assert.Len(t, store.starts, 1)
+		h.advance(16 * time.Minute)
+		assert.Zero(t, store.fallCount())
+	})
+}
+
+// INV-CITY-026: un asalto cargado al arrancar con la ciudad ya amurallada sigue
+// hasta su plazo.
+func TestUnAsaltoCargadoConLaCiudadAmuralladaCae(t *testing.T) {
+	h, store, enemigo, ciudad := escenarioDeCaida(t, nil)
+	conMuralla(h, ciudad, true, 0)
+	ahora := h.clk.NowMs()
+	h.state.SetAssaults([]cityfall.Assault{{
+		ID: 8, CityID: ciudad.ID, UnitID: sitiadorID, PlayerID: h.playerID, FromCityID: h.cityID, X: 22, Y: 40,
+		StartedAtMs: ahora - 60_000, EndsAtMs: ahora + 60_000, RequestID: "r",
+	}})
+	require.True(t, h.state.Walled(ciudad.ID))
+	h.advance(61 * time.Second)
+	assert.Empty(t, store.endReasons())
+	require.Equal(t, 1, store.fallCount())
+	assert.Equal(t, int64(8), store.falls[0].AssaultID)
+	h.tick()
+	_, ok := h.state.CityOf(enemigo)
+	assert.True(t, ok)
+	_, sigue := h.state.City(ciudad.ID)
+	assert.False(t, sigue)
 }
 
 // SPEC-CITY-FALL §4.1: lejos del anillo, la orden lleva la unidad al tile más

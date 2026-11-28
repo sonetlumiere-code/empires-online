@@ -130,7 +130,10 @@ Un asalto es un encargo de una unidad que derriba (`WARRIOR` o unidad de civiliz
   recibe otra orden; nace la paz entre los dos (tratado, clan, alianza, la Orden); el **asaltante** pasa a ausente o a
   `PROTECTED` (`RN-COMBAT-035`); la ciudad **vuelve a estar amurallada** (su muralla se completa: la defensa que se
   puede comprar con piedra, como `RN-SIEGE-006`). La protección del **asaltado** no rompe un asalto ya empezado (Q7).
-  Que le peguen no lo rompe: hay que matarlo. La unidad vuelve a `IDLE` donde está.
+  Que le peguen no lo rompe: hay que matarlo. La unidad vuelve a `IDLE` donde está. **Precisión (2026-11-28,
+  [assault-balance.md](assault-balance.md), [ADR-053](../decisions/ADR-053-wall-does-not-break-assault.md)):** la
+  muralla que se completa ya no lo rompe (`RN-SIEGE-015`); protege del asalto siguiente. El diagrama de abajo la
+  lista con la regla de entonces.
 - **La caída.** Cumplido el plazo, la simulación encola la caída (orden en dos fases, [ADR-034](../decisions/ADR-034-territory-claims.md)
   §3): la RAM la aplica cuando vuelve la transacción. Mientras está en vuelo, la ciudad sigue en pie y no admite órdenes
   nuevas contra ella ni del dueño que la cambien (encargos, construcción); las que llegan responden `INVALID_TARGET`.
@@ -219,7 +222,7 @@ refundación. Viven aquí; `RN-CITY-020` ([city.md](city.md) §6.4) y el §2 de 
 | `RN-SIEGE-009` | `unit.assault { unitId, cityId }` sobre una unidad propia, viva, en el mapa, que derriba y no es un ariete; sustituye su tarea y la lleva al tile del anillo más cercano con ruta (empate: menor `y`, menor `x`). |
 | `RN-SIEGE-010` | Una ciudad de otro jugador, en brecha, de la Edad de Bronce o posterior, fuera de su inmunidad y sin otro asalto activo. Si no, `INVALID_TARGET` con el motivo. |
 | `RN-COMBAT-041` | El asalto pasa por el predicado de `RN-COMBAT-030` al ordenar y en cada tick; la protección del asaltado sólo cuenta al ordenar. |
-| `RN-SIEGE-011` | La unidad está `CLAIMING` y la ciudad lleva su asalto; responden los guardias del dueño (`RN-COMBAT-037`). Lo rompen la muerte, otra orden, la paz, el asaltante ausente o protegido y la muralla completa. |
+| `RN-SIEGE-011` | La unidad está `CLAIMING` y la ciudad lleva su asalto; responden los guardias del dueño (`RN-COMBAT-037`). Lo rompen la muerte, otra orden, la paz, el asaltante ausente o protegido y la muralla completa. **Precisión (2026-11-28, [assault-balance.md](assault-balance.md), [ADR-053](../decisions/ADR-053-wall-does-not-break-assault.md)):** la muralla completa deja de romperlo (`RN-SIEGE-015`); plantar sigue pidiendo la brecha (`RN-SIEGE-010`). |
 | `RN-CITY-026` | Al vencer el plazo, la ciudad se arrasa y su dueño refunda en una transacción, como orden en dos fases (§4.2, [ADR-050](../decisions/ADR-050-city-fall.md)); su territorio capital queda libre. Mientras la caída está en vuelo, la ciudad no admite órdenes que la cambien. |
 | `RN-CITY-027` | La ciudad nueva lleva el nombre de la caída, nace en su era con el almacén a cero y tres aldeanos, a ≥ `EO_CITY_REFOUND_MIN_DISTANCE` de la ciudad caída y de la del vencedor, con las reglas de fundación de siempre. **Precisión (2026-11-26, [city-names.md](city-names.md)):** lleva el nombre base de su dueño, no el de la caída (`RN-CITY-046`); la semilla de la espiral sigue siendo el nombre de la caída. |
 | `RN-CITY-028` | **Lo que tenía** (§4.3): la era, las tecnologías y todo lo del jugador se conservan; edificios, almacén y encargos de la ciudad se pierden; las unidades vivas de fuera y las propias guarnecidas pasan a la ciudad nueva, las ajenas guarnecidas salen; las caravanas hacia la ciudad caída siguen hacia la nueva; sus tratos pendientes caducan y sus ofertas del mercado se retiran con la custodia a la ciudad nueva. |
