@@ -130,7 +130,10 @@ Un asalto es un encargo de una unidad que derriba (`WARRIOR` o unidad de civiliz
   recibe otra orden; nace la paz entre los dos (tratado, clan, alianza, la Orden); el **asaltante** pasa a ausente o a
   `PROTECTED` (`RN-COMBAT-035`); la ciudad **vuelve a estar amurallada** (su muralla se completa: la defensa que se
   puede comprar con piedra, como `RN-SIEGE-006`). La protección del **asaltado** no rompe un asalto ya empezado (Q7).
-  Que le peguen no lo rompe: hay que matarlo. La unidad vuelve a `IDLE` donde está.
+  Que le peguen no lo rompe: hay que matarlo. La unidad vuelve a `IDLE` donde está. **Precisión (2026-11-28,
+  [assault-balance.md](assault-balance.md), [ADR-053](../decisions/ADR-053-wall-does-not-break-assault.md)):** la
+  muralla que se completa ya no lo rompe (`RN-SIEGE-015`); protege del asalto siguiente. El diagrama de abajo la
+  lista con la regla de entonces.
 - **La caída.** Cumplido el plazo, la simulación encola la caída (orden en dos fases, [ADR-034](../decisions/ADR-034-territory-claims.md)
   §3): la RAM la aplica cuando vuelve la transacción. Mientras está en vuelo, la ciudad sigue en pie y no admite órdenes
   nuevas contra ella ni del dueño que la cambien (encargos, construcción); las que llegan responden `INVALID_TARGET`.

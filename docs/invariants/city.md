@@ -979,7 +979,7 @@ la refundación con el nombre de la caída, `TestLaRefundadaLlevaElNombreBase` (
 | Aplicación | DOMAIN, TEST |
 | Milestone | E43 |
 | Política ante violación | Sin detección en runtime; la garantía es estructural y de test |
-| Cobertura | **Sin cobertura**: registrado con [SPEC-ASSAULT-BALANCE](../specs/assault-balance.md) el 2026-11-28, antes de su código. |
+| Cobertura | **Cubierto** por `TestLaMurallaQueSeCompletaNoRompeElAsalto` y `TestUnAsaltoCargadoConLaCiudadAmuralladaCae` (simulación) |
 
 **Enunciado.** Mientras un asalto está en pie, que la ciudad asaltada pase a tener una muralla completa no lo termina:
 sólo lo terminan la unidad que sostiene el estandarte (muerta, con otra orden o fuera de su tile), el predicado de
@@ -995,7 +995,11 @@ brecha y se completaba en 104 s, un octavo del plazo ([SPEC-ASSAULT-BALANCE](../
 - `DOMAIN` — `assaultBroken`, en la fase 5 del tick de `internal/game/simulation`, no mira `State.Walled`
   (`RN-SIEGE-015`). Plantar sigue pidiendo la brecha (`RN-SIEGE-010`), así que la muralla protege del asalto siguiente.
 
-**Cómo se verifica.** Pendiente: los tests de §9 de la spec.
+**Cómo se verifica.** `TestLaMurallaQueSeCompletaNoRompeElAsalto` (la obra que se completa a los 5 min no rompe el
+asalto y la ciudad cae en el tick de los 900 s; roto por la muerte del portaestandarte, la muralla rechaza el siguiente)
+y `TestUnAsaltoCargadoConLaCiudadAmuralladaCae` (el asalto cargado al arrancar con la ciudad amurallada cae a su
+plazo). **Verificado por mutación** (2026-11-28): con `if s.state.Walled(c.ID) && as.EndsAtMs > 0 { return
+cityfall.EndWalled }` de vuelta en `assaultBroken`, caen los dos.
 
 **Violación en runtime.** Ninguna detección: un asalto roto de más no deja el estado incoherente, sólo da al defensor
 una defensa que la regla no le da.

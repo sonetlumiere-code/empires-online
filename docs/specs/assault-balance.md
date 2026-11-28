@@ -145,6 +145,23 @@ cambia) e [INV-SEC-001](../invariants/security.md#inv-sec-001).
 | Unit (Vitest, `apps/bots`) | Con el asalto propio en pie y la ciudad amurallada, la partida sigue sosteniendo y no manda derribar la muralla; sin asalto propio y amurallada, vuelve a la brecha. |
 | Mutación | Volver a romper el asalto con la muralla completa hace caer el golden y el test de recuperación. |
 
+### 9.1 Precisiones de la implementación (2026-11-28)
+
+- **El servidor** sólo quita la comprobación de `State.Walled` de `assaultBroken` (`internal/game/simulation/assault.go`).
+  `cityfall.EndWalled` sigue en el dominio para leer los asaltos que ya terminaron así (`city_assaults.end_reason`,
+  texto sin `CHECK`); no se escribe más.
+- **Los tests** son de simulación (`TestLaMurallaQueSeCompletaNoRompeElAsalto`: la obra se completa a los 5 min y la
+  ciudad cae en el tick de los 900 s; roto por la muerte del portaestandarte, la muralla rechaza el asalto siguiente)
+  y de recuperación en la simulación (`TestUnAsaltoCargadoConLaCiudadAmuralladaCae`). La carga desde la base no
+  cambia: no mira la muralla. El caso de `TestLoQueRompeUnAsalto` que esperaba `WALLED` sale de la tabla.
+- **Encontrado en los tests de los bots y arreglado:** con el asalto propio en pie y la ciudad amurallada, la partida
+  pedía el motivo «con la muralla abierta» (`reasonBeyondWall`, del arreglo del 2026-11-27) y recibía «Ya hay un asalto
+  sobre esa ciudad», el suyo: habría abandonado su propio asalto con `blocked`. Ahora la brecha sólo se busca sin
+  asalto propio (`isWalled && !ours`), y el test lo cubre (visto caer sin el arreglo).
+- **`RN-BOT-016` se queda:** la partida sigue derribando la muralla **en obra** mientras sostiene. Ya no le sirve
+  (completa, no rompe el asalto) y expone a los arietes; quitarlo es una decisión de los bots para otra spec si la
+  medida lo pide.
+
 ## 10. Decisiones de producto (2026-11-28)
 
 La persona usuaria aceptó el 2026-11-28 la recomendación de cada pregunta. Cada fila deja la decisión (en negrita) y las
