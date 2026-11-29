@@ -279,6 +279,22 @@ describe('el resumen de la piedra de los arietes (SPEC-BOTS-RAM-STONE §4.5)', (
     );
   });
 
+  it('el ariete que no se rehace cuenta sin ninguno hasta el final, y no en la espera', () => {
+    const lost = [
+      { t: 0, event: 'start', bot: S, profile: 'saqueador', civilization: 'NORSE', era: 'IRON_AGE' },
+      { t: 1 * M, event: 'raid', bot: S, target: T, size: 6, kind: 'assault', rams: 2 },
+      { t: 5 * M, event: 'lost', bot: S, unitType: 'RAM' },
+      { t: 8 * M, event: 'lost', bot: S, unitType: 'RAM' },
+      { t: 20 * M, event: 'stop', bot: S, era: 'IRON_AGE', gathered: {} },
+    ]
+      .map((l) => JSON.stringify(l))
+      .join('\n');
+    const [s] = summarize(parseLog(lost));
+    expect(s?.ramWaitsMs).toEqual([]);
+    expect(s?.ramlessMs).toBe(12 * M);
+    expect(formatSummary(s ? [s] : [])).toContain('  arietes: espera media —, máxima — (0) · sin ninguno 12m00s');
+  });
+
   it('un bot sin arietes ni asaltos no da la línea', () => {
     const quiet = [
       { t: 0, event: 'start', bot: 'bot_constructor_1', profile: 'constructor', civilization: 'ROMAN', era: 'BRONZE_AGE' },

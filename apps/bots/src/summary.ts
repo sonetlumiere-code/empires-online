@@ -687,7 +687,8 @@ export function formatSummary(rows: readonly BotSummary[]): string {
         `  cayó${which} ante ${f.by ?? '—'} en ${f.era}: muralla ${ms(f.wallMs)} · población de antes ${ms(f.populationMs)} · era siguiente ${ms(f.nextEraMs)}`,
       );
     }
-    if (r.ramWaitsMs.length + r.stoneSpent.rams + r.wallsDemolishedHolding > 0) {
+    // También sin ningún ariete rehecho: el que los pierde y no vuelve a tenerlos es el caso que se mide.
+    if (r.ramWaitsMs.length + r.ramlessMs + r.stoneSpent.rams + r.wallsDemolishedHolding > 0) {
       const waits = r.ramWaitsMs;
       const avg = waits.length > 0 ? formatDuration(waits.reduce((a, b) => a + b, 0) / waits.length) : '—';
       const max = waits.length > 0 ? formatDuration(Math.max(...waits)) : '—';

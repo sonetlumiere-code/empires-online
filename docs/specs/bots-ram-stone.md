@@ -7,7 +7,7 @@ mandar a los arietes y a la escolta a derribar la muralla en obra, que desde E43
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-BOTS-RAM-STONE` |
-| Estado | Accepted (2026-11-28). Propuesta en `Draft` el mismo día; la persona usuaria aceptó las cinco recomendaciones de §10. |
+| Estado | Implemented (2026-11-28). Propuesta en `Draft` el mismo día; la persona usuaria aceptó las cinco recomendaciones de §10; en `main` desde la fusión `cdbb706`, con la CI en verde. Falta la ejecución larga de Q5 (§9.1). |
 | Milestone | E44 La piedra de los arietes |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [bots.md](bots.md), [bots-trade.md](bots-trade.md), [bots-assault.md](bots-assault.md), [assault-balance.md](assault-balance.md), [civilization-goods.md](civilization-goods.md), [siege-engines.md](siege-engines.md), [castle-age.md](castle-age.md) |
@@ -232,6 +232,10 @@ No asigna invariantes: el cambio es del cliente bot, que no puede romper ninguno
   el estandarte plantado. Encontrado en ella, sin cambiarlo (Q3): un saqueador que arranca con la piedra por encima de
   su meta (610 de 350) no manda a nadie a la colina, y cuando baja ya no vuelve ninguno (la recolección sólo reparte a
   los aldeanos parados), así que no recolectó piedra en toda la hora. Si la larga lo repite, es otra spec.
+- **Precisión (2026-11-29), encontrado al repasar los tests:** la línea `arietes:` del resumen no salía si el bot
+  perdía sus arietes y no rehacía ninguno (sin espera emparejada, ni piedra en arietes): el caso de la larga de E43 si
+  hubiera acabado antes del minuto 113. Ahora sale también con tiempo sin ninguno; lo cubre `log.test.ts` (visto caer
+  sin el arreglo).
 - **Falta** la ejecución larga de 3 h con las `_e35`, que no puede ser antes del 2026-12-01 a las 06:28 (Q5).
 
 ## 10. Decisiones de producto (2026-11-28)
