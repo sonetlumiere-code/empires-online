@@ -574,6 +574,11 @@ pnpm run bots -- --web http://localhost:3001 --constructores 3 --saqueadores 1 -
   ciudad propia, no sólo de la capital ([SPEC-BOTS-FOUND-SITE](../specs/bots-found-site.md)); el aldeano sigue
   saliendo de la capital, con 10 min de caminata por cada 96 tiles. `found` con `started` lleva `from` (la ciudad del
   anillo) y el resumen cuenta las fundaciones «junto a una colonia».
+  **Precisión (2026-11-28, E44):** desde Hierro el saqueador aparta lo que cuestan sus dos arietes (150 de piedra y
+  300 de madera) antes de elaborar y de comerciar, y con su asalto en pie no derriba nada
+  ([SPEC-BOTS-RAM-STONE](../specs/bots-ram-stone.md)). El resumen da una línea `arietes:` con la espera de cada ariete
+  perdido hasta el siguiente, el tiempo sin ninguno, la piedra por uso (arietes, elaboración, tratos) y las murallas
+  derribadas con el asalto en pie; vale también para un registro viejo.
 - Para una ejecución larga en macOS, `caffeinate -i -s pnpm run bots -- …` evita que el reposo la parta: con la Mac dormida, el servidor descarta los ticks perdidos y las medidas no valen.
 - Cada ejecución deja `bots/runs/<fecha>-<semilla>.jsonl` (sin versionar) y, al parar (por `--duracion` o con
   Ctrl-C), imprime el resumen: tiempo hasta cada era, recursos por hora, bajas, saqueos, comercio (tratados, tratos,

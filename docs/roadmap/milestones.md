@@ -3887,9 +3887,8 @@ Servidor (de la rama) y web de desarrollo en esta Mac; `pnpm run bots -- --web h
 
 ## E44 — La piedra de los arietes
 
-**Estado: HECHO en la rama salvo la ejecución larga (2026-11-28)**, `claude/slice-piedra-arietes`, fusionado en
-`main` local sin empujar; la ejecución larga de 3 h (spec Q5) espera al 2026-12-01, y pasa a `Implemented` con ella y
-la CI en verde. Contrato:
+**Estado: HECHO (2026-11-28)**, en `main` desde la fusión `cdbb706` (rama `claude/slice-piedra-arietes`), con la CI en
+verde; la ejecución larga del entregable 4 espera al 2026-12-01 a las 06:28, como la de E32. Contrato:
 [SPEC-BOTS-RAM-STONE](../specs/bots-ram-stone.md), propuesta y aceptada el 2026-11-28: la persona usuaria aceptó sus
 cinco decisiones con la recomendación del agente. Sin ADR nuevo: no cambia el servidor, ni el protocolo, ni la base.
 Nace de la ejecución larga de E43 (§E43, arriba): el saqueador pasa 78,7 min sin arietes porque la elaboración de su
