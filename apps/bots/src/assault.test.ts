@@ -308,16 +308,16 @@ describe('el asalto reunido (SPEC-BOTS-ASSAULT §4.3, §4.4)', () => {
     expect(commands[0]).toEqual({ key: 'assault:plant:2', type: 'unit.assault', unitId: 2, cityId: 20 });
   });
 
-  it('RN-BOT-016: una muralla en obra se derriba antes de completarse', () => {
+  it('RN-BOT-028: con el asalto propio en pie, nadie derriba la muralla en obra', () => {
+    // SPEC-BOTS-RAM-STONE §1.3: en la larga de E43 los arietes y la escolta morían derribándola,
+    // y completa ya no rompe el asalto (RN-SIEGE-015).
     const held = victim({ assault: { playerId: ME, unitId: 1, startedAtMs: NOW, endsAtMs: NOW + 900_000 } });
     const rising = building({ id: 51, cityId: 20, type: 'WALL', x: 140, y: 100, status: 'UNDER_CONSTRUCTION' });
     const v = view({ city: ironCity(), units: [warrior(1, { status: 'CLAIMING' }), ...near.slice(1), ...rams], foreignCities: [held], foreignBuildings: [rising] });
-    const { commands } = decide(v, saqueador, withRaid(assaultRaid({ stage: 'hold', holder: 1, planted: 1 })), NOW, rng(), solo);
-    expect(commands).toEqual([
-      { key: 'assault:demolish:5:51', type: 'unit.demolish', unitId: 5, buildingId: 51 },
-      { key: 'assault:demolish:6:51', type: 'unit.demolish', unitId: 6, buildingId: 51 },
-    ]);
-    // Sin arietes, la escolta (nunca el portaestandarte).
+    const { commands, memory } = decide(v, saqueador, withRaid(assaultRaid({ stage: 'hold', holder: 1, planted: 1 })), NOW, rng(), solo);
+    expect(commands.filter((c) => c.type === 'unit.demolish')).toEqual([]);
+    expect(memory.raid).toMatchObject({ stage: 'hold', holder: 1, abandon: null });
+    // Sin arietes, tampoco la escolta: sigue junto al portaestandarte.
     const noRams = decide(
       view({ city: ironCity(), units: [warrior(1, { status: 'CLAIMING' }), ...near.slice(1)], foreignCities: [held], foreignBuildings: [rising] }),
       saqueador,
@@ -326,8 +326,19 @@ describe('el asalto reunido (SPEC-BOTS-ASSAULT §4.3, §4.4)', () => {
       rng(),
       solo,
     );
-    expect(noRams.commands.map((c) => ('unitId' in c ? c.unitId : null))).toEqual([2, 3]);
-    expect(types(noRams.commands)).toEqual(['unit.demolish', 'unit.demolish']);
+    expect(noRams.commands.filter((c) => c.type === 'unit.demolish')).toEqual([]);
+  });
+
+  it('RN-BOT-016: roto el asalto con la muralla en obra, se derriba antes de replantar', () => {
+    const memory = onRaidLoss(withRaid(assaultRaid({ stage: 'hold', holder: 1, planted: 1 })), 1);
+    const rising = building({ id: 51, cityId: 20, type: 'WALL', x: 140, y: 100, status: 'UNDER_CONSTRUCTION' });
+    const v = view({ city: ironCity(), units: [...near.slice(1), ...rams], foreignCities: [victim()], foreignBuildings: [rising] });
+    const { commands, memory: after } = decide(v, saqueador, memory, NOW, rng(), solo);
+    expect(after.raid).toMatchObject({ breaks: 1, lastBreak: 'holder_died' });
+    expect(commands).toEqual([
+      { key: 'assault:demolish:5:51', type: 'unit.demolish', unitId: 5, buildingId: 51 },
+      { key: 'assault:demolish:6:51', type: 'unit.demolish', unitId: 6, buildingId: 51 },
+    ]);
   });
 
   it('RN-SIEGE-015: con el asalto propio en pie y la muralla completa, la partida sigue sosteniéndolo', () => {

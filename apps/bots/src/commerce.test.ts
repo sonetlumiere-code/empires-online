@@ -5,7 +5,7 @@ import type { TradeOfferView } from '../../web/src/state/trade';
 import type { TreatyView } from '../../web/src/state/diplomacy';
 import { acceptsTrade, bestPurchase, foreignNeed, goalOf, isBotName, profileOfName } from './commerce';
 import { EMPTY_MEMORY, decide, onRejected, type Command, type View } from './decide';
-import { HUMAN, ME, OTHER_BOT, botCity, building, city, stocks, view } from './fixtures.test-helpers';
+import { HUMAN, ME, OTHER_BOT, botCity, building, city, stocks, unit, view } from './fixtures.test-helpers';
 import { PROFILES } from './profiles';
 import { createRng } from './random';
 
@@ -256,6 +256,48 @@ describe('tratos (§4.2)', () => {
     // El saqueador guarda su reserva para la unidad de civilización.
     const s = city({ era: 'BRONZE_AGE', civilization: 'ROMAN', stocks: stocks(0, 0, { WINE: 35 }) });
     expect(acceptsTrade(offer(), s, saqueador)).toBe(false);
+  });
+
+  it('RN-BOT-027: el saqueador no da la piedra de sus arietes (SPEC-BOTS-RAM-STONE §4.1)', () => {
+    // En Castillos no hay siguiente meta: sin la reserva daba toda su piedra a 2 de madera.
+    const army = [
+      ...[1, 2, 3, 4, 7, 8].map((id) => unit({ id, unitType: 'WARRIOR', hp: 60, maxHp: 60 })),
+      unit({ id: 5, unitType: 'RAM', hp: 250, maxHp: 250 }),
+      unit({ id: 6, unitType: 'RAM', hp: 250, maxHp: 250 }),
+    ];
+    const stone = offer({ give: [{ resource: 'STONE', amount: 20 }], get: [{ resource: 'WOOD', amount: 40 }] });
+    const raider = (s: number) =>
+      view({
+        city: busy({
+          name: 'bot_saqueador_1polis',
+          civilization: 'NORSE',
+          era: 'CASTLE_AGE',
+          population: 18,
+          populationLimit: 40,
+          craft: { good: 'FURS', amount: 5, completesAtMs: NOW + 60_000 },
+          research: null,
+          stocks: stocks(1_000, s, { FURS: 40 }),
+        }),
+        buildings: done,
+        units: army,
+        botCities: [persa],
+        treaties: [treaty()],
+        tradeOffers: [stone, offer({ id: 71, give: [{ resource: 'FURS', amount: 10 }] })],
+      });
+    const answers = (s: number) =>
+      of(decide(raider(s), saqueador, EMPTY_MEMORY, NOW, rng()).commands, 'trade.respond').map((c) => [
+        (c as { offerId: number }).offerId,
+        (c as { accept: boolean }).accept,
+      ]);
+    expect(answers(160)).toEqual([
+      [70, false],
+      [71, true],
+    ]);
+    // Con 20 por encima de la reserva, el trato de piedra se acepta; el bien por bien, como siempre.
+    expect(answers(170)).toEqual([
+      [70, true],
+      [71, true],
+    ]);
   });
 
   it('responde a las ofertas de bots; las de personas, sólo con --con-humanos', () => {
