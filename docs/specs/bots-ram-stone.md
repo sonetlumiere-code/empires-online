@@ -213,6 +213,27 @@ No asigna invariantes: el cambio es del cliente bot, que no puede romper ninguno
 | Unit (Vitest, `log.test.ts` o el del resumen) | Las medidas de §4.5 desde un registro pequeño: la espera de los arietes emparejada en orden, la piedra por uso, las murallas en obra derribadas con el asalto en pie. |
 | Prueba en vivo | La de Q5. |
 
+### 9.1 Precisiones de la implementación (2026-11-28)
+
+- **La reserva** es `ramReserve` en `apps/bots/src/decide.ts`, que lee el coste del ariete del catálogo
+  (`costOfUnit('RAM')`); `decide` la aparta con `Plan.reserve` justo después de `advanceRule`. Sin campos nuevos en el
+  perfil. También frena el taller (`WORKSHOP_COST` lleva 50 de piedra), que va en la misma regla que la elaboración.
+- **La partida** sólo busca la muralla en obra sin asalto propio en pie (`assaultStrike`); el resto de la etapa no
+  cambia. El caso que replanta tras la muerte del portaestandarte con una muralla en obra sigue derribándola antes.
+- **El resumen** (`summary.ts`) empareja en orden cada `lost` de `RAM` con el siguiente `trained` de `RAM`; los que no
+  se rehacen antes del final no cuentan en la espera. El tiempo sin ninguno empieza cuando un `lost` deja la cuenta en
+  cero y acaba con el siguiente `trained` (o el final); como el registro no dice cuántos arietes había al arrancar, la
+  cuenta sube con los `rams` de cada `raid`. Las murallas se cuentan entre `planted` y el `broken`, `fell`,
+  `abandoned` o `raid_end` siguiente. Con el registro de la larga de E43 da lo de §4.5: 29m18s y 1h27m (6), 1h18m,
+  450 / 1 290 / 180 y 17.
+- **Visto caer sin el arreglo:** quitar la reserva tumba el test de la elaboración y el de los tratos; ponerla antes
+  del avance, el del avance; volver a derribar con el asalto en pie, el de `RN-BOT-028`.
+- **La pasada corta** (Q5), en [milestones.md](../roadmap/milestones.md) §E44: la reserva aguanta y no hay derribos con
+  el estandarte plantado. Encontrado en ella, sin cambiarlo (Q3): un saqueador que arranca con la piedra por encima de
+  su meta (610 de 350) no manda a nadie a la colina, y cuando baja ya no vuelve ninguno (la recolección sólo reparte a
+  los aldeanos parados), así que no recolectó piedra en toda la hora. Si la larga lo repite, es otra spec.
+- **Falta** la ejecución larga de 3 h con las `_e35`, que no puede ser antes del 2026-12-01 a las 06:28 (Q5).
+
 ## 10. Decisiones de producto (2026-11-28)
 
 La persona usuaria aceptó el 2026-11-28 la recomendación de cada pregunta. Cada fila deja la decisión (en negrita) y las
