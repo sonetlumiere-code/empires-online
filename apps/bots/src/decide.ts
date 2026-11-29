@@ -547,6 +547,26 @@ function costOfUnit(type: string, civilization: string): Stocks {
   return cost;
 }
 
+/**
+ * La reserva de los arietes (SPEC-BOTS-RAM-STONE §4.1, RN-BOT-027): desde Hierro, un bot
+ * que asalta aparta lo que cuestan `assaultRams` arietes enteros (también con los dos
+ * vivos, para rehacerlos en cuanto mueran), como mucho lo que tiene. Va después de
+ * entrenar y de avanzar, que sí la gastan, y antes de elaborar y de comerciar: en
+ * Castillos, la elaboración que reponía el bien regalado en tratos y los tratos de piedra
+ * por madera dejaron al saqueador 78,7 min sin arietes. No se guarda: se calcula en cada
+ * despertar con el almacén que ve.
+ */
+export function ramReserve(profile: Pick<Profile, 'assaults' | 'assaultRams'>, city: Pick<CityView, 'era' | 'stocks' | 'civilization'>): Stocks {
+  if (!profile.assaults || !eraAtLeast(city.era, 'IRON_AGE')) return {};
+  const stocks = city.stocks as unknown as Stocks;
+  const out: Stocks = {};
+  for (const [r, n] of Object.entries(costOfUnit('RAM', city.civilization))) {
+    const amount = Math.min(n * profile.assaultRams, Math.max(0, stocks[r] ?? 0));
+    if (amount > 0) out[r] = amount;
+  }
+  return out;
+}
+
 function costOfAdvance(era: string): Stocks {
   const next = nextEra(era);
   if (next === 'BRONZE_AGE') return { ...BRONZE_AGE_COST };
@@ -1331,7 +1351,8 @@ function forceReturn(raid: Raid, nowMs: number, profile: Profile, reason: Assaul
  * Un asalto reunido (SPEC-BOTS-ASSAULT §4.3, §4.4; RN-BOT-014, RN-BOT-016): los
  * arietes contra la muralla completa, el estandarte con el militar más cercano
  * cuando la ciudad está en brecha, la escolta parada junto al anillo, la muralla
- * en obra derribada antes de completarse, y otro estandarte si el asalto se rompe.
+ * en obra derribada antes de replantar (no con el asalto propio en pie, RN-BOT-028), y
+ * otro estandarte si el asalto se rompe.
  * Lo que pasa lo dice el espejo (`CityView.assault`): el bot no lo adivina.
  */
 function assaultStrike(
@@ -1412,11 +1433,15 @@ function assaultStrike(
     return r;
   }
 
-  // En brecha. Una muralla en obra se derriba antes de que se complete (RN-BOT-016):
-  // con los arietes y, si no hay, con la escolta.
-  const rising = view.foreignBuildings.find(
-    (b) => b.cityId === victim.id && b.type === 'WALL' && b.status !== 'COMPLETE' && b.status !== 'DESTROYED',
-  );
+  // En brecha. Sin asalto propio en pie, una muralla en obra se derriba antes de replantar
+  // (RN-BOT-016): con los arietes y, si no hay, con la escolta. Con el asalto en pie no se
+  // derriba nada (RN-BOT-028): completa, ya no lo rompe (RN-SIEGE-015), y los arietes y la
+  // escolta que la derribaban morían en ello; los arietes esperan parados.
+  const rising = ours
+    ? undefined
+    : view.foreignBuildings.find(
+        (b) => b.cityId === victim.id && b.type === 'WALL' && b.status !== 'COMPLETE' && b.status !== 'DESTROYED',
+      );
   if (rising) {
     const breakers = ramIds.length > 0 ? visibleIdle(ramIds) : visibleIdle(fighterIds).filter((u) => u.id !== r.holder);
     for (const u of breakers) {
@@ -1891,6 +1916,8 @@ export function decide(
   villagerRule(view, profile, plan);
   if (profile.raids) militaryRule(view, profile, mem, plan);
   advanceRule(profile, plan);
+  // Lo que cuestan los arietes, apartado antes de elaborar y de comerciar (RN-BOT-027).
+  plan.reserve(ramReserve(profile, plan.city));
   bronzeRule(view, profile, plan);
   researchRule(profile, plan);
   if (opts.comercio !== false) {

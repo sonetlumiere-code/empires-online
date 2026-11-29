@@ -160,7 +160,8 @@ cambia) e [INV-SEC-001](../invariants/security.md#inv-sec-001).
   asalto propio (`isWalled && !ours`), y el test lo cubre (visto caer sin el arreglo).
 - **`RN-BOT-016` se queda:** la partida sigue derribando la muralla **en obra** mientras sostiene. Ya no le sirve
   (completa, no rompe el asalto) y expone a los arietes; quitarlo es una decisión de los bots para otra spec si la
-  medida lo pide.
+  medida lo pide. **Precisión (2026-11-28, [bots-ram-stone.md](bots-ram-stone.md), E44):** quitado con `RN-BOT-028`:
+  con el asalto propio en pie, la partida no derriba nada.
 - **La prueba en vivo** (Q7), en [milestones.md](../roadmap/milestones.md) §E43: en una pasada corta con el asalto a
   600 s la muralla de la colonia de `_2_e30` se completa 1,7 min después del estandarte y la ciudad cae a su plazo; en
   la ejecución larga con las `_e35`, 2 caídas en 2 h 59 min (0,67 por hora) de 4 estandartes, ninguno roto por la

@@ -3,6 +3,11 @@
  * se puede rehacer de un fichero viejo sin volver a jugar.
  */
 import type { LogLine } from './log';
+import { CRAFT_COST } from '../../web/src/state/economy';
+import { unitInfoOf } from '../../web/src/state/units';
+
+/** La piedra de un ariete, del catálogo (SPEC-BOTS-RAM-STONE §4.5). */
+const RAM_STONE = unitInfoOf('RAM')?.trainCosts.find((c) => c.resource === 'STONE')?.amount ?? 75;
 
 export interface BotSummary {
   readonly bot: string;
@@ -73,6 +78,15 @@ export interface BotSummary {
   readonly straysSwept: number;
   readonly straysHome: number;
   readonly straysLost: Readonly<Record<string, number>>;
+  // ── La piedra de los arietes (SPEC-BOTS-RAM-STONE §4.5) ──
+  /** Ms de cada ariete perdido al siguiente entrenado, emparejados en orden (sin el que no se rehízo). */
+  readonly ramWaitsMs: readonly number[];
+  /** Ms sin ningún ariete, desde que pierde el último hasta que entrena otro (o el final). */
+  readonly ramlessMs: number;
+  /** Piedra gastada por uso: arietes entrenados, elaboraciones y tratos aceptados que la dan. */
+  readonly stoneSpent: { readonly rams: number; readonly craft: number; readonly trades: number };
+  /** Murallas derribadas con un asalto propio en pie (en obra: la completa ya no se derriba entonces). */
+  readonly wallsDemolishedHolding: number;
 }
 
 export interface ColonyGrowth {
@@ -221,6 +235,14 @@ export function summarize(lines: readonly LogLine[]): BotSummary[] {
     let straysSwept = 0;
     let straysHome = 0;
     const straysLost: Record<string, number> = {};
+    const ramWaitsMs: number[] = [];
+    const ramsLostAt: number[] = [];
+    let rams = 0;
+    let ramlessSince: number | null = null;
+    let ramlessMs = 0;
+    const stoneSpent = { rams: 0, craft: 0, trades: 0 };
+    let wallsDemolishedHolding = 0;
+    let holding = false;
     const colonyOf = (id: unknown) => colonies.find((c) => c.cityId === id && !c.fell);
     const close = (c: NonNullable<typeof current>): RaidBalance => {
       const { startT: _t, ...rest } = c;
@@ -245,6 +267,14 @@ export function summarize(lines: readonly LogLine[]): BotSummary[] {
           break;
         case 'trained':
           inc(trained, String(l.unitType));
+          if (l.unitType === 'RAM') {
+            rams++;
+            stoneSpent.rams += RAM_STONE;
+            const lostAt = ramsLostAt.shift();
+            if (lostAt !== undefined) ramWaitsMs.push(l.t - lostAt);
+            if (ramlessSince !== null) ramlessMs += l.t - ramlessSince;
+            ramlessSince = null;
+          }
           break;
         case 'built':
           inc(built, String(l.building));
@@ -255,9 +285,15 @@ export function summarize(lines: readonly LogLine[]): BotSummary[] {
           break;
         case 'crafted':
           crafted++;
+          stoneSpent.craft += CRAFT_COST.STONE;
           break;
         case 'lost':
           lost++;
+          if (l.unitType === 'RAM') {
+            ramsLostAt.push(l.t);
+            rams = Math.max(0, rams - 1);
+            if (rams === 0) ramlessSince ??= l.t;
+          }
           if (current) {
             current.lost++;
             if (l.unitType === 'RAM') current.ramsLost++;
@@ -273,6 +309,7 @@ export function summarize(lines: readonly LogLine[]): BotSummary[] {
           break;
         case 'demolished':
           demolished++;
+          if (holding && l.buildingType === 'WALL') wallsDemolishedHolding++;
           break;
         case 'pillaged':
           pillagedHits++;
@@ -286,6 +323,11 @@ export function summarize(lines: readonly LogLine[]): BotSummary[] {
         case 'raid':
           raids++;
           if (current) raidLog.push(close(current));
+          // Los arietes que salen con la partida existen (el registro no dice cuántos tenía al arrancar).
+          if (typeof l.rams === 'number' && l.rams > rams) {
+            rams = l.rams;
+            ramlessSince = null;
+          }
           current = {
             target: String(l.target),
             gathered: null,
@@ -309,23 +351,28 @@ export function summarize(lines: readonly LogLine[]): BotSummary[] {
         case 'raid_end':
           if (current) raidLog.push(close(current));
           current = null;
+          holding = false;
           break;
         case 'assault':
           switch (l.status) {
             case 'planted':
               assaultsPlanted++;
+              holding = true;
               break;
             case 'broken':
               inc(assaultBreaks, String(l.cause));
+              holding = false;
               break;
             case 'fell':
               citiesTaken++;
+              holding = false;
               if (current) {
                 current.outcome = 'fell';
                 current.msToFall = l.t - current.startT;
               }
               break;
             case 'abandoned':
+              holding = false;
               inc(assaultAbandons, String(l.cause));
               if (current) current.outcome = String(l.cause);
               break;
@@ -452,6 +499,9 @@ export function summarize(lines: readonly LogLine[]): BotSummary[] {
           if (l.status === 'accepted') {
             trades++;
             goodsByTrade += goodsIn(l.receive);
+            for (const g of Array.isArray(l.give) ? (l.give as Line[]) : []) {
+              if (g.resource === 'STONE' && typeof g.amount === 'number') stoneSpent.trades += g.amount;
+            }
           }
           break;
         case 'market':
@@ -472,6 +522,7 @@ export function summarize(lines: readonly LogLine[]): BotSummary[] {
       }
     }
     if (current) raidLog.push(close(current));
+    if (ramlessSince !== null) ramlessMs += Math.max(0, lastT - ramlessSince);
     const hours = playedMs / 3_600_000;
     const gatheredPerHour: Record<string, number> = {};
     for (const [r, n] of Object.entries(gathered)) gatheredPerHour[r] = hours > 0 ? Math.round(n / hours) : 0;
@@ -527,6 +578,10 @@ export function summarize(lines: readonly LogLine[]): BotSummary[] {
       straysSwept,
       straysHome,
       straysLost,
+      ramWaitsMs,
+      ramlessMs,
+      stoneSpent,
+      wallsDemolishedHolding,
     });
   }
   return out;
@@ -630,6 +685,16 @@ export function formatSummary(rows: readonly BotSummary[]): string {
       const which = f.kept ? (f.capital ? ' (la capital, con otra en pie)' : ' (una colonia)') : '';
       out.push(
         `  cayó${which} ante ${f.by ?? '—'} en ${f.era}: muralla ${ms(f.wallMs)} · población de antes ${ms(f.populationMs)} · era siguiente ${ms(f.nextEraMs)}`,
+      );
+    }
+    if (r.ramWaitsMs.length + r.stoneSpent.rams + r.wallsDemolishedHolding > 0) {
+      const waits = r.ramWaitsMs;
+      const avg = waits.length > 0 ? formatDuration(waits.reduce((a, b) => a + b, 0) / waits.length) : '—';
+      const max = waits.length > 0 ? formatDuration(Math.max(...waits)) : '—';
+      out.push(
+        `  arietes: espera media ${avg}, máxima ${max} (${waits.length}) · sin ninguno ${formatDuration(r.ramlessMs)} · ` +
+          `piedra en arietes ${r.stoneSpent.rams}, elaboración ${r.stoneSpent.craft}, tratos ${r.stoneSpent.trades} · ` +
+          `murallas derribadas con el asalto en pie ${r.wallsDemolishedHolding}`,
       );
     }
     if (r.foundsStarted > 0 || r.foundFailures.no_site) {

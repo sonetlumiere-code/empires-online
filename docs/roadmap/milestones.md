@@ -3879,6 +3879,59 @@ Servidor (de la rama) y web de desarrollo en esta Mac; `pnpm run bots -- --web h
 - **Hallazgos para otra spec:** el saqueador da piedra en los tratos aunque le falte para los arietes (su reserva de
   piedra en Hierro, `bots-assault.md` §4.8, no frena el comercio); la partida sigue derribando la muralla **en obra**
   mientras sostiene (`RN-BOT-016`), que ya no le sirve (spec §9.1). Ninguna fundación en las `_e35`: el anillo de sus
-  ciudades no tiene sitio libre.
+  ciudades no tiene sitio libre. La propuesta es [bots-ram-stone.md](../specs/bots-ram-stone.md) (§E44,
+  abajo); su §1.1 precisa la lectura del registro: sí recolecta piedra (unos 740 por hora) y lo
+  que se la come es la elaboración de su bien (810 de piedra entre los minutos 34 y 113), más que los tratos (140).
 - **Sin comprobar en el navegador:** la muralla completa con la cuenta atrás del asalto aún en marcha; el panel del
   navegador integrado no se usó (el cliente no cambia: pinta `CityView.assault` y la muralla como antes).
+
+## E44 — La piedra de los arietes
+
+**Estado: HECHO en la rama salvo la ejecución larga (2026-11-28)**, `claude/slice-piedra-arietes`, fusionado en
+`main` local sin empujar; la ejecución larga de 3 h (spec Q5) espera al 2026-12-01, y pasa a `Implemented` con ella y
+la CI en verde. Contrato:
+[SPEC-BOTS-RAM-STONE](../specs/bots-ram-stone.md), propuesta y aceptada el 2026-11-28: la persona usuaria aceptó sus
+cinco decisiones con la recomendación del agente. Sin ADR nuevo: no cambia el servidor, ni el protocolo, ni la base.
+Nace de la ejecución larga de E43 (§E43, arriba): el saqueador pasa 78,7 min sin arietes porque la elaboración de su
+bien y sus tratos se comen la piedra, y sus arietes y su escolta mueren derribando la muralla en obra mientras sostiene.
+
+**Objetivo.** Que el saqueador rehaga sus arietes en cuanto los pierde y que la partida sostenga su asalto sin
+exponerlos.
+
+**Alcance.** En `apps/bots`: la reserva de los arietes antes de elaborar y de comerciar (`RN-BOT-027`); la partida que
+no derriba nada con su asalto en pie (`RN-BOT-028`, que precisa `RN-BOT-016`); las medidas nuevas del resumen (spec
+§4.5). **No entra** (spec §2): el constructor, la tabla de precios, `goalOf`, la recolección, el servidor, el protocolo
+y el cliente web.
+
+### Entregables
+
+1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones; `RN-BOT-027` y `RN-BOT-028`, con precisiones de
+   `RN-BOT-010` y §9.1 de [bots-trade.md](../specs/bots-trade.md), de `RN-BOT-016`, §4.4 y §4.8 de
+   [bots-assault.md](../specs/bots-assault.md) y de las reglas en [bots.md](../specs/bots.md). Sin invariantes.
+2. **HECHO** — Bots: la reserva y la partida que sostiene sin derribar, con sus tests (`decide.test.ts`,
+   `commerce.test.ts`, `assault.test.ts`), vistos caer sin cada arreglo (spec §9.1).
+3. **HECHO** — Resumen (spec §4.5, `log.test.ts`); docs (`docs/architecture/frontend.md`, spec §9.1, la precisión de
+   `RN-BOT-016` en [assault-balance.md](../specs/assault-balance.md) §9.1); `verify:full` en verde.
+4. **A MEDIAS** — Prueba en vivo (spec Q5): la pasada corta, abajo, hecha; la ejecución larga de 3 h con las `_e35`,
+   pendiente: no puede empezar antes del 2026-12-01 a las 06:28, cuando sale de su inmunidad la última refundada.
+
+### Prueba en vivo (2026-11-28)
+
+Servidor (de la rama, `EO_CITY_ASSAULT_SECONDS=120`, `EO_CITY_FALL_IMMUNITY_HOURS=0`) y web de desarrollo en esta Mac;
+`pnpm run bots -- --web http://localhost:3001 --constructores 3 --saqueadores 1 --sufijo e30 --semilla 45
+--duracion 60m`, de 21:36 a 22:36. Registro `bots/runs/2026-11-29T00-36-40-481Z-45.jsonl` del worktree (sin versionar).
+
+- **La reserva aguanta.** El saqueador (`_e30`, nórdico, en Castillos con cuatro ciudades) arranca con 610 de piedra y
+  la gasta en 20 elaboraciones (300), 4 tratos de piedra por madera (80) y un ariete (75). Desde el minuto 38 se queda
+  en **155**, con las pieles en 30, por debajo de `craftCap`: no vuelve a elaborar ni a dar piedra en los 22 minutos
+  que quedan. Pierde un ariete en el minuto 35,9 y entrena otro **46 s después** (antes, 78,7 min).
+- **Sostener sin derribar.** Dos murallas se completan con el estandarte plantado (la de `_2_e30` 1,8 min después de
+  plantar y la de `_3_e30` 1,7 min después): ningún `assault:demolish` mientras se sostiene (los cuatro del registro
+  son de la brecha, antes de plantar) y las dos ciudades caen a los 120 s. «Murallas derribadas con el asalto en pie»:
+  0 (17 en la larga de E43).
+- **Asaltos:** 4 estandartes y 3 caídas en 60 min con el asalto a 120 s y sin inmunidad (no comparable con la larga),
+  2 bajas propias, un ariete perdido abriendo la brecha. Servidor sin errores.
+- **Encontrado** (spec §9.1, sin cambiarlo por la Q3): con la piedra por encima de su meta al arrancar, el saqueador no
+  manda a nadie a la colina y, cuando baja, ningún aldeano vuelve (sólo se reparten los parados): 0 de piedra
+  recolectada en la hora.
+- **Sin comprobar en el navegador:** nada que pintar de nuevo (el cliente no cambia); el panel no se usó.

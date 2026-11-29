@@ -11,6 +11,7 @@ import {
   onRaidLoss,
   onRejected,
   rallyPoint,
+  ramReserve,
   villagerCount,
   type Command,
   type Memory,
@@ -29,7 +30,7 @@ import {
   unit,
   view,
 } from './fixtures.test-helpers';
-import { PROFILES } from './profiles';
+import { PROFILES, colonyProfile } from './profiles';
 import { createRng } from './random';
 
 const NOW = 1_757_376_000_000;
@@ -634,3 +635,58 @@ describe('el saqueo: plazos y tramos rechazados', () => {
     expect(fieldFocus({ ...EMPTY_MEMORY, raid: null })).toBeNull();
   });
 });
+
+describe('RN-BOT-027: la reserva de los arietes (SPEC-BOTS-RAM-STONE §4.1)', () => {
+  // El saqueador en Castillos, con los militares y los arietes completos en casa, el taller
+  // hecho y sus pieles por debajo de `craftCap`: lo único que le queda es elaborar.
+  const army = [
+    ...[1, 2, 3, 4, 7, 8].map((id) => unit({ id, unitType: 'WARRIOR', hp: 60, maxHp: 60 })),
+    unit({ id: 5, unitType: 'RAM', hp: 250, maxHp: 250 }),
+    unit({ id: 6, unitType: 'RAM', hp: 250, maxHp: 250 }),
+  ];
+  const raider = (era: string, stone: number, extra: Partial<ReturnType<typeof stocks>> = {}) =>
+    view({
+      city: city({
+        name: 'bot_saqueador_1polis',
+        civilization: 'NORSE',
+        era,
+        population: 18,
+        populationLimit: 40,
+        stocks: stocks(1_000, stone, { FURS: 30, ...extra }),
+      }),
+      buildings: [building({ id: 61, type: 'WORKSHOP', x: 99, y: 99 })],
+      units: army,
+    });
+
+  it('lo que cuestan assaultRams arietes, desde Hierro, como mucho lo que tiene', () => {
+    const iron = { era: 'IRON_AGE', civilization: 'NORSE', stocks: stocks(1_000, 100) };
+    expect(ramReserve(saqueador, iron)).toEqual({ WOOD: 300, STONE: 100 });
+    expect(ramReserve(saqueador, { ...iron, stocks: stocks(1_000, 900) })).toEqual({ WOOD: 300, STONE: 150 });
+    expect(ramReserve(saqueador, { ...iron, era: 'BRONZE_AGE' })).toEqual({});
+    // Ni el constructor ni la colonia del saqueador asaltan.
+    expect(ramReserve(constructor, iron)).toEqual({});
+    expect(ramReserve(colonyProfile(saqueador), iron)).toEqual({});
+  });
+
+  it('no elabora si le dejaría por debajo; por encima, sí', () => {
+    // 160 − 15 = 145 < 150: en la larga de E43 elaboraba así hasta quedarse sin piedra.
+    expect(types(decide(raider('CASTLE_AGE', 160), saqueador, EMPTY_MEMORY, NOW, rng(), solo).commands)).not.toContain('city.craft');
+    expect(decide(raider('CASTLE_AGE', 165), saqueador, EMPTY_MEMORY, NOW, rng(), solo).commands).toContainEqual(
+      { key: 'craft', type: 'city.craft', cityId: 10 },
+    );
+    // Antes de Hierro no hay reserva: elabora con lo justo.
+    expect(types(decide(raider('BRONZE_AGE', 15), saqueador, EMPTY_MEMORY, NOW, rng(), solo).commands)).toContain('city.craft');
+  });
+
+  it('el ariete y el avance de era sí la gastan', () => {
+    const noRams = raider('IRON_AGE', 75);
+    const v = { ...noRams, units: army.filter((u) => u.unitType !== 'RAM') };
+    expect(decide(v, saqueador, EMPTY_MEMORY, NOW, rng(), solo).commands).toContainEqual(
+      expect.objectContaining({ type: 'city.train', unitType: 'RAM' }),
+    );
+    // A Castillos: 1 600 de madera, 800 de piedra y 120 bienes ajenos, sin esperar a la reserva.
+    const ready = raider('IRON_AGE', 800, { WOOD: 1_600, SILK: 120 });
+    expect(types(decide(ready, saqueador, EMPTY_MEMORY, NOW, rng(), solo).commands)).toContain('city.advance');
+  });
+});
+

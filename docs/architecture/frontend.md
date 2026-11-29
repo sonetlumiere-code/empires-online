@@ -1019,6 +1019,10 @@ y grueso, y una que carga madera, un tronco a la espalda.
   (`world.ts`) el terreno, y los bosques, de los stores de todas las conexiones, las colonias incluidas: el sitio de
   la siguiente ciudad se busca alrededor de cualquier ciudad propia (`chooseFoundSiteFrom`). Nada nuevo en `src/net`
   ni en `src/state`.
+- **Desde E44** ([SPEC-BOTS-RAM-STONE](../specs/bots-ram-stone.md)) el saqueador aparta lo que cuestan sus arietes
+  (`ramReserve` en `apps/bots/src/decide.ts`, con `unitInfoOf('RAM')` de `units.ts`) antes de elaborar y de comerciar:
+  `craftBlockReason` y la aceptación de tratos ven el almacén del plan sin esa reserva. El resumen lee `CRAFT_COST`
+  (`economy.ts`) para la piedra de la elaboración. Nada nuevo en `src/net` ni en `src/state`.
 - **Consecuencia:** `src/net` y `src/state` tienen que seguir sin DOM ni React en lo que el bot importa. Un cambio que
   lo rompa lo detectan el typecheck y los tests de `apps/bots`, que corren con los del workspace.
 - `tsx` carga los `.ts` de `apps/web` como CommonJS (el paquete no declara `"type": "module"`); por eso

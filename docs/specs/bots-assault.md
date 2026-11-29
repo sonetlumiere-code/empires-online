@@ -135,7 +135,7 @@ distancia. Un blanco amurallado pide al menos un ariete vivo en la partida.
 | Lo que pasa | Lo que ve el bot | Lo que hace |
 |---|---|---|
 | Muere el portaestandarte | La ciudad sin `assault`, su guerrero `DEAD` | Otro guerrero vivo planta el estandarte (`unit.assault`), si quedan. |
-| El defensor empieza a reconstruir la muralla | Un `WALL` de la ciudad en obra | Los arietes (y, si no hay, los guerreros de escolta) la derriban con `unit.demolish`: una ciudad en brecha admite cualquier golpe sobre cualquier edificio (`RN-SIEGE-004`), también uno en obra (`RN-COMBAT-029`). |
+| El defensor empieza a reconstruir la muralla | Un `WALL` de la ciudad en obra | Los arietes (y, si no hay, los guerreros de escolta) la derriban con `unit.demolish`: una ciudad en brecha admite cualquier golpe sobre cualquier edificio (`RN-SIEGE-004`), también uno en obra (`RN-COMBAT-029`). **Precisión (2026-11-28, [bots-ram-stone.md](bots-ram-stone.md)):** sólo sin asalto propio en pie (`RN-BOT-028`); mientras lo sostiene, los arietes esperan parados y la escolta sigue junto al portaestandarte. |
 | La muralla se completa | La ciudad amurallada, el asalto roto (`RN-SIEGE-011`) | Vuelve a §4.3 paso 2 con los arietes que queden. Sin arietes, la partida vuelve a casa. **Precisión (2026-11-28, [assault-balance.md](assault-balance.md)):** la muralla completa ya no rompe el asalto (`RN-SIEGE-015`); con el asalto propio en pie la partida sigue sosteniéndolo y no derriba la muralla. |
 | Llega la paz o la protección del asaltante | `INVALID_TARGET` o `CITY_PROTECTED` al replantar | La partida vuelve; el blanco se enfría como hoy. |
 | Quedan menos de `assaultMinWarriors` guerreros (por defecto 2) | — | La partida vuelve. |
@@ -197,12 +197,14 @@ Continúan las de [bots-trade.md](bots-trade.md) §4.9.
 |---|---|
 | `RN-BOT-014` | Un bot sólo asalta una ciudad cuyo `assaultBlockReason` es `null` (o, para abrir la brecha, el motivo de la muralla), y sólo derriba la muralla con arietes mientras está completa (extensión de `RN-BOT-002`). |
 | `RN-BOT-015` | Un saqueador lleva como mucho una partida, de saqueo o de asalto; la de asalto no sale sin `assaultWarriors` guerreros y, contra una ciudad amurallada, al menos un ariete. |
-| `RN-BOT-016` | Mientras la partida no vuelve, un asalto roto por la muerte del portaestandarte se vuelve a plantar con otro guerrero, y una muralla en obra de la ciudad asaltada se derriba antes de que se complete. |
+| `RN-BOT-016` | Mientras la partida no vuelve, un asalto roto por la muerte del portaestandarte se vuelve a plantar con otro guerrero, y una muralla en obra de la ciudad asaltada se derriba antes de que se complete. **Precisión (2026-11-28, [bots-ram-stone.md](bots-ram-stone.md), E44):** con el asalto propio en pie no se derriba nada (`RN-BOT-028`): la muralla en obra ya no rompe el asalto (`RN-SIEGE-015`) y los arietes y la escolta que la derribaban morían en ello; sin asalto propio, la muralla en obra se sigue derribando antes de replantar. |
 | `RN-BOT-017` | Un bot cuya ciudad cae actualiza su entrada del directorio y sigue jugando desde la refundada con su perfil. |
 
 Campos nuevos del perfil (datos, [bots.md](bots.md) Q8): `assaults` (sí en el saqueador, no en el constructor),
 `assaultWarriors` (4), `assaultRams` (2), `assaultMinWarriors` (2), `assaultRallyTimeoutMs` (10 min),
 `assaultTimeoutMs` (45 min), y la piedra objetivo del saqueador en Hierro de 200 a 350 (dos arietes y un margen).
+**Precisión (2026-11-28, [bots-ram-stone.md](bots-ram-stone.md), E44):** esa meta sólo manda aldeanos a la colina; la
+piedra de los arietes la guarda la reserva de `RN-BOT-027`, que frena la elaboración y los tratos.
 
 ## 5. Errores
 

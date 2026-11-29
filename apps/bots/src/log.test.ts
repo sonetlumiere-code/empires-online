@@ -237,6 +237,60 @@ describe('el resumen del asalto (SPEC-BOTS-ASSAULT §4.7, Q9)', () => {
   });
 });
 
+describe('el resumen de la piedra de los arietes (SPEC-BOTS-RAM-STONE §4.5)', () => {
+  const M = 60_000;
+  const S = 'bot_saqueador_1';
+  const T = 'bot_constructor_1polis';
+  const log = [
+    { t: 0, event: 'start', bot: S, profile: 'saqueador', civilization: 'NORSE', era: 'CASTLE_AGE' },
+    { t: 1 * M, event: 'raid', bot: S, target: T, size: 6, kind: 'assault', rams: 2 },
+    { t: 4 * M, event: 'demolished', bot: S, buildingType: 'WALL', of: T },
+    { t: 5 * M, event: 'assault', bot: S, status: 'planted', target: T, holder: 1 },
+    { t: 6 * M, event: 'demolished', bot: S, buildingType: 'WALL', of: T },
+    { t: 7 * M, event: 'lost', bot: S, unitType: 'RAM' },
+    { t: 8 * M, event: 'demolished', bot: S, buildingType: 'HOUSE', of: T },
+    { t: 9 * M, event: 'lost', bot: S, unitType: 'RAM' },
+    { t: 10 * M, event: 'assault', bot: S, status: 'abandoned', target: T, cause: 'too_few' },
+    { t: 11 * M, event: 'demolished', bot: S, buildingType: 'WALL', of: T },
+    { t: 12 * M, event: 'raid_end', bot: S, target: T, lost: 2, size: 6 },
+    { t: 13 * M, event: 'crafted', bot: S, good: 'FURS', amount: 5 },
+    { t: 14 * M, event: 'trade', bot: S, status: 'accepted', give: [{ resource: 'STONE', amount: 20 }], receive: [{ resource: 'WOOD', amount: 40 }] },
+    { t: 15 * M, event: 'trade', bot: S, status: 'rejected', give: [{ resource: 'STONE', amount: 20 }], receive: [{ resource: 'WOOD', amount: 40 }] },
+    { t: 30 * M, event: 'trained', bot: S, unitType: 'RAM' },
+    { t: 40 * M, event: 'trained', bot: S, unitType: 'RAM' },
+    { t: 50 * M, event: 'lost', bot: S, unitType: 'RAM' },
+    { t: 60 * M, event: 'stop', bot: S, era: 'CASTLE_AGE', gathered: {} },
+  ]
+    .map((l) => JSON.stringify(l))
+    .join('\n');
+
+  it('la espera de cada ariete, el tiempo sin ninguno, la piedra por uso y las murallas derribadas sosteniendo', () => {
+    const [s] = summarize(parseLog(log));
+    // Los dos perdidos a los 7 y 9 min, rehechos a los 30 y 40; el de los 50, sin rehacer.
+    expect(s?.ramWaitsMs).toEqual([23 * M, 31 * M]);
+    // Sin ninguno de los 9 a los 30 min; el de los 50 deja otro en pie.
+    expect(s?.ramlessMs).toBe(21 * M);
+    expect(s?.stoneSpent).toEqual({ rams: 150, craft: 15, trades: 20 });
+    // Sólo la muralla del minuto 6: la del 4 abre la brecha y la del 11 es tras abandonar.
+    expect(s?.wallsDemolishedHolding).toBe(1);
+    expect(formatSummary(s ? [s] : [])).toContain(
+      '  arietes: espera media 27m00s, máxima 31m00s (2) · sin ninguno 21m00s · piedra en arietes 150, elaboración 15, tratos 20 · ' +
+        'murallas derribadas con el asalto en pie 1',
+    );
+  });
+
+  it('un bot sin arietes ni asaltos no da la línea', () => {
+    const quiet = [
+      { t: 0, event: 'start', bot: 'bot_constructor_1', profile: 'constructor', civilization: 'ROMAN', era: 'BRONZE_AGE' },
+      { t: M, event: 'crafted', bot: 'bot_constructor_1', good: 'WINE', amount: 5 },
+      { t: 2 * M, event: 'stop', bot: 'bot_constructor_1', era: 'BRONZE_AGE', gathered: {} },
+    ]
+      .map((l) => JSON.stringify(l))
+      .join('\n');
+    expect(formatSummary(summarize(parseLog(quiet)))).not.toContain('arietes:');
+  });
+});
+
 describe('el resumen de la fundación (SPEC-BOTS-FOUND §4.7)', () => {
   const M = 60_000;
   const C = 'bot_constructor_1';
