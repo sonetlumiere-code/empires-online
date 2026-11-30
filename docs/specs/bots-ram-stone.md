@@ -7,7 +7,7 @@ mandar a los arietes y a la escolta a derribar la muralla en obra, que desde E43
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-BOTS-RAM-STONE` |
-| Estado | Implemented (2026-11-28). Propuesta en `Draft` el mismo día; la persona usuaria aceptó las cinco recomendaciones de §10; en `main` desde la fusión `cdbb706`, con la CI en verde. Falta la ejecución larga de Q5 (§9.1). |
+| Estado | Implemented (2026-11-28). Propuesta en `Draft` el mismo día; la persona usuaria aceptó las cinco recomendaciones de §10; en `main` desde la fusión `cdbb706`, con la CI en verde. La ejecución larga de Q5, hecha el 2026-11-30 (§9.1). |
 | Milestone | E44 La piedra de los arietes |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [bots.md](bots.md), [bots-trade.md](bots-trade.md), [bots-assault.md](bots-assault.md), [assault-balance.md](assault-balance.md), [civilization-goods.md](civilization-goods.md), [siege-engines.md](siege-engines.md), [castle-age.md](castle-age.md) |
@@ -236,7 +236,19 @@ No asigna invariantes: el cambio es del cliente bot, que no puede romper ninguno
   perdía sus arietes y no rehacía ninguno (sin espera emparejada, ni piedra en arietes): el caso de la larga de E43 si
   hubiera acabado antes del minuto 113. Ahora sale también con tiempo sin ninguno; lo cubre `log.test.ts` (visto caer
   sin el arreglo).
-- **Falta** la ejecución larga de 3 h con las `_e35`, que no puede ser antes del 2026-12-01 a las 06:28 (Q5).
+- **Precisión (2026-11-30), la ejecución larga de Q5**, en [milestones.md](../roadmap/milestones.md) §E44: 3 asaltos,
+  3 caídas, ninguno roto, 1 ariete perdido rehecho en 46 s y 0 min sin ninguno. Se lanzó un día antes con la inmunidad
+  a 58 h en vez de 72, por decisión de la persona usuaria; el motivo y el alcance están en milestones.
+  - **La reserva no se puso a prueba:** el saqueador arrancó con 284 de piedra y dos arietes, tenía las pieles en su
+    tope (40) y no elaboró ni una vez; tampoco tuvo tratos. `RN-BOT-027` sigue cubierta sólo por sus tests y por la
+    pasada corta.
+  - **El hueco de `RN-BOT-028`:** la regla no da órdenes de derribo con el asalto en pie, pero no detiene las que ya
+    estaban dadas. Si la muralla cae y el defensor empieza otra, la partida puede mandar derribarla y, 33 ms después,
+    plantar (milestones, minuto 75,34); los arietes siguen en ello con el estandarte plantado. En la larga es la causa
+    probable del único ariete perdido. Sin cambiar: queda para la siguiente corrección de los bots.
+  - **La piedra por encima de la meta no vuelve a la madera:** el saqueador llegó a 2 469 con la meta en 350, y los
+    aldeanos de la colina no se reparten (`gatherRule` sólo mueve a los parados). Es el reflejo del hallazgo de la
+    pasada corta, y también queda para otra spec.
 
 ## 10. Decisiones de producto (2026-11-28)
 

@@ -3888,7 +3888,7 @@ Servidor (de la rama) y web de desarrollo en esta Mac; `pnpm run bots -- --web h
 ## E44 — La piedra de los arietes
 
 **Estado: HECHO (2026-11-28)**, en `main` desde la fusión `cdbb706` (rama `claude/slice-piedra-arietes`), con la CI en
-verde; la ejecución larga del entregable 4 espera al 2026-12-01 a las 06:28, como la de E32. Contrato:
+verde; la ejecución larga del entregable 4 se hizo el 2026-11-30, abajo. Contrato:
 [SPEC-BOTS-RAM-STONE](../specs/bots-ram-stone.md), propuesta y aceptada el 2026-11-28: la persona usuaria aceptó sus
 cinco decisiones con la recomendación del agente. Sin ADR nuevo: no cambia el servidor, ni el protocolo, ni la base.
 Nace de la ejecución larga de E43 (§E43, arriba): el saqueador pasa 78,7 min sin arietes porque la elaboración de su
@@ -3911,8 +3911,9 @@ y el cliente web.
    `commerce.test.ts`, `assault.test.ts`), vistos caer sin cada arreglo (spec §9.1).
 3. **HECHO** — Resumen (spec §4.5, `log.test.ts`); docs (`docs/architecture/frontend.md`, spec §9.1, la precisión de
    `RN-BOT-016` en [assault-balance.md](../specs/assault-balance.md) §9.1); `verify:full` en verde.
-4. **A MEDIAS** — Prueba en vivo (spec Q5): la pasada corta, abajo, hecha; la ejecución larga de 3 h con las `_e35`,
-   pendiente: no puede empezar antes del 2026-12-01 a las 06:28, cuando sale de su inmunidad la última refundada.
+4. **HECHO** — Prueba en vivo (spec Q5): la pasada corta y la ejecución larga de 3 h con las `_e35` (2026-11-30), abajo,
+   con la inmunidad a 58 h en vez de 72 por decisión de la persona usuaria, y con dos cosas que no demuestra: el
+   freno de la reserva (`RN-BOT-027`, no se puso a prueba) y un derribo con el estandarte plantado (`RN-BOT-028`).
 
 ### Prueba en vivo (2026-11-28)
 
@@ -3933,4 +3934,77 @@ Servidor (de la rama, `EO_CITY_ASSAULT_SECONDS=120`, `EO_CITY_FALL_IMMUNITY_HOUR
 - **Encontrado** (spec §9.1, sin cambiarlo por la Q3): con la piedra por encima de su meta al arrancar, el saqueador no
   manda a nadie a la colina y, cuando baja, ningún aldeano vuelve (sólo se reparten los parados): 0 de piedra
   recolectada en la hora.
+- **Sin comprobar en el navegador:** nada que pintar de nuevo (el cliente no cambia); el panel no se usó.
+
+### La ejecución larga (2026-11-30)
+
+**Adelantada un día con la inmunidad a 58 h.** La persona usuaria la pidió el 30 de noviembre, unas 13 h antes de que
+la última refundada saliera de su inmunidad de 72 h (2026-12-01, 06:28). Con 72 h sólo `_1_e35` era asaltable. Con
+`EO_CITY_FALL_IMMUNITY_HOURS=58` (sólo en el entorno del servidor; el asalto, 900 s, sin tocar) no queda inmune al
+empezar ningún constructor `_e35`, y una ciudad que cae en la pasada sigue inmune hasta el final. De todo el mundo quedaban inmunes la 85 y
+la 86, de las `_e30`, como lo estarían a las 06:28 del día siguiente. Es el motivo de la Q5 (que el vencido no
+vuelva a ser blanco en el acto) sin inmunidad a 0.
+
+`pnpm run bots -- --web http://localhost:3001 --constructores 3 --saqueadores 1 --sufijo e35 --semilla 46 --duracion 3h`,
+de 17:56:22 a 20:56 (2 h 59 min jugadas). Registro `bots/runs/2026-11-30T20-56-20-890Z-46.jsonl`. Servidor en `bde4b30`,
+0 errores; **45 avisos de ticks perdidos, 57 ticks en total, como mucho 3 (0,3 s) seguidos**. Durante la pasada hubo
+suites de otros proyectos en 147 de las 178 muestras (una por minuto) y la Mac estuvo con batería en 130, sin dormirse.
+
+- **Asaltos y caídas:** 3 partidas de asalto, 3 estandartes, **3 caídas en 2 h 59 min (1,00 por hora)** y **ninguno
+  roto**: `_2_e35` (Castillos, a los 22,8 min), `_3_e35` (Castillos, 52,7) y `_1_e35` (Castillos desde el 31,1; cae en
+  el 90,4). Las tres caen a los 900 s del estandarte. La muralla se completa durante los tres asaltos (1,8, 1,9 y
+  2,8 min después de plantar) sin romperlos.
+- **Desde el minuto 90 no hay a quién asaltar entre los de la pasada:** los tres vencidos están refundados e inmunes. El saqueador hace **15
+  partidas de saqueo** contra la refundada de `_3_e35` (2 436 de madera, sin bajas) y ninguna más de asalto. Las caídas
+  por hora de esta pasada las limita el número de blancos, no el saqueador.
+- **Coste del atacante:** 1 baja propia, **un ariete**, y 11 enemigos muertos. Nunca se queda sin ningún ariete: el
+  perdido en el minuto 76,0 tiene sustituto a los 46 s (0 min sin ninguno). Piedra en arietes 75, elaboración 0,
+  tratos 0.
+- **La piedra del saqueador:** arranca en 284, por debajo de su meta de 350, recolecta 2 260 en la pasada y termina en
+  2 469 (754 por hora). Sólo baja al pagar el ariete. **No elabora ninguna vez** (sus pieles ya están en su tope, 40) **ni acepta
+  un solo trato**, así que la reserva (`RN-BOT-027`) no se llega a poner a prueba. En E43 gastó 1 290 en elaboración y
+  180 en tratos, con socios en Bronce y Hierro que le proponían; aquí `_2` y `_3` ya estaban en Castillos.
+- **Encontrado, `RN-BOT-028`:** «Murallas derribadas con el asalto en pie»: **1**. Contra `_1_e35`: a los 75,30 min cae
+  la muralla completa, el defensor empieza otra y a los 75,34 la partida manda a los dos arietes a derribarla (sin
+  asalto propio, como pide `RN-BOT-016`); 33 ms después manda plantar el estandarte (plantado a los 75,41). La orden de los
+  arietes sigue viva: a los 76,01 muere uno y a los 76,49 cae la muralla. `RN-BOT-028` no da órdenes nuevas con el asalto en pie, pero tampoco
+  detiene las que ya estaban en marcha. Es la causa probable del único ariete perdido (el registro no dice cuál de los
+  dos murió ni qué hacía). Sin cambiar: queda para la siguiente
+  corrección de los bots.
+- **Ciudades tomadas:** el saqueador se queda **una**, la 87 (la 81 de `_2_e35`, en Castillos), y llega a su tope de cuatro
+  (la 47, la 80, la 82 y la 87); las otras dos ya no le caben y no pasan a ser suyas. Las juega todas («minutos con
+  alguna sin jugar: 0»), con 8 de población cada colonia y 4 419 a 8 053 de madera por hora.
+- **El vencido:** `_2_e35` (36 de población al caer, refunda la 88) recupera la población en 12 s, levanta muralla a
+  los 26 min 42 s y no sale de Castillos; `_3_e35` (30, la 89) recupera la población en 26 s y la muralla en 12 min
+  31 s; `_1_e35` (18, la 90) en 38 s y **no levanta muralla** en los 90 min que quedan.
+- **Fundaciones:** ninguna (2 empezadas, 0 logradas: `site_lost` y `stuck`) y 76 búsquedas `no_site` de los tres constructores.
+
+**Comparación con la larga de E43** (2026-11-28, semilla 42):
+
+| | E43 (`_e35`, semilla 42) | E44 (`_e35`, semilla 46) |
+|---|---|---|
+| Estandartes / caídas | 4 / 2 (50 %) | 3 / 3 (100 %) |
+| Caídas por hora | 0,67 | **1,00** (tope de blancos: 3) |
+| Asaltos rotos | 0 | 0 |
+| Vueltas por `too_few` | 2 | 0 |
+| Arietes perdidos / bajas del atacante | 6 / 12 | 1 / 1 |
+| Enemigos muertos por el saqueador | 64 | 11 |
+| Minutos sin ningún ariete | **78,7** | **0** |
+| Espera del ariete perdido al siguiente, media / máxima | 29 min 18 s / 1 h 27 min | 46 s / 46 s (un solo caso) |
+| Piedra en arietes / elaboración / tratos | 450 / 1 290 / 180 | 75 / 0 / 0 |
+| Murallas en obra derribadas con el asalto en pie | 17 | 1 (una orden anterior) |
+| Partidas de asalto / de saqueo | 4 / 16 | 3 / 15 |
+| Fundaciones / `no_site` | 0 / 66 | 0 / 76 |
+
+- **Cómo leerla.** Los 78,7 min sin arietes son de E43 y aquí pasan a 0, pero **la comparación no mide la reserva**:
+  el saqueador arrancó con dos arietes, 284 de piedra (en E43, 14) y tres ciudades (una en E43); no elaboró; y las
+  semillas son distintas. Tampoco las caídas por hora son comparables con la defensa: los constructores empezaron con
+  2 o 3 guerreros cada uno (en E43 el saqueador mató 64; aquí, 11) y reponen sólo hasta sus dos guardias (`guards: 2`),
+  de uno en uno y sólo cuando se los matan: `_1_e35` entrenó 7 entre los minutos 74,8 y 77,0 y siete de sus nueve
+  guerreros cayeron en 2 min; `_3_e35`, 3; `_2_e35`, ninguno. Les sobraban recursos: `_1_e35` arrancó con
+  35 758 de madera y `_2_e35` con 14 652 de madera y 9 423 de piedra. El saqueador ganó los tres asaltos sin perder
+  un guerrero.
+- **Lo que dice:** con la muralla sin efecto sobre el asalto y los arietes siempre listos, **el saqueador gana y lo
+  único que lo frenó fue quedarse sin blancos**. El defensor no defiende: es la pregunta siguiente
+  ([assault-balance.md](../specs/assault-balance.md) Q6, que se dejó fuera de E43 y de E44).
 - **Sin comprobar en el navegador:** nada que pintar de nuevo (el cliente no cambia); el panel no se usó.

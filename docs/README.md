@@ -479,7 +479,7 @@ Matices que conviene no maquillar:
 - **E44 está en `main`** desde la fusión `cdbb706`, con la CI en verde; [SPEC-BOTS-RAM-STONE](specs/bots-ram-stone.md)
   está en `Implemented` y la persona usuaria aceptó sus cinco decisiones: el saqueador aparta lo que cuestan sus
   arietes antes de elaborar y de comerciar, y la partida no derriba nada mientras sostiene su asalto. Medido en una
-  pasada corta; la ejecución larga espera al 2026-12-01. Sin ADR, migración ni cambios en el servidor.
+  pasada corta y en la larga del 2026-11-30. Sin ADR, migración ni cambios en el servidor.
 
 - **La identidad vive en `apps/web`** desde [ADR-018](decisions/ADR-018-identity-store-and-ticket-issuer.md): un
   almacén propio (base `empires_identity`), contraseñas con `scrypt`, una cookie de sesión y el ticket firmado en
