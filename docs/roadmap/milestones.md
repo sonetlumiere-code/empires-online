@@ -4006,5 +4006,6 @@ suites de otros proyectos en 147 de las 178 muestras (una por minuto) y la Mac e
   un guerrero.
 - **Lo que dice:** con la muralla sin efecto sobre el asalto y los arietes siempre listos, **el saqueador gana y lo
   único que lo frenó fue quedarse sin blancos**. El defensor no defiende: es la pregunta siguiente
-  ([assault-balance.md](../specs/assault-balance.md) Q6, que se dejó fuera de E43 y de E44).
+  ([assault-balance.md](../specs/assault-balance.md) Q6, que se dejó fuera de E43 y de E44). La propuesta es
+  [bots-defense.md](../specs/bots-defense.md), en `Draft` (rama `claude/slice-defensa-constructor`).
 - **Sin comprobar en el navegador:** nada que pintar de nuevo (el cliente no cambia); el panel no se usó.
