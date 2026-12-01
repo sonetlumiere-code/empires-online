@@ -579,6 +579,10 @@ pnpm run bots -- --web http://localhost:3001 --constructores 3 --saqueadores 1 -
   ([SPEC-BOTS-RAM-STONE](../specs/bots-ram-stone.md)). El resumen da una línea `arietes:` con la espera de cada ariete
   perdido hasta el siguiente, el tiempo sin ninguno, la piedra por uso (arietes, elaboración, tratos) y las murallas
   derribadas con el asalto en pie; vale también para un registro viejo.
+  **Precisión (2026-12-01, E45):** el constructor tiene 2, 3, 4 y 6 guardias según su era, a 4 tiles o menos del centro;
+  con la ciudad asaltada, o hasta 60 s después de un golpe de asedio, los entrena antes que nada, y los parados atacan al
+  portaestandarte ([SPEC-BOTS-DEFENSE](../specs/bots-defense.md)). `assault` con `suffered` lleva `guards` (los que
+  estaban en su puesto) y el resumen da una línea `defensa:`.
 - Para una ejecución larga en macOS, `caffeinate -i -s pnpm run bots -- …` evita que el reposo la parta: con la Mac dormida, el servidor descarta los ticks perdidos y las medidas no valen.
 - Cada ejecución deja `bots/runs/<fecha>-<semilla>.jsonl` (sin versionar) y, al parar (por `--duracion` o con
   Ctrl-C), imprime el resumen: tiempo hasta cada era, recursos por hora, bajas, saqueos, comercio (tratados, tratos,

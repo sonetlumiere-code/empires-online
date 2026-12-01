@@ -690,3 +690,135 @@ describe('RN-BOT-027: la reserva de los arietes (SPEC-BOTS-RAM-STONE §4.1)', ()
   });
 });
 
+describe('la defensa del constructor (SPEC-BOTS-DEFENSE §4)', () => {
+  // Sin buscar sitio para fundar: no es lo que se prueba y barre el anillo entero.
+  const CALM: Memory = { ...EMPTY_MEMORY, foundNoSite: true, foundSearchAtMs: NOW + 3_600_000 };
+  const guard = (id: number, over: Partial<ReturnType<typeof unit>> = {}) =>
+    unit({ id, unitType: 'WARRIOR', hp: 60, maxHp: 60, x: 103, y: 100, ...over });
+  const castle = (over: Parameters<typeof city>[0] = {}) =>
+    city({ era: 'CASTLE_AGE', population: 22, populationLimit: 60, stocks: stocks(5_000, 5_000), ...over });
+  const assault = { playerId: OTHER_BOT, unitId: 900, startedAtMs: NOW, endsAtMs: NOW + 900_000 };
+  const trainsGuard = (cs: readonly Command[]) => cs.some((c) => c.type === 'city.train' && c.unitType === 'WARRIOR');
+  const of = <T extends Command['type']>(cs: readonly Command[], type: T) =>
+    cs.filter((c): c is Extract<Command, { type: T }> => c.type === type);
+
+  it('RN-BOT-029: los guardias van por era, y la colonia y el saqueador no tienen', () => {
+    expect(constructor.guardsByEra).toEqual({ STONE_AGE: 2, BRONZE_AGE: 3, IRON_AGE: 4, CASTLE_AGE: 6 });
+    expect(colonyProfile(constructor).guardsByEra).toEqual({});
+    expect(saqueador.guardsByEra).toEqual({});
+    for (const [era, n] of Object.entries(constructor.guardsByEra)) {
+      const guards = (k: number) => Array.from({ length: k }, (_, i) => guard(i + 1, { y: 98 + i }));
+      // Con la ciudad en alarma el entrenamiento va primero: se ve el número sin las demás reglas.
+      const at = (k: number) =>
+        decide(
+          view({ city: castle({ era, population: 22 + k, besiegedAtMs: NOW }), units: guards(k) }),
+          constructor,
+          CALM,
+          NOW,
+          rng(),
+          solo,
+        ).commands;
+      expect(trainsGuard(at(n - 1))).toBe(true);
+      expect(trainsGuard(at(n))).toBe(false);
+    }
+  });
+
+  it('RN-BOT-030: el guardia parado fuera del radio va a un tile dentro de él, cada uno al suyo', () => {
+    const v = view({ city: castle(), units: [guard(1, { x: 82, y: 98 }), guard(2, { x: 82, y: 98 })] });
+    const moves = of(decide(v, constructor, CALM, NOW, rng(), solo).commands, 'unit.move');
+    expect(moves.map((m) => m.unitId)).toEqual([1, 2]);
+    for (const m of moves) {
+      const d = Math.max(Math.abs(m.target.x - 100), Math.abs(m.target.y - 100));
+      expect(d).toBeGreaterThan(1);
+      expect(d).toBeLessThanOrEqual(4);
+    }
+    expect(moves[0]?.target).not.toEqual(moves[1]?.target);
+  });
+
+  it('RN-BOT-030: no toca al que está en su puesto, pelea, camina, está guarnecido o es un varado', () => {
+    const posted = (u: ReturnType<typeof guard>, memory: Memory = CALM) =>
+      decide(view({ city: castle(), units: [u] }), constructor, memory, NOW, rng(), solo).commands.filter((c) => c.key.startsWith('post:'));
+    expect(posted(guard(1, { x: 104, y: 100 }))).toEqual([]);
+    expect(posted(guard(1, { x: 105, y: 100 }))).toHaveLength(1);
+    expect(posted(guard(1, { x: 82, status: 'ATTACKING' }))).toEqual([]);
+    expect(posted(guard(1, { x: 82, status: 'MOVING' }))).toEqual([]);
+    expect(posted(guard(1, { x: 82, garrisonCityId: 10 }))).toEqual([]);
+    // A 18 tiles, dentro de lo que la regla mira: lo suelta la vuelta de los varados, no el puesto.
+    const stray = { unitId: 1, at: { x: 82, y: 100 }, untilMs: NOW + 60_000, tries: 0, seenAtMs: NOW };
+    expect(posted(guard(1, { x: 82 }))).toHaveLength(1);
+    expect(posted(guard(1, { x: 82 }), { ...CALM, strays: [stray] })).toEqual([]);
+  });
+
+  it('RN-BOT-030: un puesto rechazado se aparta y el guardia va a otro; ni a un edificio ni a lo que no se pisa', () => {
+    const v = view({ city: castle(), units: [guard(1, { x: 82 })] });
+    const first = of(decide(v, constructor, CALM, NOW, rng(), solo).commands, 'unit.move')[0];
+    if (!first) throw new Error('sin orden de puesto');
+    const memory = onRejected(CALM, first, 'TARGET_NOT_WALKABLE', NOW, constructor);
+    const second = of(decide(v, constructor, memory, NOW, rng(), solo).commands, 'unit.move')[0];
+    expect(second?.unitId).toBe(1);
+    expect(second?.target).not.toEqual(first.target);
+    const house = building({ id: 7, x: first.target.x, y: first.target.y });
+    const built = of(decide({ ...v, buildings: [house] }, constructor, CALM, NOW, rng(), solo).commands, 'unit.move')[0];
+    expect(built?.unitId).toBe(1);
+    expect(built?.target).not.toEqual(first.target);
+    const water = { ...v, terrainAt: (x: number, y: number) => (x === first.target.x && y === first.target.y ? 3 : 0) };
+    const dry = of(decide(water, constructor, CALM, NOW, rng(), solo).commands, 'unit.move')[0];
+    expect(dry?.unitId).toBe(1);
+    expect(dry?.target).not.toEqual(first.target);
+  });
+
+  it('RN-BOT-031: en alarma entrena guardias antes que nada; sin ella, después de su economía', () => {
+    const hungry = { population: 5, buildings: [] };
+    const first = (over: Parameters<typeof city>[0], units = [unit({ id: 9 })]) =>
+      decide(view({ city: castle({ population: hungry.population, ...over }), units }), constructor, CALM, NOW, rng(), solo).commands[0];
+    expect(first({ assault })).toMatchObject({ type: 'city.train', unitType: 'WARRIOR' });
+    expect(first({ besiegedAtMs: NOW - 60_000 })).toMatchObject({ type: 'city.train', unitType: 'WARRIOR' });
+    expect(first({ besiegedAtMs: NOW - 60_001 })).not.toMatchObject({ unitType: 'WARRIOR' });
+    expect(first({})).not.toMatchObject({ unitType: 'WARRIOR' });
+  });
+
+  it('RN-BOT-031: en alarma aparta lo que cuestan los guardias que faltan, salvo con la población al tope', () => {
+    // Entrena el primero (o ya lo entrena): lo que queda de madera es para los que faltan, no para la muralla.
+    const training = { production: { unitType: 'WARRIOR', completesAtMs: NOW + 25_000 } };
+    const workshop = building({ id: 5, type: 'WORKSHOP' });
+    const builds = (over: Parameters<typeof city>[0]) =>
+      of(
+        decide(
+          view({ city: castle({ stocks: stocks(200, 5_000), ...training, ...over }), buildings: [workshop] }),
+          constructor,
+          CALM,
+          NOW,
+          rng(),
+          solo,
+        ).commands,
+        'city.build',
+      ).map((c) => c.building);
+    expect(builds({})).toContain('WALL');
+    expect(builds({ assault })).not.toContain('WALL');
+    expect(builds({ assault, population: 60 })).not.toEqual([]);
+  });
+
+  it('RN-BOT-033: con su ciudad asaltada, los guardias parados atacan al portaestandarte', () => {
+    const units = [guard(1), guard(2, { x: 82 }), guard(3, { status: 'ATTACKING' }), guard(4, { x: 60 })];
+    const training = { production: { unitType: 'WARRIOR', completesAtMs: NOW + 25_000 } };
+    const { commands } = decide(view({ city: castle({ assault, ...training }), units }), constructor, CALM, NOW, rng(), solo);
+    expect(commands).toEqual([
+      { key: 'defend:1:900', type: 'unit.attack', unitId: 1, targetUnitId: 900 },
+      { key: 'defend:2:900', type: 'unit.attack', unitId: 2, targetUnitId: 900 },
+    ]);
+    // El rechazo enfría la orden (RN-BOT-002).
+    const memory = onRejected(CALM, commands[0] as Command, 'INVALID_TARGET', NOW, constructor);
+    const again = decide(view({ city: castle({ assault, ...training }), units }), constructor, memory, NOW, rng(), solo).commands;
+    expect(of(again, 'unit.attack').map((c) => c.unitId)).toEqual([2]);
+  });
+
+  it('RN-BOT-033: sin asalto ajeno no ataca nadie, y el saqueador no defiende', () => {
+    const attacks = (over: Parameters<typeof city>[0], profile = constructor) =>
+      of(decide(view({ city: castle(over), units: [guard(1)] }), profile, CALM, NOW, rng(), solo).commands, 'unit.attack');
+    expect(attacks({})).toEqual([]);
+    expect(attacks({ besiegedAtMs: NOW })).toEqual([]);
+    expect(attacks({ assault: { ...assault, playerId: ME } })).toEqual([]);
+    expect(attacks({ assault }, saqueador)).toEqual([]);
+    expect(attacks({ assault }, colonyProfile(constructor))).toEqual([]);
+  });
+});

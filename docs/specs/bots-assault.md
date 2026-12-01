@@ -151,6 +151,10 @@ Q4 decide que no cambia nada en el constructor: sus guardias responden solos a l
 dueño responden como a un golpe en su centro, `RN-SIEGE-011`), y su `bronzeRule` vuelve a encargar la muralla en
 cuanto la ciudad queda sin una en pie y le alcanza la piedra. Lo que se mide es precisamente si eso basta.
 
+**Precisión (2026-11-30, [bots-defense.md](bots-defense.md), E45):** no basta, y la Q4 cambia: el constructor tiene más
+guardias según su era, los mantiene en su puesto, los entrena antes que nada durante un asalto y los manda a atacar al
+portaestandarte (`RN-BOT-029` a `RN-BOT-031` y `RN-BOT-033`). La respuesta automática al asalto es **una**, al empezar.
+
 ### 4.6 El bot que cae
 
 Cuando la ciudad de un bot cae, el servidor le manda `city.fallen` y el `world.snapshot` de la refundada sin
@@ -197,7 +201,7 @@ Continúan las de [bots-trade.md](bots-trade.md) §4.9.
 |---|---|
 | `RN-BOT-014` | Un bot sólo asalta una ciudad cuyo `assaultBlockReason` es `null` (o, para abrir la brecha, el motivo de la muralla), y sólo derriba la muralla con arietes mientras está completa (extensión de `RN-BOT-002`). |
 | `RN-BOT-015` | Un saqueador lleva como mucho una partida, de saqueo o de asalto; la de asalto no sale sin `assaultWarriors` guerreros y, contra una ciudad amurallada, al menos un ariete. |
-| `RN-BOT-016` | Mientras la partida no vuelve, un asalto roto por la muerte del portaestandarte se vuelve a plantar con otro guerrero, y una muralla en obra de la ciudad asaltada se derriba antes de que se complete. **Precisión (2026-11-28, [bots-ram-stone.md](bots-ram-stone.md), E44):** con el asalto propio en pie no se derriba nada (`RN-BOT-028`): la muralla en obra ya no rompe el asalto (`RN-SIEGE-015`) y los arietes y la escolta que la derribaban morían en ello; sin asalto propio, la muralla en obra se sigue derribando antes de replantar. |
+| `RN-BOT-016` | Mientras la partida no vuelve, un asalto roto por la muerte del portaestandarte se vuelve a plantar con otro guerrero, y una muralla en obra de la ciudad asaltada se derriba antes de que se complete. **Precisión (2026-11-28, [bots-ram-stone.md](bots-ram-stone.md), E44):** con el asalto propio en pie no se derriba nada (`RN-BOT-028`): la muralla en obra ya no rompe el asalto (`RN-SIEGE-015`) y los arietes y la escolta que la derribaban morían en ello; sin asalto propio, la muralla en obra se sigue derribando antes de replantar. **Precisión (2026-11-30, [bots-defense.md](bots-defense.md), E45):** y en el despertar en que puede plantar el estandarte, o con el portaestandarte de camino, tampoco (`RN-BOT-032`): la orden de los arietes seguía viva con el estandarte plantado. |
 | `RN-BOT-017` | Un bot cuya ciudad cae actualiza su entrada del directorio y sigue jugando desde la refundada con su perfil. |
 
 Campos nuevos del perfil (datos, [bots.md](bots.md) Q8): `assaults` (sí en el saqueador, no en el constructor),

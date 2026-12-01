@@ -479,6 +479,55 @@ describe('el asalto en el registro (SPEC-BOTS-ASSAULT §4.6, §4.7)', () => {
     expect(inner.memory.badTiles).toEqual({});
   });
 
+  it('RN-BOT-030: al caer, las unidades que veía se apuntan como varadas, los guardias primero', async () => {
+    const lines: string[] = [];
+    const sockets: FakeServer[] = [];
+    const bot = newBot(lines, sockets, [], 'ROMAN', PROFILES.constructor, new Directory());
+    await bot.start();
+    const server = sockets[0] as FakeServer;
+    const own = (id: number, unitType: string, x: number) => ({
+      id, playerId: PLAYER, cityId: 10, unitType, x, y: 100, hp: 40, maxHp: 40, status: 'IDLE',
+      movement: null, garrisonCityId: null,
+    });
+    // Un aldeano y un guardia junto a la ciudad que cae, y otro guardia ya cerca de la refundada.
+    server.units = [own(1, 'VILLAGER', 102), own(2, 'WARRIOR', 103), own(3, 'WARRIOR', 280)];
+    server.snapshot();
+    const inner = bot as unknown as Inner & { think(): void };
+    inner.think();
+    server.units = [];
+    server.cityId = 11;
+    server.center = { x: 300, y: 100 };
+    server.push('city.fallen', { cityId: 10, ownerPlayerId: PLAYER, byPlayerId: ENEMY, atMs: NOW });
+    server.snapshot();
+    await new Promise((r) => setTimeout(r, 0));
+    bot.stop();
+    expect((inner.memory.strays ?? []).map((x) => ({ unitId: x.unitId, at: x.at }))).toEqual([
+      { unitId: 2, at: { x: 103, y: 100 } },
+      { unitId: 1, at: { x: 102, y: 100 } },
+    ]);
+    const seen = parseLog(lines.join('')).filter((e) => e.event === 'stray');
+    expect(seen).toContainEqual(expect.objectContaining({ status: 'seen', units: 2, cityId: 11, distance: 197 }));
+  });
+
+  it('SPEC-BOTS-DEFENSE §4.7: el asalto sufrido apunta los guardias en su puesto', async () => {
+    const lines: string[] = [];
+    const sockets: FakeServer[] = [];
+    const bot = newBot(lines, sockets, [], 'ROMAN', PROFILES.constructor, new Directory());
+    await bot.start();
+    const server = sockets[0] as FakeServer;
+    const guard = (id: number, x: number, status = 'IDLE') => ({
+      id, playerId: PLAYER, cityId: 10, unitType: 'WARRIOR', x, y: 100, hp: 60, maxHp: 60, status,
+      movement: null, garrisonCityId: null,
+    });
+    server.units = [guard(1, 104), guard(2, 105), guard(3, 103)];
+    server.snapshot();
+    server.push('event_log.notice', { kind: 'CITY_ASSAULTED', atMs: NOW, otherPlayerId: ENEMY, otherCityId: 20, otherCityName: 'bot_saqueador_1polis', fallsAtMs: NOW + 900_000, x: 100, y: 100 });
+    await new Promise((r) => setTimeout(r, 0));
+    bot.stop();
+    const suffered = parseLog(lines.join('')).filter((e) => e.event === 'assault' && e.status === 'suffered');
+    expect(suffered).toEqual([expect.objectContaining({ by: 'bot_saqueador_1polis', guards: 2 })]);
+  });
+
   it('apunta el estandarte plantado, el asalto roto y la caída una vez cada uno', async () => {
     const lines: string[] = [];
     const sockets: FakeServer[] = [];

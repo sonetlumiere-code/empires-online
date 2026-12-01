@@ -114,7 +114,8 @@ hasta pasado un enfriamiento.
 4. Recursos del avance de era → avanzar.
 5. En Bronce: taller, luego bien de su civilización; muralla cuando sobre piedra.
 6. Tecnologías: la primera común que pueda pagar.
-7. Dos guerreros de guardia en casa (la defensa de E3 hace el resto).
+7. Dos guerreros de guardia en casa (la defensa de E3 hace el resto). **Precisión (2026-12-01,
+   [bots-defense.md](bots-defense.md)):** desde E45, 2, 3, 4 y 6 según la era, en su puesto, y en alarma van primero.
 
 **Saqueador:** las reglas 1-3 del constructor con la mitad de aldeanos, y además:
 
@@ -225,6 +226,8 @@ funda hasta el tope de su era, abre una conexión por colonia y trae los varados
 la siguiente ciudad, alrededor de cualquier ciudad propia. **Precisión (2026-11-28):** y en
 [bots-ram-stone.md](bots-ram-stone.md) §4.4 con `RN-BOT-027` y `RN-BOT-028` (E44): el saqueador aparta lo que cuestan
 sus arietes antes de elaborar y de comerciar, y la partida no derriba nada mientras sostiene su asalto.
+**Precisión (2026-11-30):** y en [bots-defense.md](bots-defense.md) §4.6 con `RN-BOT-029` a `RN-BOT-033` (E45): el
+constructor que defiende su ciudad.
 
 | ID | Regla |
 |---|---|

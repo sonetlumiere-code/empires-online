@@ -307,6 +307,39 @@ describe('el resumen de la piedra de los arietes (SPEC-BOTS-RAM-STONE §4.5)', (
   });
 });
 
+describe('el resumen de la defensa (SPEC-BOTS-DEFENSE §4.7)', () => {
+  const C = 'bot_constructor_1';
+  const M = 60_000;
+  const start = { t: 0, event: 'start', bot: C, profile: 'constructor', civilization: 'ROMAN', era: 'CASTLE_AGE' };
+  const trained = (t: number) => ({ t, event: 'trained', bot: C, unitType: 'WARRIOR' });
+  const text = (ls: unknown[]) => ls.map((l) => JSON.stringify(l)).join('\n');
+
+  it('cuenta los guardias en su puesto por asalto y los entrenados con un asalto en pie', () => {
+    const log = text([
+      start,
+      trained(M),
+      { t: 2 * M, event: 'assault', bot: C, status: 'suffered', by: 'bot_saqueador_1polis', guards: 6 },
+      trained(3 * M),
+      trained(4 * M),
+      { t: 5 * M, event: 'assault', bot: C, status: 'repelled' },
+      trained(6 * M),
+      { t: 7 * M, event: 'assault', bot: C, status: 'suffered', by: 'bot_saqueador_1polis', guards: 0 },
+      trained(8 * M),
+      { t: 9 * M, event: 'fell', bot: C, cityId: 1, newCityId: 2, by: 'bot_saqueador_1polis', era: 'CASTLE_AGE', population: 20, kept: false, capital: true },
+      trained(10 * M),
+      { t: 11 * M, event: 'stop', bot: C },
+    ]);
+    const [s] = summarize(parseLog(log));
+    expect(s).toMatchObject({ guardsAtPost: [6, 0], guardsTrainedDefending: 3 });
+    expect(formatSummary(s ? [s] : [])).toContain('  defensa: guardias en su puesto al asalto 6, 0 · entrenados con el asalto en pie 3');
+  });
+
+  it('un registro de antes de E45, sin guards, no da la línea', () => {
+    const log = text([start, { t: M, event: 'assault', bot: C, status: 'suffered', by: 'x' }, { t: 2 * M, event: 'stop', bot: C }]);
+    expect(formatSummary(summarize(parseLog(log)))).not.toContain('defensa:');
+  });
+});
+
 describe('el resumen de la fundación (SPEC-BOTS-FOUND §4.7)', () => {
   const M = 60_000;
   const C = 'bot_constructor_1';

@@ -9,8 +9,8 @@ export interface Profile {
   readonly name: ProfileName;
   /** Aldeanos que quiere tener en cada era. */
   readonly villagersByEra: Readonly<Record<string, number>>;
-  /** Guerreros de guardia en casa (la defensa de E3 hace el resto). */
-  readonly guards: number;
+  /** Guerreros de guardia en casa en cada era (RN-BOT-029). */
+  readonly guardsByEra: Readonly<Record<string, number>>;
   /** Tope de unidades militares que entrena (saqueador). */
   readonly warriorsMax: number;
   /** Si sale a saquear y asediar a otros bots. */
@@ -141,7 +141,8 @@ export const PROFILES: Readonly<Record<ProfileName, Profile>> = {
     ...COMMON,
     name: 'constructor',
     villagersByEra: { STONE_AGE: 8, BRONZE_AGE: 12, IRON_AGE: 16, CASTLE_AGE: 16 },
-    guards: 2,
+    // En Castillos, los mismos que los militares de una partida (SPEC-BOTS-DEFENSE Q1).
+    guardsByEra: { STONE_AGE: 2, BRONZE_AGE: 3, IRON_AGE: 4, CASTLE_AGE: 6 },
     warriorsMax: 2,
     raids: false,
     raidMinParty: 0,
@@ -164,7 +165,7 @@ export const PROFILES: Readonly<Record<ProfileName, Profile>> = {
     ...COMMON,
     name: 'saqueador',
     villagersByEra: { STONE_AGE: 4, BRONZE_AGE: 6, IRON_AGE: 8, CASTLE_AGE: 8 },
-    guards: 0,
+    guardsByEra: {},
     warriorsMax: 6,
     raids: true,
     raidMinParty: 3,
@@ -198,7 +199,7 @@ export function colonyProfile(profile: Profile): Profile {
   return {
     ...profile,
     villagersByEra: Object.fromEntries(eras.map((e) => [e, profile.colonyVillagers])),
-    guards: 0,
+    guardsByEra: {},
     warriorsMax: 0,
     raids: false,
     raidMinParty: 0,
@@ -229,6 +230,13 @@ export const SERVER_LINKS_PER_IP = 32;
 export const MAX_COMMANDS_PER_THINK = 2;
 /** Una unidad a esta distancia de Chebyshev del centro está «en casa». */
 export const HOME_RADIUS = 6;
+/**
+ * El radio de respuesta automática (`EO_COMBAT_GUARD_RADIUS_TILES`): más lejos del centro,
+ * un golpe o un asalto a la ciudad no alerta al guardia (RN-BOT-030).
+ */
+export const GUARD_RADIUS = 4;
+/** Tras un golpe de asedio, la ciudad sigue en alarma este tiempo (RN-BOT-031). */
+export const ALARM_MS = 60_000;
 /** Longitud de un tramo de marcha (por debajo de `EO_PATHFINDING_MAX_DISTANCE`). */
 export const MARCH_STEP = 48;
 /** El suelo del saqueo (`EO_PILLAGE_STOCK_FLOOR`, SPEC-COMBAT-PILLAGE Q3): por debajo, no se roba. */

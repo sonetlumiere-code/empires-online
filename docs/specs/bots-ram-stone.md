@@ -160,7 +160,7 @@ Continúan las de [bots-found-site.md](bots-found-site.md).
 | ID | Regla |
 |---|---|
 | `RN-BOT-027` | Desde Hierro, un bot que asalta aparta en cada despertar de su capital lo que cuestan `assaultRams` arietes (como mucho lo que tiene) después de entrenar y de avanzar de era y antes de elaborar y de comerciar: ni la elaboración ni un trato le dejan por debajo. |
-| `RN-BOT-028` | Mientras su asalto sigue en pie, la partida no manda derribar nada: los arietes esperan parados y la escolta sigue junto al portaestandarte. Precisa `RN-BOT-016`, que conserva el estandarte replantado. |
+| `RN-BOT-028` | Mientras su asalto sigue en pie, la partida no manda derribar nada: los arietes esperan parados y la escolta sigue junto al portaestandarte. Precisa `RN-BOT-016`, que conserva el estandarte replantado. **Precisión (2026-11-30, [bots-defense.md](bots-defense.md), E45):** tampoco la orden dada justo antes de plantar sigue viva, porque no se da (`RN-BOT-032`). |
 
 Sin campos nuevos en el perfil: la reserva sale de `assaultRams` y del catálogo. `stoneTargetByEra` (350 en Hierro y
 Castillos) sigue mandando aldeanos a la colina como hoy.
@@ -243,7 +243,7 @@ No asigna invariantes: el cambio es del cliente bot, que no puede romper ninguno
     tope (40) y no elaboró ni una vez; tampoco tuvo tratos. `RN-BOT-027` sigue cubierta sólo por sus tests y por la
     pasada corta.
   - **El hueco de `RN-BOT-028`:** la regla no da órdenes de derribo con el asalto en pie, pero no detiene las que ya
-    estaban dadas. Si la muralla cae y el defensor empieza otra, la partida puede mandar derribarla y, 33 ms después,
+    estaban dadas. Si la muralla cae y el defensor empieza otra, la partida puede mandar derribarla y, 2 s después (el despertar siguiente),
     plantar (milestones, minuto 75,34); los arietes siguen en ello con el estandarte plantado. En la larga es la causa
     probable del único ariete perdido. Sin cambiar: queda para la siguiente corrección de los bots.
   - **La piedra por encima de la meta no vuelve a la madera:** el saqueador llegó a 2 469 con la meta en 350, y los

@@ -35,7 +35,7 @@ La spec es la primera casilla, no la última.
 
 ## 2. Índice de especificaciones
 
-Éstas son las cincuenta y tres specs que existen hoy en el directorio. No hay ninguna más: si un documento cita una
+Éstas son las cincuenta y cuatro specs que existen hoy en el directorio. No hay ninguna más: si un documento cita una
 spec que no aparece en esta tabla, la cita está rota.
 
 | Spec | Archivo | Milestone | Estado | Alcance |
@@ -93,6 +93,7 @@ spec que no aparece en esta tabla, la cita está rota.
 | El sitio de la siguiente ciudad | [bots-found-site.md](bots-found-site.md) | E42 El sitio de la siguiente ciudad | Implemented | El constructor busca el sitio de su siguiente ciudad en el anillo de 28 a 96 de cada ciudad propia en pie, no sólo de la capital, con el terreno de todas sus conexiones; el aldeano sigue saliendo de la capital, con un plazo de caminata que crece con la distancia; sin cambios en el servidor |
 | El equilibrio del asalto | [assault-balance.md](assault-balance.md) | E43 El equilibrio del asalto | Implemented | La muralla que se completa durante un asalto no lo rompe (`RN-SIEGE-015`): protege del siguiente, y el asalto en pie lo deciden el portaestandarte y su plazo; los bots sostienen el suyo con la ciudad amurallada; la medida con una pasada corta y una ejecución larga |
 | La piedra de los arietes | [bots-ram-stone.md](bots-ram-stone.md) | E44 La piedra de los arietes | Implemented | El saqueador bot aparta desde Hierro lo que cuestan sus arietes antes de elaborar y de comerciar, para rehacerlos en cuanto los pierde, y la partida deja de derribar la muralla en obra mientras sostiene su asalto; sin cambios en el servidor |
+| La defensa del constructor | [bots-defense.md](bots-defense.md) | E45 La defensa del constructor | Accepted | El constructor bot tiene más guardias según su era, los mantiene a 4 tiles o menos del centro de su ciudad, los entrena antes que nada durante un asalto y los manda a por el portaestandarte; al refundar, sus guardias y aldeanos vuelven; el saqueador deja de mandar derribar la muralla en obra cuando ya puede plantar; sin cambios en el servidor |
 
 **No existe `world.md`.** El grid, los chunks y la generación determinista desde `EO_WORLD_SEED` están
 documentados hoy en [../invariants/world.md](../invariants/world.md) y en

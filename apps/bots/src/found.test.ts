@@ -289,7 +289,7 @@ describe('la segunda ciudad (SPEC-BOTS-FOUND §4.4, RN-BOT-020)', () => {
   it('el perfil de colonia: 8 aldeanos, toda la madera, sin partidas, era, muralla, taller, comercio ni fundación', () => {
     expect(colony).toMatchObject({
       raids: false, assaults: false, advance: false, workshop: false, craft: false, wall: false, research: false,
-      trades: false, market: false, founds: false, guards: 0,
+      trades: false, market: false, founds: false, guardsByEra: {},
     });
     expect(colony.villagersByEra).toEqual({ STONE_AGE: 8, BRONZE_AGE: 8, IRON_AGE: 8, CASTLE_AGE: 8 });
     expect(Object.values(colony.stoneTargetByEra)).toEqual([0, 0, 0, 0]);

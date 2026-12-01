@@ -329,10 +329,30 @@ describe('el asalto reunido (SPEC-BOTS-ASSAULT §4.3, §4.4)', () => {
     expect(noRams.commands.filter((c) => c.type === 'unit.demolish')).toEqual([]);
   });
 
-  it('RN-BOT-016: roto el asalto con la muralla en obra, se derriba antes de replantar', () => {
+  it('RN-BOT-032: con alguien que puede plantar, la muralla en obra no se derriba en ese despertar', () => {
+    // La larga de E44: la orden dada en el despertar anterior a plantar siguió viva con el estandarte en pie.
     const memory = onRaidLoss(withRaid(assaultRaid({ stage: 'hold', holder: 1, planted: 1 })), 1);
     const rising = building({ id: 51, cityId: 20, type: 'WALL', x: 140, y: 100, status: 'UNDER_CONSTRUCTION' });
     const v = view({ city: ironCity(), units: [...near.slice(1), ...rams], foreignCities: [victim()], foreignBuildings: [rising] });
+    const { commands, memory: after } = decide(v, saqueador, memory, NOW, rng(), solo);
+    expect(after.raid).toMatchObject({ breaks: 1, lastBreak: 'holder_died', stage: 'plant', holder: 2 });
+    expect(commands[0]).toEqual({ key: 'assault:plant:2', type: 'unit.assault', unitId: 2, cityId: 20 });
+    expect(types(commands)).not.toContain('unit.demolish');
+  });
+
+  it('RN-BOT-032: con el portaestandarte de camino tampoco se derriba la muralla en obra', () => {
+    const rising = building({ id: 51, cityId: 20, type: 'WALL', x: 140, y: 100, status: 'UNDER_CONSTRUCTION' });
+    const units = [warrior(1, { status: 'MOVING', x: 138 }), ...near.slice(1), ...rams];
+    const v = view({ city: ironCity(), units, foreignCities: [victim()], foreignBuildings: [rising] });
+    const { commands } = decide(v, saqueador, withRaid(assaultRaid({ stage: 'plant', holder: 1 })), NOW, rng(), solo);
+    expect(types(commands)).not.toContain('unit.demolish');
+  });
+
+  it('RN-BOT-016: sin nadie que pueda plantar, la muralla en obra se derriba con los arietes', () => {
+    const memory = onRaidLoss(withRaid(assaultRaid({ stage: 'hold', holder: 1, planted: 1 })), 1);
+    const rising = building({ id: 51, cityId: 20, type: 'WALL', x: 140, y: 100, status: 'UNDER_CONSTRUCTION' });
+    const busy = near.slice(1).map((u) => ({ ...u, status: 'ATTACKING' as const }));
+    const v = view({ city: ironCity(), units: [...busy, ...rams], foreignCities: [victim()], foreignBuildings: [rising] });
     const { commands, memory: after } = decide(v, saqueador, memory, NOW, rng(), solo);
     expect(after.raid).toMatchObject({ breaks: 1, lastBreak: 'holder_died' });
     expect(commands).toEqual([
