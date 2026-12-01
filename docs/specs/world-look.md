@@ -143,6 +143,23 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
 | Unit (Vitest, `apps/web/src/render`) | Qué fotograma toca para cada estado y hora (`RN-LOOK-003`, `RN-LOOK-006`); la dirección desde el movimiento; la obra y el daño por tramos. |
 | En vivo | La medida de §4.6 y el repaso en el navegador de cada dibujo y animación. La CI no tiene navegador: el aspecto no se comprueba en ella. |
 
+### 9.1 Precisiones de la implementación (2026-12-01)
+
+**Primera entrega: terreno, recursos y edificios.**
+
+- **El catálogo** (`apps/web/src/render/art/catalog.ts`) tiene 100 dibujos: seis terrenos y cinco adornos con cuatro
+  variantes, y siete edificios (la muralla son dos, detrás y delante) para cada dueño en cuatro estados: en obras, entero,
+  con daño (vida de dos tercios o menos) y en ruinas (un tercio o menos). Cabe en una textura de 4096 a densidad 2.
+- **El contorno** (Q1) lo llevan los edificios; el terreno, los árboles y las rocas, no.
+- **La enseña** del dueño es azul y con cola de golondrina la propia, roja y triangular la ajena (`RN-LOOK-004`).
+- **Los árboles** van dos por tile, por rodales frondosos o de pinos, con un orden suelto: la primera prueba en el juego
+  dio un bosque que parecía camuflaje y, la segunda, pinos a rayas. Al talar no se mueven los que quedan.
+- **Las unidades van siempre por delante de los árboles**, aunque estén detrás: si no, se pierden en el bosque.
+- **La zona urbana** de cada ciudad (3 × 3) va sin árboles ni rocas: el mundo funda ciudades dentro del bosque y los
+  edificios no se veían.
+- **La obra** es un solo andamio: la escena no recibe el plazo del edificio. Por tramos (§4.5), en la segunda entrega.
+- **El agua** todavía no se mueve: las animaciones son de la segunda entrega.
+
 ## 10. Decisiones de producto (2026-12-01)
 
 La persona usuaria eligió el 2026-12-01 el estilo B tras ver dos muestras animadas (A, B y C; D, E y F; la recomendación

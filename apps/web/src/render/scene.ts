@@ -13,7 +13,7 @@
  *
  * Ver ../../../../docs/architecture/frontend.md
  */
-import { Application, Container, Graphics, Text } from 'pixi.js';
+import { Application, Container, Graphics, Text, type Sprite } from 'pixi.js';
 
 import { TILE_H, TILE_W, depthOf, screenToTile, worldToIso, type Camera, type Point, type Tile } from './iso';
 import type { CameraController } from './camera';
@@ -26,6 +26,9 @@ import {
   visibleWorldRect,
   type Rect,
 } from './culling';
+import { buildingArt, cityArt } from './art/buildingArt';
+import { decorMesh, terrainMesh } from './art/chunkMesh';
+import { ArtTextures } from './art/textures';
 import { RenderReconciler } from './reconciler';
 import type {
   SceneBuilding,
@@ -101,6 +104,8 @@ interface CityEntry {
   /** El contorno y la cuenta atrás de la ciudad bajo asalto (SPEC-ASSAULT-MAP §4.2). */
   readonly outline: Graphics;
   readonly countdown: Text;
+  /** El dibujo del catálogo; `null` si no hay atlas y se pinta la silueta. */
+  readonly art: Sprite | null;
   /** El texto que enseña la cuenta atrás: sólo se reescribe cuando cambia. */
   shown: string;
   city: SceneCity;
@@ -109,32 +114,56 @@ interface CityEntry {
 /** Los tonos de las marcas del asalto (SPEC-ASSAULT-MAP §4.3): el rojo de `--danger`, el dorado de lo propio, el naranja de la disputa. */
 const TONE_COLORS: Readonly<Record<MarkTone, number>> = { loss: 0xff6b6b, own: 0xffd23f, other: 0xe0a030 };
 
+/** Cuánto se adelanta y se atrasa cada mitad de la muralla: las diagonales de su 3 × 3 y algo más. */
+const WALL_DEPTH = 2.2;
+
 /** Lo que tarda en desvanecerse una ciudad que cae a la vista (SPEC-ASSAULT-MAP Q5). */
 const FALL_FADE_MS = 1_000;
 
 interface BuildingEntry {
   readonly sprite: Container;
   readonly body: Graphics;
+  /** El dibujo del catálogo; `null` si no hay atlas y se pinta la silueta. */
+  readonly art: Sprite | null;
+  /** Lo que va por delante de la ciudad (media muralla), con su propio orden. */
+  readonly front: Sprite | null;
   building: SceneBuilding;
 }
 
 interface ChunkEntry {
   readonly cx: number;
   readonly cy: number;
-  readonly graphic: Graphics;
+  readonly ground: Container;
+  /** Árboles y rocas, encima del territorio y debajo de las unidades; `null` si no tiene. */
+  decor: Container | null;
 }
 
 /** Clave única de un chunk, también con coordenadas negativas (los bordes del mundo). */
 const chunkKeyOf = (cx: number, cy: number): number => (cx + 32_768) * 65_536 + (cy + 32_768);
+/** Clave de un tile en los mapas de lo que queda; los tiles del mundo no son negativos. */
+const tileKeyOf = chunkKeyOf;
+
+/** Bosque o colina llenos: los que no vienen en la capa de lo talado o picado. */
+const FULL = 100;
 
 export class IsoScene {
   private app: Application | null = null;
+  /** Los dibujos del catálogo (SPEC-WORLD-LOOK); `null` si el navegador no pudo: siluetas. */
+  private art: ArtTextures | null = null;
+  /** Lo que queda en los tiles de bosque y de colina que no están llenos. */
+  private remaining = new Map<number, number>();
+  /** Los tiles de la zona urbana de las ciudades que se dibujan. */
+  private readonly urban = new Set<number>();
+  private forestsLeft: readonly SceneForest[] = [];
+  private hillsLeft: readonly SceneForest[] = [];
   private readonly root = new Container();
   private readonly terrainLayer = new Container();
   /** La madera del bosque, encima del terreno, que no cambia (SPEC-ECON-FOREST). */
   private readonly forestLayer = new Graphics();
   private readonly hillLayer = new Graphics();
   private readonly territoryLayer = new Container();
+  /** Los adornos de cada chunk: las unidades siempre por delante, que no las tape un árbol. */
+  private readonly decorLayer = new Container();
   private readonly entityLayer = new Container();
   /** La línea de cada castillo hacia su objetivo, encima de todo (SPEC-CASTLE-AGE §4.7). */
   private readonly shotLayer = new Graphics();
@@ -191,12 +220,15 @@ export class IsoScene {
     });
 
     this.app = app;
+    this.art = ArtTextures.create();
+    this.decorLayer.sortableChildren = true;
     this.root.addChild(this.terrainLayer);
     this.root.addChild(this.forestLayer);
     this.root.addChild(this.hillLayer);
     // Entre el terreno y las entidades: el overlay tiñe el suelo sin tapar
     // unidades ni ciudades, que es lo que el jugador necesita poder pulsar.
     this.root.addChild(this.territoryLayer);
+    this.root.addChild(this.decorLayer);
     this.root.addChild(this.entityLayer);
     this.root.addChild(this.shotLayer);
     app.stage.addChild(this.root);
@@ -227,6 +259,12 @@ export class IsoScene {
   destroy(): void {
     this.app?.destroy(true, { children: true });
     this.app = null;
+    this.art?.destroy();
+    this.art = null;
+    this.remaining.clear();
+    this.urban.clear();
+    this.forestsLeft = [];
+    this.hillsLeft = [];
     this.chunks.clear();
     this.units.clear();
     this.cities.clear();
@@ -255,8 +293,7 @@ export class IsoScene {
       this.terrain = update.terrain;
       this.terrainDirty = true;
     }
-    if (update.forests) this.drawForests(update.forests);
-    if (update.hills) paintHills(this.hillLayer, update.hills);
+    if (update.forests || update.hills) this.applyResources(update.forests ?? this.forestsLeft, update.hills ?? this.hillsLeft);
 
     if (update.complete) {
       this.pruneAbsent(this.units, update.units, (id) => this.removeUnit(id));
@@ -422,11 +459,84 @@ export class IsoScene {
     return this.isoRect === null || rectContains(this.isoRect, isoX, isoY);
   }
 
-  /** Recorte de entidades: se decide por su anclaje actual y sólo cuando la cámara cambia de tile. */
-  private drawForests(forests: readonly SceneForest[]): void {
-    paintForests(this.forestLayer, forests);
+  /**
+   * Lo talado y lo picado. Con dibujos, se rehacen los adornos de los chunks que cambiaron;
+   * sin ellos, se pintan las capas de antes.
+   */
+  private applyResources(forests: readonly SceneForest[], hills: readonly SceneForest[]): void {
+    this.forestsLeft = forests;
+    this.hillsLeft = hills;
+    const source = this.terrain;
+    const before = this.remaining;
+    const now = new Map<number, number>();
+    const touched = new Set<number>();
+    for (const t of [...forests, ...hills]) {
+      const key = tileKeyOf(t.x, t.y);
+      now.set(key, t.remaining);
+      if (before.get(key) !== t.remaining && source) {
+        touched.add(chunkKeyOf(Math.floor(t.x / source.chunkSize), Math.floor(t.y / source.chunkSize)));
+      }
+    }
+    for (const key of before.keys()) {
+      if (now.has(key) || !source) continue;
+      const x = Math.floor(key / 65_536) - 32_768;
+      const y = (key % 65_536) - 32_768;
+      touched.add(chunkKeyOf(Math.floor(x / source.chunkSize), Math.floor(y / source.chunkSize)));
+    }
+    this.remaining = now;
+    if (!this.art) {
+      paintForests(this.forestLayer, forests);
+      paintHills(this.hillLayer, hills);
+      return;
+    }
+    this.rebuildDecor(touched);
   }
 
+  /** La zona urbana de una ciudad se despeja (o se repuebla, al irse): se rehacen sus chunks. */
+  private clearUrban(city: Pick<SceneCity, 'centerX' | 'centerY'>, present: boolean): void {
+    const source = this.terrain;
+    const touched = new Set<number>();
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const x = city.centerX + dx;
+        const y = city.centerY + dy;
+        if (present) this.urban.add(tileKeyOf(x, y));
+        else this.urban.delete(tileKeyOf(x, y));
+        if (source) touched.add(chunkKeyOf(Math.floor(x / source.chunkSize), Math.floor(y / source.chunkSize)));
+      }
+    }
+    this.rebuildDecor(touched);
+  }
+
+  private rebuildDecor(keys: ReadonlySet<number>): void {
+    const source = this.terrain;
+    if (!this.art || !source) return;
+    for (const key of keys) {
+      const entry = this.chunks.get(key);
+      const chunk = entry && source.chunkAt(entry.cx, entry.cy);
+      if (!entry || !chunk) continue;
+      entry.decor?.destroy();
+      entry.decor = this.buildDecor(chunk, source.chunkSize);
+    }
+  }
+
+  private buildDecor(chunk: ChunkTerrain, chunkSize: number): Container | null {
+    if (!this.art) return null;
+    const data = decorMesh(
+      chunk,
+      chunkSize,
+      this.art.plan,
+      (x, y) => this.remaining.get(tileKeyOf(x, y)) ?? FULL,
+      (x, y) => this.urban.has(tileKeyOf(x, y)),
+    );
+    if (!data) return null;
+    const mesh = this.art.mesh(data);
+    mesh.zIndex = chunk.cx + chunk.cy;
+    this.decorLayer.addChild(mesh);
+    return mesh;
+  }
+
+  /** Recorte de entidades: se decide por su anclaje actual y sólo cuando la cámara cambia de tile. */
   private cullEntities(): void {
     for (const entry of this.units.values()) {
       entry.sprite.visible = this.isVisible(entry.sprite.position.x, entry.sprite.position.y);
@@ -436,12 +546,13 @@ export class IsoScene {
     }
     for (const entry of this.buildings.values()) {
       entry.sprite.visible = this.isVisible(entry.sprite.position.x, entry.sprite.position.y);
+      if (entry.front) entry.front.visible = entry.sprite.visible;
     }
   }
 
   /**
-   * Terreno por chunk: un `Graphics` con los rombos de sus `size × size` tiles,
-   * construido una vez cuando el chunk entra en la caja de tiles visible y
+   * Terreno por chunk: una malla con los rombos de sus `size × size` tiles y otra con sus
+   * adornos (sin atlas, un `Graphics` de color liso), construidas una vez cuando el chunk entra en la caja de tiles visible y
    * retirado cuando queda a más de un chunk de ella. Entre medias no cuesta
    * nada por frame: ni recorrer tiles ni crear claves.
    */
@@ -458,9 +569,11 @@ export class IsoScene {
         // terreno (`terrainDirty`).
         const chunk = source.chunkAt(cx, cy);
         if (!chunk) continue;
-        const graphic = buildChunkGraphics(chunk, source.chunkSize);
-        this.chunks.set(key, { cx, cy, graphic });
-        this.terrainLayer.addChild(graphic);
+        const ground = this.art
+          ? this.art.mesh(terrainMesh(chunk, source.chunkSize, this.art.plan))
+          : buildChunkGraphics(chunk, source.chunkSize);
+        this.chunks.set(key, { cx, cy, ground, decor: this.buildDecor(chunk, source.chunkSize) });
+        this.terrainLayer.addChild(ground);
       }
     }
 
@@ -468,8 +581,8 @@ export class IsoScene {
     const keep = expandRect(wanted, 1);
     for (const [key, entry] of this.chunks) {
       if (rectContains(keep, entry.cx, entry.cy)) continue;
-      this.terrainLayer.removeChild(entry.graphic);
-      entry.graphic.destroy();
+      entry.ground.destroy();
+      entry.decor?.destroy();
       this.chunks.delete(key);
     }
   }
@@ -543,8 +656,9 @@ export class IsoScene {
     if (!entry) {
       const sprite = new Container();
       const body = new Graphics();
-      paintCityBody(body, city.isOwn);
+      const art = this.art?.sprite() ?? null;
       sprite.addChild(body);
+      if (art) sprite.addChild(art);
 
       const label = new Text({
         text: city.name,
@@ -562,9 +676,11 @@ export class IsoScene {
       countdown.visible = false;
       sprite.addChild(countdown);
 
-      entry = { sprite, body, label, outline, countdown, shown: '', city };
+      entry = { sprite, body, label, outline, countdown, art, shown: '', city };
+      this.paintCity(entry, city);
       this.paintAssault(entry, city);
       this.cities.set(city.id, entry);
+      this.clearUrban(city, true);
       this.entityLayer.addChild(sprite);
       this.sortDirty = true;
     } else {
@@ -572,7 +688,7 @@ export class IsoScene {
       // cambia el nombre, o cambia quién es el dueño para esta sesión, se
       // redibujan. Comparar con lo último aplicado es más barato que rehacerlos.
       if (entry.city.name !== city.name) entry.label.text = city.name;
-      if (entry.city.isOwn !== city.isOwn) paintCityBody(entry.body, city.isOwn);
+      if (entry.city.isOwn !== city.isOwn) this.paintCity(entry, city);
       if (entry.city.assault?.endsAtMs !== city.assault?.endsAtMs || entry.city.assault?.tone !== city.assault?.tone) {
         this.paintAssault(entry, city);
       }
@@ -587,34 +703,70 @@ export class IsoScene {
     entry.sprite.alpha = city.presenceState === 'PROTECTED' ? 0.65 : 1;
   }
 
+  /** La ciudad con su dibujo o, sin él, con su silueta (RN-LOOK-001). */
+  private paintCity(entry: CityEntry, city: SceneCity): void {
+    const texture = entry.art ? (this.art?.get(cityArt(city)) ?? null) : null;
+    entry.body.clear();
+    if (entry.art && texture) ArtTextures.dress(entry.art, texture);
+    else paintCityBody(entry.body, city.isOwn);
+  }
+
+  /** El edificio con su dibujo y su barra de vida o, sin él, con su silueta (RN-LOOK-001). */
+  private paintBuilding(entry: BuildingEntry, building: SceneBuilding): void {
+    const names = entry.art ? buildingArt(building) : null;
+    const texture = names ? (this.art?.get(names.name) ?? null) : null;
+    if (!entry.art || !names || !texture) {
+      if (entry.art) entry.art.visible = false;
+      if (entry.front) entry.front.visible = false;
+      paintBuildingBody(entry.body, building);
+      return;
+    }
+    ArtTextures.dress(entry.art, texture);
+    const front = names.front === null ? null : (this.art?.get(names.front) ?? null);
+    if (entry.front && front) ArtTextures.dress(entry.front, front);
+    entry.body.clear();
+    if (building.hpRatio < 1) paintHpBar(entry.body, building.hpRatio, -texture.frame.height * (texture.defaultAnchor?.y ?? 1) - 2, 22);
+  }
+
   /**
-   * Un edificio de la zona urbana: primitivas como el resto (frontend.md §6).
-   * En obras se dibuja sólo el contorno; completo, relleno con su tejado.
+   * Un edificio de la zona urbana: su dibujo del catálogo (frontend.md §7.1). En obras,
+   * el andamio; con daño, agrietado.
    */
   private upsertBuilding(building: SceneBuilding): void {
     let entry = this.buildings.get(building.id);
     if (!entry) {
       const sprite = new Container();
       const body = new Graphics();
+      const art = this.art?.sprite() ?? null;
+      if (art) sprite.addChild(art);
       sprite.addChild(body);
-      paintBuildingBody(body, building);
-      entry = { sprite, body, building };
+      const front = this.art && building.type === 'WALL' ? this.art.sprite() : null;
+      entry = { sprite, body, art, front, building };
+      this.paintBuilding(entry, building);
       this.buildings.set(building.id, entry);
       this.entityLayer.addChild(sprite);
+      if (front) this.entityLayer.addChild(front);
       this.sortDirty = true;
     } else if (
       entry.building.status !== building.status ||
       entry.building.isOwn !== building.isOwn ||
       entry.building.hpRatio !== building.hpRatio
     ) {
-      paintBuildingBody(entry.body, building);
+      this.paintBuilding(entry, building);
     }
     entry.building = building;
     if (building.targetUnitId !== null) this.aiming.add(building.id);
     const iso = worldToIso(building.x, building.y);
     entry.sprite.position.set(iso.x, iso.y);
     entry.sprite.visible = this.isVisible(iso.x, iso.y);
-    this.setDepth(entry.sprite, depthOf(building.x, building.y));
+    // La muralla rodea el 3 × 3: media por detrás de lo que guarda y media por delante.
+    const depth = depthOf(building.x, building.y);
+    this.setDepth(entry.sprite, entry.front ? depth - WALL_DEPTH : depth);
+    if (entry.front) {
+      entry.front.position.set(iso.x, iso.y);
+      entry.front.visible = entry.sprite.visible;
+      this.setDepth(entry.front, depth + WALL_DEPTH);
+    }
   }
 
   private removeBuilding(id: number): void {
@@ -622,6 +774,7 @@ export class IsoScene {
     if (!entry) return;
     this.entityLayer.removeChild(entry.sprite);
     entry.sprite.destroy({ children: true });
+    entry.front?.destroy();
     this.buildings.delete(id);
     this.aiming.delete(id);
   }
@@ -659,6 +812,7 @@ export class IsoScene {
     if (!entry) return;
     this.cities.delete(id);
     this.assaulted.delete(id);
+    this.clearUrban(entry.city, false);
     if (fell && entry.sprite.visible) {
       entry.countdown.visible = false;
       this.fading.push({ sprite: entry.sprite, elapsedMs: 0 });
@@ -897,6 +1051,12 @@ function paintUnitBody(
     // Un tronco a la espalda: lleva madera de vuelta a la ciudad.
     body.rect(4, -TILE_H / 3 - 9, 6, 4).fill({ color: 0x8b5a2b }).stroke({ color: 0x3b2410, width: 1 });
   }
+}
+
+/** La barra de vida: sólo para lo herido. */
+function paintHpBar(g: Graphics, ratio: number, top: number, width: number): void {
+  g.rect(-width / 2, top, width, 3).fill({ color: 0x222222 });
+  g.rect(-width / 2, top, width * ratio, 3).fill({ color: ratio > 0.5 ? 0x5bd15b : ratio > 0.25 ? 0xf0c040 : 0xe04848 });
 }
 
 function paintBuildingBody(body: Graphics, building: Pick<SceneBuilding, 'type' | 'status' | 'isOwn' | 'hpRatio'>): void {

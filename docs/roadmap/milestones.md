@@ -4110,8 +4110,13 @@ entra** (spec §2): el servidor, el protocolo, la base, los bots, archivos de im
 ### Entregables
 
 1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones y `RN-LOOK-001` a `RN-LOOK-006`. Sin invariantes.
-2. **PENDIENTE** — La medida de los fps de antes (spec §4.6).
-3. **PENDIENTE** — Primera entrega: el catálogo, el atlas, el terreno, el bosque, la colina y los edificios, con sus tests.
+2. **PENDIENTE** — La medida de los fps de antes (spec §4.6): el panel del navegador estaba oculto y así no hay fotogramas.
+   El «antes» es `bd811f6`; se miden las dos versiones juntas.
+3. **HECHO** — Primera entrega: el catálogo, el atlas, el terreno, el bosque, la colina y los edificios, con sus tests
+   (`art.test.ts`) y sus mutaciones. **Visto en el navegador:** la hierba, el agua, el bosque con sus rodales y un claro
+   talado con tocones, la ciudad propia y la ajena con casas y mercado, y la zona urbana despejada. **Sin comprobar en el
+   navegador:** el castillo, la muralla, el taller, las obras, los daños, la colina, la montaña y el camino en el juego
+   (vistos en una hoja de contactos aparte).
 4. **PENDIENTE** — Segunda entrega: las unidades, las animaciones y los efectos, con sus tests.
 5. **PENDIENTE** — Docs (`docs/architecture/frontend.md`, spec §9.1), `verify:full`, la medida de después y el repaso en
    el navegador.
