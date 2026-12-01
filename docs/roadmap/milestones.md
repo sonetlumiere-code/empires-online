@@ -4074,3 +4074,22 @@ pasada corta de E43, para que el defensor tenga tiempo.
 - **Lo que no dice:** el equilibrio. De 3 caídas de 3 en la larga de E44 a 0 de 6 aquí hay otro plazo (600 s frente a
   900), otra semilla y otras cuentas. Que el defensor gane siempre es justo lo que mide la larga.
 - **Sin comprobar en el navegador:** nada que pintar de nuevo (el cliente no cambia); el panel no se usó.
+
+## Arreglo de la pantalla (2026-12-01)
+
+Rama `claude/arreglo-pantalla`. La primera sesión como jugador nuevo (cuenta de prueba en local, navegador integrado)
+encontró que la interfaz estorbaba antes de poder juzgar la mecánica. Sin spec: son fallos, no reglas nuevas.
+
+- **Los controles se salían.** A 1440×900 la barra medía 1 914 px: «Guerrero», «Edad de Bronce» y «Salir» quedaban
+  fuera. Ahora salta de línea, la ayuda va en su propia línea y, si no cabe en el 45 % de la ventana, se desplaza ella.
+- **El error no se veía.** A 1440×900 y a 1920×1080 el lienzo tapaba el pie: PixiJS le fija el tamaño en píxeles al
+  montarse y sólo se corregía al cambiar la ventana, midiendo el propio lienzo. Ahora la escena mide su hueco
+  (`watchSize`), y el error va encima del mapa, al pie, sin quitarle clics, y se va a los 8 s.
+- **La barra medía 222 px** y la página 1 246 de alto en una ventana de 1 080. Ahora mide 111 px y nada se desplaza.
+- **Tests:** `stageSize.test.ts`, `shell.test.ts` y `errorTimeout.test.ts`; los de `shell.test.ts`, vistos caer sin el
+  arreglo, y 26 mutaciones de los cinco ficheros, todas vistas caer. No hay navegador en la CI: los de disposición miran los estilos y que la página los use.
+- **Visto en el navegador:** 1024×600, 1440×900 y 1920×1080 sin botones fuera; el lienzo sigue a su hueco al abrir y
+  cerrar un panel; con 24 botones de más la barra se desplaza y el mapa queda entero; seleccionar y mover un aldeano
+  tras redimensionar; el error se ve y se va.
+- **Sin comprobar en el navegador:** una cuenta real en Castillos con tratados y caravanas a la vez, y el móvil.
+- **Para una spec:** falta orientación al empezar (objetivos, coste en los botones, leyenda del terreno).
