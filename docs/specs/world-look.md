@@ -6,13 +6,13 @@ por código en el cliente, antes de las primeras partidas de prueba de la person
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-WORLD-LOOK` |
-| Estado | Draft (2026-12-01). Espera las decisiones de producto de §10; nada se implementa hasta entonces. |
-| Milestone | E46 El aspecto del mundo (se abre al aceptarla) |
+| Estado | Accepted (2026-12-01). Propuesta en `Draft` el mismo día; la persona usuaria eligió el estilo B entre seis y aceptó las otras cinco recomendaciones de §10. |
+| Milestone | E46 El aspecto del mundo |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [economy-forest.md](economy-forest.md), [economy-stone.md](economy-stone.md), [civilization-units.md](civilization-units.md), [siege-engines.md](siege-engines.md), [assault-map.md](assault-map.md), [city-fall.md](city-fall.md) |
 | Decisiones | [ADR-005](../decisions/ADR-005-pixijs-renderer.md) sigue valiendo. Sin ADR nuevo: no cambia el servidor, ni el protocolo, ni la base. |
 | Reemplaza a | — |
-| Invariantes | No asigna invariantes. Reglas nuevas propuestas: `RN-LOOK-001` a `RN-LOOK-006` (§4.7). Cita [INV-SEC-001](../invariants/security.md#inv-sec-001) (§8). |
+| Invariantes | No asigna invariantes. Reglas nuevas: `RN-LOOK-001` a `RN-LOOK-006` (§4.7). Cita [INV-SEC-001](../invariants/security.md#inv-sec-001) (§8). |
 
 ## 1. Objetivo
 
@@ -111,7 +111,7 @@ y una pelea con 200 unidades a la vista. La medida de después no puede ser peor
 | `RN-LOOK-002` | El mismo tile da siempre la misma variación: sale de sus coordenadas. |
 | `RN-LOOK-003` | Lo que se dibuja sale sólo de lo que manda el servidor: un fotograma no adelanta un golpe, una carga ni una muerte. |
 | `RN-LOOK-004` | El dueño se distingue por el color de equipo y por otra señal que no es el color. |
-| `RN-LOOK-005` | El clic sigue mirando el tile y la unidad, no el dibujo: un árbol o un tejado alto no tapan lo de detrás. Con una unidad propia seleccionada, el tile bajo el cursor se marca. |
+| `RN-LOOK-005` | El clic sigue mirando el tile y la unidad, no el dibujo: un árbol o un tejado alto no tapan lo de detrás. |
 | `RN-LOOK-006` | Con `prefers-reduced-motion`, sólo se anima lo que informa. |
 
 ## 5. Errores
@@ -143,19 +143,20 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
 | Unit (Vitest, `apps/web/src/render`) | Qué fotograma toca para cada estado y hora (`RN-LOOK-003`, `RN-LOOK-006`); la dirección desde el movimiento; la obra y el daño por tramos. |
 | En vivo | La medida de §4.6 y el repaso en el navegador de cada dibujo y animación. La CI no tiene navegador: el aspecto no se comprueba en ella. |
 
-## 10. Preguntas de producto (pendientes)
+## 10. Decisiones de producto (2026-12-01)
 
-Cada una con la recomendación del agente; **nada se acepta ni se implementa hasta que la persona usuaria decida**. Las
-dos muestras de la Q1 (A, B y C; D, E y F) se enseñaron en el chat el 2026-12-01.
+La persona usuaria eligió el 2026-12-01 el estilo B tras ver dos muestras animadas (A, B y C; D, E y F; la recomendación
+del agente era D) y aceptó la recomendación de las otras cinco. Cada fila deja la decisión (en negrita) y las alternativas
+que se descartaron. Son decisiones de producto, no de ingeniería: cambiarlas es cambiar la spec.
 
-| # | Pregunta | Recomendación y alternativas |
+| # | Pregunta | Decisión |
 |---|---|---|
-| Q1 | ¿Qué estilo? | **D, pintado:** paleta natural, terrenos que se funden, volumen en muros y copas, y contorno fino. Es el que más se lee como un mundo y el más cercano al género. Cuesta que el borde de cada tile se ve menos: con un aldeano seleccionado, el tile bajo el cursor se marca (`RN-LOOK-005`). Alternativas: A, ilustrado (el más legible y sencillo); B, naturalista (D lo mejora); C, mosaico (el suelo compite con las unidades); E, acuarela y tinta (muy propio, pero con poco contraste entre hierba y bosque); F, píxel (muy legible y ligero, menos detalle al crecer). |
-| Q2 | ¿En cuántas entregas? | **Dos: terreno, recursos y edificios; después, unidades y animaciones.** Se puede jugar desde la primera. Alternativa: una sola, más larga y sin nada que probar a medias. |
-| Q3 | ¿Los edificios cambian con la civilización? | **No en este slice: una sola serie de edificios, con las unidades propias distintas.** Cuatro series multiplican por cuatro los dibujos antes de saber si gustan. Alternativa: sólo el centro urbano distinto por civilización. |
-| Q4 | ¿En cuántas direcciones miran las unidades? | **Cuatro (dos dibujadas y dos en espejo).** Alternativas: ocho (el doble de dibujos, se nota poco a este tamaño); una (andan de lado). |
-| Q5 | ¿Qué rendimiento se exige? | **No ser peor que hoy en los dos casos de §4.6, y 60 fps en el de una ciudad, en esta Mac.** Si hoy ya no llega a 60, se anota y decide la persona. Alternativa: sin medida. |
-| Q6 | ¿Cuánto se parece a Age of Empires? | **En el género, no en el aspecto** (§4.2): mismas sensaciones de lectura y de mundo vivo, con diseño propio. Alternativas: un estilo alejado del género (C o E). Copiar su aspecto no es una opción. |
+| Q1 | ¿Qué estilo? | **B, naturalista: paleta apagada, textura fina en el suelo, sombras marcadas y luz desde la izquierda, con un contorno fino en unidades y edificios** (la muestra de B no lo llevaba; sin él lo pequeño se pierde en la hierba). Descartadas: A, ilustrado (el más legible); C, mosaico (el suelo compite con las unidades); D, pintado (el recomendado; los bordes de los tiles se ven menos); E, acuarela y tinta (poco contraste); F, píxel (menos detalle al crecer). |
+| Q2 | ¿En cuántas entregas? | **Dos: terreno, recursos y edificios; después, unidades y animaciones.** Se puede jugar desde la primera. Descartada: una sola. |
+| Q3 | ¿Los edificios cambian con la civilización? | **No en este slice: una sola serie de edificios, con las unidades propias distintas.** Descartada: sólo el centro urbano distinto. |
+| Q4 | ¿En cuántas direcciones miran las unidades? | **Cuatro (dos dibujadas y dos en espejo).** Descartadas: ocho; una. |
+| Q5 | ¿Qué rendimiento se exige? | **No ser peor que hoy en los dos casos de §4.6, y 60 fps en el de una ciudad, en esta Mac.** Si hoy ya no llega a 60, se anota y decide la persona. Descartada: sin medida. |
+| Q6 | ¿Cuánto se parece a Age of Empires? | **En el género, no en el aspecto** (§4.2): mismas sensaciones de lectura y de mundo vivo, con diseño propio. Descartada: un estilo alejado del género (C o E). Copiar su aspecto no es una opción. |
 
 ## 11. Documentos relacionados
 

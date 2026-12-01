@@ -4093,3 +4093,25 @@ encontró que la interfaz estorbaba antes de poder juzgar la mecánica. Sin spec
   tras redimensionar; el error se ve y se va.
 - **Sin comprobar en el navegador:** una cuenta real en Castillos con tratados y caravanas a la vez, y el móvil.
 - **Para una spec:** falta orientación al empezar (objetivos, coste en los botones, leyenda del terreno).
+
+## E46 — El aspecto del mundo
+
+**Estado: EN CURSO (2026-12-01)**, en la rama `claude/slice-aspecto-mundo`. Contrato:
+[SPEC-WORLD-LOOK](../specs/world-look.md), propuesta y aceptada el 2026-12-01: la persona usuaria eligió el estilo B entre
+seis y aceptó las otras cinco decisiones con la recomendación del agente. Sin ADR nuevo: sólo cambia el cliente web. Nace
+de la primera sesión como jugador nuevo («Arreglo de la pantalla», arriba).
+
+**Objetivo.** Que el mapa se lea y parezca vivo antes de las primeras partidas de prueba.
+
+**Alcance.** En `apps/web`: el catálogo de dibujos por nombre y su atlas (`RN-LOOK-001`, `RN-LOOK-002`); el terreno, los
+recursos y los edificios; las unidades y sus animaciones (`RN-LOOK-003` a `RN-LOOK-006`); la medida de los fps. **No
+entra** (spec §2): el servidor, el protocolo, la base, los bots, archivos de imagen, sonido, interfaz y zoom.
+
+### Entregables
+
+1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones y `RN-LOOK-001` a `RN-LOOK-006`. Sin invariantes.
+2. **PENDIENTE** — La medida de los fps de antes (spec §4.6).
+3. **PENDIENTE** — Primera entrega: el catálogo, el atlas, el terreno, el bosque, la colina y los edificios, con sus tests.
+4. **PENDIENTE** — Segunda entrega: las unidades, las animaciones y los efectos, con sus tests.
+5. **PENDIENTE** — Docs (`docs/architecture/frontend.md`, spec §9.1), `verify:full`, la medida de después y el repaso en
+   el navegador.
