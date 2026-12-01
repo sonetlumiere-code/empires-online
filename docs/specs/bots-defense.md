@@ -1,13 +1,13 @@
 # La defensa del constructor
 
 Propuesta para que **el constructor bot defienda de verdad su ciudad**: que tenga guardias suficientes, que estén en su
-puesto cuando llegue el asalto y que los reponga a tiempo. Hoy pierde los tres asaltos de la ejecución larga de E44 sin
-matar a un solo guerrero del saqueador.
+puesto cuando llegue el asalto y que los reponga a tiempo. Antes perdió los tres asaltos de la ejecución larga de E44
+sin matar a un solo guerrero del saqueador.
 
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-BOTS-DEFENSE` |
-| Estado | Accepted (2026-11-30). Propuesta en `Draft` el mismo día; la persona usuaria aceptó las seis recomendaciones de §10, con la Q4 corregida y la Q2 ampliada. |
+| Estado | Implemented (2026-12-01). Propuesta en `Draft` el 2026-11-30; la persona usuaria aceptó ese día las seis recomendaciones de §10, con la Q4 corregida y la Q2 ampliada; en `main` desde la fusión `de29006`, con la CI en verde. Falta la ejecución larga de Q6 (§9.1). |
 | Milestone | E45 La defensa del constructor |
 | Canon | §1.3 (el servidor es la única verdad), §9 (presencia y protección), §19 (niveles de test) |
 | Depende de | [bots.md](bots.md), [bots-assault.md](bots-assault.md), [bots-ram-stone.md](bots-ram-stone.md), [assault-balance.md](assault-balance.md), [combat-response.md](combat-response.md), [city-fall.md](city-fall.md), [garrison.md](garrison.md) |

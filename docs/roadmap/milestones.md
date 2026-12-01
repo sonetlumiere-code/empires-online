@@ -4018,7 +4018,8 @@ suites de otros proyectos en 147 de las 178 muestras (una por minuto) y la Mac e
 
 ## E45 — La defensa del constructor
 
-**Estado: EN CURSO (2026-11-30)**, en la rama `claude/slice-defensa-constructor`. Contrato:
+**Estado: HECHO (2026-12-01)**, en `main` desde la fusión `de29006` (rama `claude/slice-defensa-constructor`), con la
+CI en verde; la ejecución larga del entregable 4 espera al 2026-12-03 a las 19:27. Contrato:
 [SPEC-BOTS-DEFENSE](../specs/bots-defense.md), propuesta y aceptada el 2026-11-30: la persona usuaria aceptó sus seis
 decisiones, con la Q4 corregida (los guardias atacan al portaestandarte) y la Q2 ampliada (vuelven también los
 aldeanos). Sin ADR nuevo: no cambia el servidor, ni el protocolo, ni la base. Nace de la ejecución larga de E44 (arriba).
