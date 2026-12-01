@@ -5,7 +5,7 @@
 import { CATALOG, paint, type Art } from './catalog';
 import type { Ctx } from './draw';
 
-export const ATLAS_WIDTH = 1024;
+export const ATLAS_WIDTH = 2048;
 /** Margen entre dibujos: el filtrado lineal no debe leer el de al lado. */
 export const ATLAS_PAD = 2;
 

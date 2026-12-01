@@ -6,6 +6,7 @@ import { TILE_H, TILE_W, worldToIso } from '../iso';
 import type { ChunkTerrain } from '../../state/world';
 import type { Frame, Layout } from './atlas';
 import { VARIANTS, decorName, terrainName, type DecorArt, type TerrainArt } from './catalog';
+import { waveName } from './units';
 
 export interface MeshData {
   readonly positions: Float32Array;
@@ -154,6 +155,31 @@ export function decorMesh(
         const t = p.y - f.ay;
         b.quad([l, t, l + f.w, t, l + f.w, t + f.h, l, t + f.h], [f.x, f.y, f.x + f.w, f.y, f.x + f.w, f.y + f.h, f.x, f.y + f.h]);
       }
+    }
+  }
+  return any ? b.data : null;
+}
+
+/** Una ola cada tantos tiles de agua. */
+const WAVE_EVERY = 3;
+
+/** Las olas de un chunk en un fotograma; `null` si no tiene agua que mover. */
+export function waveMesh(chunk: ChunkTerrain, chunkSize: number, plan: Layout, frame: number): MeshData | null {
+  const b = new Builder(plan);
+  const f = frameOf(plan, waveName(frame));
+  let any = false;
+  for (let ly = 0; ly < chunk.size; ly++) {
+    for (let lx = 0; lx < chunk.size; lx++) {
+      if (TERRAIN_ART[chunk.tiles[ly * chunk.size + lx] ?? -1] !== 'water') continue;
+      const x = chunk.cx * chunkSize + lx;
+      const y = chunk.cy * chunkSize + ly;
+      const h = tileHash(x, y, 7);
+      if (h % WAVE_EVERY !== 0) continue;
+      any = true;
+      const c = worldToIso(x, y);
+      const l = c.x - f.ax + ((h >>> 4) % 9) - 4;
+      const t = c.y - f.ay + ((h >>> 8) % 5) - 2;
+      b.quad([l, t, l + f.w, t, l + f.w, t + f.h, l, t + f.h], [f.x, f.y, f.x + f.w, f.y, f.x + f.w, f.y + f.h, f.x, f.y + f.h]);
     }
   }
   return any ? b.data : null;

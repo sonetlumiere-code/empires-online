@@ -78,6 +78,7 @@ function toSceneBuilding(b: BuildingView, state: ProjectableState): SceneBuildin
     status: b.status,
     isOwn: city !== undefined && city.ownerPlayerId === state.playerId,
     hpRatio: b.hp !== undefined && b.maxHp !== undefined && b.maxHp > 0 ? Math.max(0, Math.min(1, b.hp / b.maxHp)) : 1,
+    completesAtMs: b.completesAtMs,
     targetUnitId: b.targetUnitId ?? null,
   };
 }
@@ -155,6 +156,7 @@ export function projectAll(state: ProjectableState): SceneUpdate | null {
     complete: true,
     units,
     removedUnits: [],
+    deadUnits: [],
     cities,
     removedCities: [],
     fallenCities: [],
@@ -231,6 +233,7 @@ export function projectChanges(state: ProjectableState, changes: WorldChanges): 
     complete: false,
     units,
     removedUnits,
+    deadUnits: removedUnits.filter((id) => changes.deadUnits.has(id)),
     cities,
     removedCities,
     fallenCities: removedCities.filter((id) => changes.fallenCities.has(id)),

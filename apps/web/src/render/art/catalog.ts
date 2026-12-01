@@ -5,6 +5,7 @@
  * entrada. Ningún dibujo copia los de otro juego (§4.2).
  */
 import { PALETTE as C, iso, line, oval, poly, rect, rndOf, shadow, type Ctx, type Pt, type Rnd } from './draw';
+import { fxArts, unitArts } from './units';
 
 /** Cuántas variantes tiene cada terreno y cada adorno. */
 export const VARIANTS = 4;
@@ -25,8 +26,11 @@ export const DECOR = ['tree', 'stump', 'rock', 'rubble', 'peak'] as const;
 export type DecorArt = (typeof DECOR)[number];
 export const BUILDINGS = ['house', 'workshop', 'market', 'castle', 'wallBack', 'wallFront', 'city'] as const;
 export type BuildingArt = (typeof BUILDINGS)[number];
-/** `site`, en obras; `ok`, entero; `worn` y `ruin`, con daño. */
-export const STATES = ['site', 'ok', 'worn', 'ruin'] as const;
+/** Los tramos de una obra, según lo que le falta de su plazo. */
+export const SITE_STAGES = ['site', 'site2', 'site3'] as const;
+export type SiteStage = (typeof SITE_STAGES)[number];
+/** En obras, por tramos; `ok`, entero; `worn` y `ruin`, con daño. */
+export const STATES = [...SITE_STAGES, 'ok', 'worn', 'ruin'] as const;
 export type BuildingState = (typeof STATES)[number];
 export const OWNERS = ['own', 'other'] as const;
 export type OwnerArt = (typeof OWNERS)[number];
@@ -162,13 +166,16 @@ function block(g: Ctx, a: number, b: number, h0: number, h1: number, light: stri
 const top = (g: Ctx, a: number, b: number, h: number, fill: string): void =>
   poly(g, [iso(-a, -b, h), iso(a, -b, h), iso(a, b, h), iso(-a, b, h)], fill);
 
+const isSite = (s: BuildingState): s is SiteStage => (SITE_STAGES as readonly string[]).includes(s);
+
 const doorL = (g: Ctx, x: number, b: number, w: number, h: number, fill: string = C.dark): void =>
   poly(g, [iso(x - w, b), iso(x + w, b), iso(x + w, b, h), iso(x - w, b, h)], fill, false);
 
 /** Los puntales y el andamio de una obra, sobre su planta. */
-function scaffold(g: Ctx, a: number, b: number, h: number): void {
+function scaffold(g: Ctx, a: number, b: number, h: number, state: BuildingState): void {
   top(g, a, b, 0, '#8f7d5c');
-  block(g, a * 0.9, b * 0.9, 0, h * 0.35, C.wallL, C.wallD);
+  // Las paredes suben por tramos: cimientos, media altura y casi terminada.
+  block(g, a * 0.9, b * 0.9, 0, h * (state === 'site' ? 0.15 : state === 'site2' ? 0.45 : 0.78), C.wallL, C.wallD);
   for (const [x, y] of [[-a, b], [0, b], [a, b], [a, 0], [a, -b]] as const) line(g, iso(x, y), iso(x, y, h), C.wood, 1.3);
   for (const t of [0.5, 0.95]) {
     line(g, iso(-a, b, h * t), iso(a, b, h * t), C.woodL, 1.1);
@@ -218,7 +225,7 @@ function house(owner: OwnerArt, state: BuildingState): Art {
     w: 72, h: 62, ax: 32, ay: 46,
     draw(g) {
       shadow(g, 20, 8);
-      if (state === 'site') return scaffold(g, 12, 12, 18);
+      if (isSite(state)) return scaffold(g, 12, 12, 18, state);
       block(g, 12, 12, 0, 13, C.wallL, C.wallD);
       gable(g, 12, 12, 13, 10);
       doorL(g, -2, 12, 2.6, 9);
@@ -234,7 +241,7 @@ function workshop(owner: OwnerArt, state: BuildingState): Art {
     w: 78, h: 66, ax: 34, ay: 48,
     draw(g) {
       shadow(g, 22, 9);
-      if (state === 'site') return scaffold(g, 14, 12, 18);
+      if (isSite(state)) return scaffold(g, 14, 12, 18, state);
       block(g, 14, 12, 0, 12, C.stoneL, C.stoneD);
       gable(g, 14, 12, 12, 8);
       // El portón abierto con la fragua dentro, y la chimenea.
@@ -254,7 +261,7 @@ function market(owner: OwnerArt, state: BuildingState): Art {
     w: 76, h: 60, ax: 34, ay: 44,
     draw(g) {
       shadow(g, 20, 8);
-      if (state === 'site') return scaffold(g, 13, 12, 16);
+      if (isSite(state)) return scaffold(g, 13, 12, 16, state);
       top(g, 14, 13, 0, '#8f7d5c');
       for (const [x, y] of [[-13, -11], [13, -11]] as const) line(g, iso(x, y), iso(x, y, 20), C.trunk, 1.6);
       block(g, 11, 8, 0, 6, C.woodL, C.wood);
@@ -283,7 +290,7 @@ function castle(owner: OwnerArt, state: BuildingState): Art {
     w: 104, h: 106, ax: 46, ay: 78,
     draw(g) {
       shadow(g, 30, 11);
-      if (state === 'site') return scaffold(g, 17, 17, 30);
+      if (isSite(state)) return scaffold(g, 17, 17, 30, state);
       const tower = (x: number, y: number, h: number): void => {
         g.save();
         const p = iso(x, y);
@@ -326,7 +333,9 @@ function wall(part: 'back' | 'front', owner: OwnerArt, state: BuildingState): Ar
       const T = 3;
       const seg = (a: Pt, b: Pt, lit: boolean): void => {
         const at = (t: number, h: number): Pt => iso(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, h);
-        if (state === 'site') {
+        if (isSite(state)) {
+          const up = state === 'site' ? 0.2 : state === 'site2' ? 0.5 : 0.85;
+          poly(g, [at(0, 0), at(1, 0), at(1, H * up), at(0, H * up)], lit ? C.stoneL : C.stoneD);
           for (let t = 0; t <= 1.001; t += 0.125) line(g, at(t, 0), at(t, H), C.wood, 1.2);
           line(g, at(0, H * 0.4), at(1, H * 0.4), C.woodL, 1.2);
           line(g, at(0, H * 0.9), at(1, H * 0.9), C.woodL, 1.2);
@@ -355,7 +364,7 @@ function wall(part: 'back' | 'front', owner: OwnerArt, state: BuildingState): Ar
         const p = iso(x, y);
         g.save();
         g.translate(p[0], p[1]);
-        if (state === 'site') scaffold(g, 4, 4, 14);
+        if (isSite(state)) scaffold(g, 4, 4, 14, state);
         else {
           block(g, 4.5, 4.5, 0, 17, C.stoneL, C.stoneD);
           top(g, 4.5, 4.5, 17, C.stoneM);
@@ -373,7 +382,7 @@ function wall(part: 'back' | 'front', owner: OwnerArt, state: BuildingState): Ar
         post(-R, R, false);
         post(R, -R, false);
         post(R, R, true);
-        if (state !== 'site') doorL(g, 0, R, 5, 9);
+        if (!isSite(state)) doorL(g, 0, R, 5, 9);
       }
     },
   };
@@ -385,7 +394,7 @@ function city(owner: OwnerArt, state: BuildingState): Art {
     w: 100, h: 98, ax: 44, ay: 66,
     draw(g) {
       shadow(g, 27, 11);
-      if (state === 'site') return scaffold(g, 16, 16, 22);
+      if (isSite(state)) return scaffold(g, 16, 16, 22, state);
       top(g, 21, 21, 0, C.stoneM);
       block(g, 16.5, 16.5, 0, 14, C.wallL, C.wallD);
       const pool = (x: number, y: number): Pt => iso(x * 7, y * 7, 15);
@@ -418,6 +427,7 @@ function build(): ReadonlyMap<string, Art> {
     for (const d of DECOR) out.set(decorName(d, v), MAKE_DECOR[d](v));
   }
   for (const b of BUILDINGS) for (const o of OWNERS) for (const s of STATES) out.set(buildingName(b, o, s), BUILD[b](o, s));
+  for (const [name, art] of [...unitArts(), ...fxArts()]) out.set(name, art);
   return out;
 }
 

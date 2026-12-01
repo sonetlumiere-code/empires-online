@@ -157,8 +157,21 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
 - **Las unidades van siempre por delante de los árboles**, aunque estén detrás: si no, se pierden en el bosque.
 - **La zona urbana** de cada ciudad (3 × 3) va sin árboles ni rocas: el mundo funda ciudades dentro del bosque y los
   edificios no se veían.
-- **La obra** es un solo andamio: la escena no recibe el plazo del edificio. Por tramos (§4.5), en la segunda entrega.
-- **El agua** todavía no se mueve: las animaciones son de la segunda entrega.
+
+**Segunda entrega: unidades y animaciones.**
+
+- **El catálogo** llega a 389 dibujos: los ocho tipos del protocolo, para cada dueño, de frente y de espaldas (las otras
+  dos direcciones, en espejo), y sus fotogramas. El atlas pasa a 2048 de ancho; a densidad 2 cabe en 4096.
+- **El dueño** (`RN-LOOK-004`) se ve por el color en la ropa o las armas y por la peana: redonda la propia, en rombo la ajena.
+- **El fotograma** (`frames.ts`) sale de la hora del servidor y del id de la unidad, para que un grupo no marche al
+  unísono. Andar manda sobre golpear y trabajar. El golpe es un ciclo de 1,5 s con descanso, como el intervalo del
+  servidor, pero no marca el instante exacto de cada golpe, que el cliente no recibe (`RN-LOOK-003`).
+- **La obra por tramos** mira lo que falta del plazo frente al de su tipo en el servidor. El rasgo de civilización lo
+  alarga o lo acorta un 10 %, y no se tiene en cuenta: sólo mueve un poco el cambio de dibujo.
+- **La muerte** se desvanece en 600 ms si el despawn es por `DEAD`; salir de la vista o guarnecerse, no.
+- **La selección** es un anillo; con la silueta de antes, la unidad crecía.
+- **Menos movimiento** (`RN-LOOK-006`): se quedan fijos el agua, el estandarte y la pose, en un fotograma que sigue
+  diciendo qué hace la unidad. El desplazamiento, el destello y el desvanecido no se tocan: informan.
 
 ## 10. Decisiones de producto (2026-12-01)
 

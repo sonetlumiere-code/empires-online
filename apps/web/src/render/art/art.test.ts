@@ -5,7 +5,9 @@ import { worldToIso } from '../iso';
 import { ATLAS_PAD, ATLAS_WIDTH, layout, paintAtlas, type AtlasCtx } from './atlas';
 import { BUILDING_ART, buildingArt, cityArt, stateOf } from './buildingArt';
 import { BUILDINGS, CATALOG, DECOR, OWNERS, STATES, TERRAINS, VARIANTS, buildingName, decorName, paint, terrainName } from './catalog';
-import { ROCKS_PER_TILE, TERRAIN_ART, TREES_PER_TILE, decorMesh, decorOf, standing, terrainMesh, tileHash } from './chunkMesh';
+import { PALETTE } from './draw';
+import { ROCKS_PER_TILE, TERRAIN_ART, TREES_PER_TILE, decorMesh, decorOf, standing, terrainMesh, tileHash, waveMesh } from './chunkMesh';
+import { ANIMS, DIRS, LOAD_NAME, TONES, UNIT_TYPES, animsOf, standardName, unitName, waveName } from './units';
 
 /** Un contexto falso: apunta las órdenes y la caja que ocupan, con sus traslaciones. */
 function fakeCtx() {
@@ -42,6 +44,7 @@ function fakeCtx() {
   return { g: g as unknown as AtlasCtx, calls, moves, box, depth: () => stack.length };
 }
 
+const NOW = 1_757_376_000_000;
 const size = 4;
 const chunk = (tiles: number[], cx = 0, cy = 0) => ({ cx, cy, size, tiles: Uint8Array.from(tiles) }) as never;
 const flat = (t: number) => new Array<number>(size * size).fill(t);
@@ -61,7 +64,7 @@ describe('el catálogo (SPEC-WORLD-LOOK §4.1, §9)', () => {
     for (const type of v1.BuildingType.options) {
       for (const isOwn of [true, false]) {
         for (const [status, hpRatio] of [['UNDER_CONSTRUCTION', 1], ['COMPLETE', 1], ['COMPLETE', 0.5], ['COMPLETE', 0.1]] as const) {
-          const art = buildingArt({ type, status, hpRatio, isOwn });
+          const art = buildingArt({ type, status, hpRatio, isOwn, completesAtMs: NOW }, NOW);
           expect(art && CATALOG.has(art.name), `${type} ${status} ${hpRatio}`).toBe(true);
           expect(art?.front === null || CATALOG.has(art?.front ?? '')).toBe(true);
         }
@@ -313,18 +316,129 @@ describe('la malla de un chunk', () => {
 
 describe('los edificios', () => {
   it('en obras, el andamio sea cual sea su vida; completo, según el daño', () => {
-    expect(stateOf({ status: 'UNDER_CONSTRUCTION', hpRatio: 0.1 })).toBe('site');
-    expect([1, 0.67, 0.66, 0.34, 0.33, 0].map((hpRatio) => stateOf({ status: 'COMPLETE', hpRatio }))).toEqual(['ok', 'ok', 'worn', 'worn', 'ruin', 'ruin']);
+    const at = (status: string, hpRatio: number) => stateOf({ type: 'HOUSE', status, hpRatio, completesAtMs: NOW + 15_000 }, NOW);
+    expect(at('UNDER_CONSTRUCTION', 0.1)).toBe('site');
+    expect([1, 0.67, 0.66, 0.34, 0.33, 0].map((hpRatio) => at('COMPLETE', hpRatio))).toEqual(['ok', 'ok', 'worn', 'worn', 'ruin', 'ruin']);
+  });
+
+  it('en obras pide el tramo que toca a lo que falta', () => {
+    const at = (left: number) => buildingArt({ type: 'CASTLE', status: 'UNDER_CONSTRUCTION', hpRatio: 1, isOwn: true, completesAtMs: NOW + left }, NOW)?.name;
+    expect([170_000, 100_000, 10_000].map(at)).toEqual(['building.castle.own.site', 'building.castle.own.site2', 'building.castle.own.site3']);
   });
 
   it('sólo la muralla lleva una parte por delante, del mismo dueño y estado', () => {
     for (const type of v1.BuildingType.options) {
-      const art = buildingArt({ type, status: 'COMPLETE', hpRatio: 0.5, isOwn: false });
+      const art = buildingArt({ type, status: 'COMPLETE', hpRatio: 0.5, isOwn: false, completesAtMs: NOW }, NOW);
       expect(art?.front).toBe(type === 'WALL' ? 'building.wallFront.other.worn' : null);
     }
   });
 
   it('RN-LOOK-001: un tipo sin dibujo lo dice, para que la escena pinte la silueta', () => {
-    expect(buildingArt({ type: 'LIGHTHOUSE', status: 'COMPLETE', hpRatio: 1, isOwn: true })).toBeNull();
+    expect(buildingArt({ type: 'LIGHTHOUSE', status: 'COMPLETE', hpRatio: 1, isOwn: true, completesAtMs: NOW }, NOW)).toBeNull();
+  });
+});
+
+describe('las unidades (SPEC-WORLD-LOOK §4.4, §4.5)', () => {
+  const drawn = (name: string) => {
+    const f = fakeCtx();
+    expect(paint(f.g, name), name).toBe(true);
+    return f.calls.join('\n');
+  };
+
+  it('cubre todos los tipos del protocolo, con cada animación, dirección y dueño', () => {
+    expect([...UNIT_TYPES].sort()).toEqual([...v1.UnitType.options].sort());
+    for (const type of UNIT_TYPES) {
+      for (const o of OWNERS) {
+        for (const d of DIRS) {
+          for (const a of ANIMS) for (let k = 0; k < animsOf(type)[a]; k++) expect(CATALOG.has(unitName(type, o, d, a, k))).toBe(true);
+          expect(CATALOG.has(unitName(type, o, d, 'idle', 0))).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('los fotogramas son los de §4.5: andar 4, trabajar 4 sólo el aldeano, golpear 3 quien golpea', () => {
+    expect(UNIT_TYPES.map((t) => [t, animsOf(t).walk, animsOf(t).work, animsOf(t).attack])).toEqual([
+      ['VILLAGER', 4, 4, 0], ['WARRIOR', 4, 0, 3], ['CARAVAN', 4, 0, 0], ['LEGIONARY', 4, 0, 3],
+      ['CATAPHRACT', 4, 0, 3], ['HORSE_ARCHER', 4, 0, 3], ['BERSERKER', 4, 0, 3], ['RAM', 4, 0, 3],
+    ]);
+    expect(animsOf('LIGHTHOUSE')).toEqual({ idle: 0, walk: 0, work: 0, attack: 0 });
+  });
+
+  it('cada animación se mueve: sus fotogramas no son todos iguales, y las dos direcciones tampoco', () => {
+    for (const type of UNIT_TYPES) {
+      for (const a of ['walk', 'work', 'attack'] as const) {
+        const n = animsOf(type)[a];
+        if (n === 0) continue;
+        const all = new Set(Array.from({ length: n }, (_, k) => drawn(unitName(type, 'own', 'front', a, k))));
+        // Andar pasa dos veces por el reposo.
+        expect(all.size, `${type} ${a}`).toBe(a === 'walk' ? 3 : n);
+      }
+      expect(drawn(unitName(type, 'own', 'front', 'idle', 0)), type).not.toBe(drawn(unitName(type, 'own', 'back', 'idle', 0)));
+    }
+  });
+
+  it('ningún tipo se confunde con otro', () => {
+    expect(new Set(UNIT_TYPES.map((t) => drawn(unitName(t, 'own', 'front', 'idle', 0)))).size).toBe(UNIT_TYPES.length);
+  });
+
+  it('RN-LOOK-004: el dueño se distingue por el color y por la forma de la peana', () => {
+    for (const type of UNIT_TYPES) {
+      for (const dir of DIRS) {
+        const calls = (o: 'own' | 'other') => {
+          const f = fakeCtx();
+          paint(f.g, unitName(type, o, dir, 'idle', 0));
+          return f.calls;
+        };
+        const shape = (o: 'own' | 'other') => calls(o).filter((c) => !c.startsWith('fill') && !c.startsWith('stroke')).join('\n');
+        const fills = (o: 'own' | 'other') => calls(o).filter((c) => c.startsWith('fill')).join('\n');
+        expect(shape('own'), type).not.toBe(shape('other'));
+        expect(fills('own'), type).not.toBe(fills('other'));
+      }
+    }
+  });
+
+  it('el color del dueño va en la ropa o las armas, no sólo en la peana', () => {
+    for (const type of UNIT_TYPES) {
+      const own = drawn(unitName(type, 'own', 'front', 'idle', 0));
+      const other = drawn(unitName(type, 'other', 'front', 'idle', 0));
+      expect(own, type).toContain(`fill(${PALETTE.own})`);
+      expect(own, type).not.toContain(`fill(${PALETTE.other})`);
+      expect(other, type).toContain(`fill(${PALETTE.other})`);
+      expect(other, type).not.toContain(`fill(${PALETTE.own})`);
+    }
+  });
+
+  it('la carga, el estandarte en sus tres tonos y las olas tienen dibujo, y ondean', () => {
+    drawn(LOAD_NAME);
+    for (const tone of TONES) expect(new Set([0, 1, 2].map((k) => drawn(standardName(tone, k)))).size).toBe(3);
+    expect(new Set([0, 1, 2].map((k) => drawn(waveName(k)))).size).toBe(3);
+    expect(new Set(TONES.map((t) => drawn(standardName(t, 0)))).size).toBe(3);
+  });
+
+  it('la obra sube por tramos en todos los edificios', () => {
+    for (const b of BUILDINGS) {
+      const stages = ['site', 'site2', 'site3'].map((s) => drawn(buildingName(b, 'own', s as 'site')));
+      expect(new Set(stages).size, b).toBe(3);
+      // En la muralla sube el lienzo, no sólo el andamio de las esquinas: es lo primero que pinta.
+      if (b.startsWith('wall')) expect(new Set(stages.map((c) => c.split('\n').slice(0, 5).join())).size, b).toBe(3);
+    }
+  });
+});
+
+describe('las olas', () => {
+  it('sólo en el agua, en el mismo sitio en los tres fotogramas', () => {
+    expect(waveMesh(chunk(flat(0)), size, plan, 0)).toBeNull();
+    const big = { cx: 1, cy: 2, size: 16, tiles: Uint8Array.from(new Array(256).fill(4)) } as never;
+    const [a, b, c] = [0, 1, 2].map((k) => waveMesh(big, 16, plan, k)!);
+    expect(a!.indices.length).toBeGreaterThan(0);
+    expect(a!.indices.length / 6).toBeLessThan(256 / 2);
+    expect([...a!.positions]).toEqual([...b!.positions]);
+    expect([...b!.positions]).toEqual([...c!.positions]);
+    expect([...a!.uvs]).not.toEqual([...b!.uvs]);
+    // En su chunk: el primer tile es (16, 32).
+    const o = worldToIso(16 + 7.5, 32 + 7.5);
+    for (let i = 0; i < a!.positions.length; i += 2) expect(Math.abs(a!.positions[i]! - o.x)).toBeLessThan(16 * 32 + 40);
+    for (let i = 1; i < a!.positions.length; i += 2) expect(Math.abs(a!.positions[i]! - o.y)).toBeLessThan(16 * 16 + 40);
   });
 });

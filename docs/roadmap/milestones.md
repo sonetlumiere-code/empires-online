@@ -4117,6 +4117,9 @@ entra** (spec §2): el servidor, el protocolo, la base, los bots, archivos de im
    talado con tocones, la ciudad propia y la ajena con casas y mercado, y la zona urbana despejada. **Sin comprobar en el
    navegador:** el castillo, la muralla, el taller, las obras, los daños, la colina, la montaña y el camino en el juego
    (vistos en una hoja de contactos aparte).
-4. **PENDIENTE** — Segunda entrega: las unidades, las animaciones y los efectos, con sus tests.
-5. **PENDIENTE** — Docs (`docs/architecture/frontend.md`, spec §9.1), `verify:full`, la medida de después y el repaso en
-   el navegador.
+4. **HECHO** — Segunda entrega: las unidades, las animaciones y los efectos, con sus tests (`frames.test.ts`, `art.test.ts`,
+   `projection.test.ts`) y sus mutaciones. **Visto en el navegador:** andar, talar, cargar, la selección, el andamio y la
+   casa terminada, las olas, el aldeano y el guerrero. **Sin comprobar en el navegador:** el golpe, el daño, la muerte, el
+   estandarte, los jinetes, el ariete, la caravana y `prefers-reduced-motion`.
+5. **A MEDIAS** — Docs (`docs/architecture/frontend.md`, spec §9.1), hechas; la medida de después y el repaso en el
+   navegador de lo que falta por ver, pendientes.

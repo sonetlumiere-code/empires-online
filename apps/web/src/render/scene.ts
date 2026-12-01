@@ -27,8 +27,22 @@ import {
   type Rect,
 } from './culling';
 import { buildingArt, cityArt } from './art/buildingArt';
-import { decorMesh, terrainMesh } from './art/chunkMesh';
+import { decorMesh, terrainMesh, waveMesh } from './art/chunkMesh';
+import {
+  AMBIENT_FRAMES,
+  DEATH_MS,
+  DEFAULT_FACING,
+  FLASH_MS,
+  ambientFrame,
+  animOf,
+  facingOf,
+  frameOf,
+  isAnimated,
+  siteStage,
+  type Facing,
+} from './art/frames';
 import { ArtTextures } from './art/textures';
+import { LOAD_NAME, standardName, unitName } from './art/units';
 import { RenderReconciler } from './reconciler';
 import type {
   SceneBuilding,
@@ -94,6 +108,13 @@ interface UnitEntry {
   readonly body: Graphics;
   /** El estandarte de quien lo sostiene (SPEC-ASSAULT-MAP §4.1); vacío si no. */
   readonly standard: Graphics;
+  /** Su dibujo, su carga y su estandarte; `null` si no hay atlas y se pinta la silueta. */
+  readonly art: { readonly body: Sprite; readonly load: Sprite; readonly standard: Sprite } | null;
+  /** Hacia dónde mira, y el dibujo puesto: sólo se cambia cuando es otro. */
+  facing: Facing;
+  shown: string;
+  /** Lo que le queda del destello del último golpe. */
+  flashMs: number;
   unit: SceneUnit;
 }
 
@@ -120,6 +141,9 @@ const WALL_DEPTH = 2.2;
 /** Lo que tarda en desvanecerse una ciudad que cae a la vista (SPEC-ASSAULT-MAP Q5). */
 const FALL_FADE_MS = 1_000;
 
+/** El tinte del golpe recibido. */
+const FLASH_TINT = 0xff7a6a;
+
 interface BuildingEntry {
   readonly sprite: Container;
   readonly body: Graphics;
@@ -127,6 +151,8 @@ interface BuildingEntry {
   readonly art: Sprite | null;
   /** Lo que va por delante de la ciudad (media muralla), con su propio orden. */
   readonly front: Sprite | null;
+  /** El tramo de la obra pintado, para repintar cuando cambia. */
+  stage: string;
   building: SceneBuilding;
 }
 
@@ -136,6 +162,8 @@ interface ChunkEntry {
   readonly ground: Container;
   /** Árboles y rocas, encima del territorio y debajo de las unidades; `null` si no tiene. */
   decor: Container | null;
+  /** Las olas, una malla por fotograma: sólo se ve la que toca; vacío sin agua o sin atlas. */
+  readonly waves: readonly Container[];
 }
 
 /** Clave única de un chunk, también con coordenadas negativas (los bordes del mundo). */
@@ -164,6 +192,9 @@ export class IsoScene {
   private readonly territoryLayer = new Container();
   /** Los adornos de cada chunk: las unidades siempre por delante, que no las tape un árbol. */
   private readonly decorLayer = new Container();
+  private readonly waveLayer = new Container();
+  /** El fotograma de las olas que se ve. */
+  private waveFrame = 0;
   private readonly entityLayer = new Container();
   /** La línea de cada castillo hacia su objetivo, encima de todo (SPEC-CASTLE-AGE §4.7). */
   private readonly shotLayer = new Graphics();
@@ -175,7 +206,14 @@ export class IsoScene {
   /** Las ciudades bajo asalto: sólo ellas refrescan su cuenta atrás por frame. */
   private readonly assaulted = new Set<number>();
   /** Las ciudades que cayeron a la vista y se están desvaneciendo. */
-  private readonly fading: { sprite: Container; elapsedMs: number }[] = [];
+  private readonly fading: { sprite: Container; elapsedMs: number; totalMs: number }[] = [];
+  /** Las unidades con algo que animar: las demás no cuestan nada por frame. */
+  private readonly animated = new Set<number>();
+  /** Los edificios en obras: los únicos que miran su plazo. */
+  private readonly sites = new Set<number>();
+  /** El jugador pide menos movimiento (RN-LOOK-006); se mira en cada frame, puede cambiar. */
+  private readonly lessMotion: Pick<MediaQueryList, 'matches'> =
+    typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   /** Los castillos que apuntan a alguien: los únicos que dibujan su línea. */
   private readonly aiming = new Set<number>();
   // La clave incluye el dueño: cambiar de dueño obliga a redibujar, y comparar
@@ -223,6 +261,7 @@ export class IsoScene {
     this.art = ArtTextures.create();
     this.decorLayer.sortableChildren = true;
     this.root.addChild(this.terrainLayer);
+    this.root.addChild(this.waveLayer);
     this.root.addChild(this.forestLayer);
     this.root.addChild(this.hillLayer);
     // Entre el terreno y las entidades: el overlay tiñe el suelo sin tapar
@@ -273,6 +312,8 @@ export class IsoScene {
     this.territoryShapes.clear();
     this.aiming.clear();
     this.active.clear();
+    this.animated.clear();
+    this.sites.clear();
     this.terrain = null;
     this.terrainDirty = false;
     this.worldRect = null;
@@ -301,7 +342,8 @@ export class IsoScene {
       this.pruneAbsent(this.territoryShapes, update.territories, (id) => this.removeTerritory(id));
       this.pruneAbsent(this.buildings, update.buildings, (id) => this.removeBuilding(id));
     } else {
-      for (const id of update.removedUnits) this.removeUnit(id);
+      const dead = new Set(update.deadUnits);
+      for (const id of update.removedUnits) this.removeUnit(id, dead.has(id));
       const fallen = new Set(update.fallenCities);
       for (const id of update.removedCities) this.removeCity(id, fallen.has(id));
       for (const id of update.removedTerritories) this.removeTerritory(id);
@@ -349,6 +391,9 @@ export class IsoScene {
     }
 
     this.stepUnits();
+    this.stepAnimations(app.ticker.deltaMS);
+    this.stepSites();
+    this.stepWaves();
     this.drawShots();
     this.stepAssaults();
     this.stepFading(app.ticker.deltaMS);
@@ -384,14 +429,14 @@ export class IsoScene {
   /** Las ciudades caídas a la vista se desvanecen en `FALL_FADE_MS` y se retiran. */
   private stepFading(deltaMs: number): void {
     for (let i = this.fading.length - 1; i >= 0; i--) {
-      const f = this.fading[i] as { sprite: Container; elapsedMs: number };
+      const f = this.fading[i] as { sprite: Container; elapsedMs: number; totalMs: number };
       f.elapsedMs += deltaMs;
-      if (f.elapsedMs >= FALL_FADE_MS) {
+      if (f.elapsedMs >= f.totalMs) {
         this.entityLayer.removeChild(f.sprite);
         f.sprite.destroy({ children: true });
         this.fading.splice(i, 1);
       } else {
-        f.sprite.alpha = 1 - f.elapsedMs / FALL_FADE_MS;
+        f.sprite.alpha = 1 - f.elapsedMs / f.totalMs;
       }
     }
   }
@@ -421,6 +466,93 @@ export class IsoScene {
       // Quieta y sin desfase que corregir: hasta el próximo delta no hay nada que hacer.
       if (unit.movement === null && pos.x === unit.x && pos.y === unit.y) this.active.delete(id);
     }
+  }
+
+  /** El fotograma de cada unidad con algo que animar, y el destello de las golpeadas. */
+  private stepAnimations(deltaMs: number): void {
+    const now = this.serverTimeMs();
+    for (const id of this.animated) {
+      const entry = this.units.get(id);
+      if (!entry?.art) {
+        this.animated.delete(id);
+        continue;
+      }
+      if (!entry.sprite.visible) continue;
+      this.dressUnit(entry, now);
+      if (entry.flashMs > 0) {
+        entry.flashMs = Math.max(0, entry.flashMs - deltaMs);
+        entry.art.body.tint = entry.flashMs > 0 ? FLASH_TINT : 0xffffff;
+      }
+      const ended = entry.unit.movement !== null && now >= entry.unit.movement.arrivalTimeMs;
+      if (entry.flashMs === 0 && entry.unit.standard === null && (!isAnimated(entry.unit) || (ended && !entry.unit.attacking && !entry.unit.working))) {
+        this.animated.delete(id);
+      }
+    }
+  }
+
+  /** Las obras cambian de dibujo al pasar de tramo, sin mensaje del servidor. */
+  private stepSites(): void {
+    if (this.sites.size === 0) return;
+    const now = this.serverTimeMs();
+    for (const id of this.sites) {
+      const entry = this.buildings.get(id);
+      if (!entry || entry.building.status === 'COMPLETE') {
+        this.sites.delete(id);
+        continue;
+      }
+      if (entry.stage !== siteStage(entry.building, now)) this.paintBuilding(entry, entry.building);
+    }
+  }
+
+  private stepWaves(): void {
+    if (!this.art) return;
+    const frame = ambientFrame(this.serverTimeMs(), this.lessMotion.matches);
+    if (frame === this.waveFrame) return;
+    this.waveFrame = frame;
+    for (const chunk of this.chunks.values()) chunk.waves.forEach((w, k) => (w.visible = k === frame));
+  }
+
+  /** El dibujo que toca a una unidad ahora: animación, fotograma y hacia dónde mira. */
+  private dressUnit(entry: UnitEntry, now: number): void {
+    if (!entry.art || !this.art) return;
+    const unit = entry.unit;
+    const less = this.lessMotion.matches;
+    entry.facing = facingOf(unit.movement, now, entry.facing);
+    const anim = animOf(unit, now);
+    const name = unitName(unit.unitType, unit.isOwn ? 'own' : 'other', entry.facing.dir, anim, frameOf(unit.unitType, anim, now, unit.id, less));
+    if (name !== entry.shown) {
+      const texture = this.art.get(name);
+      entry.shown = name;
+      entry.art.body.visible = texture !== null;
+      if (texture) ArtTextures.dress(entry.art.body, texture);
+    }
+    entry.art.body.scale.x = entry.facing.left ? -1 : 1;
+    // La carga, a la espalda.
+    entry.art.load.position.set(entry.facing.left ? 6 : -6, -20);
+    if (unit.standard !== null) {
+      const flag = this.art.get(standardName(unit.standard, ambientFrame(now, less)));
+      if (flag) ArtTextures.dress(entry.art.standard, flag);
+    }
+  }
+
+  /** La unidad con su dibujo, su carga y su barra; sin dibujo, con su silueta (RN-LOOK-001). */
+  private paintUnit(entry: UnitEntry, unit: SceneUnit): void {
+    if (!entry.art || !this.art || !this.art.get(unitName(unit.unitType, 'own', 'front', 'idle', 0))) {
+      if (entry.art) for (const part of Object.values(entry.art)) part.visible = false;
+      paintUnitBody(entry.body, unit);
+      paintStandard(entry.standard, unit.standard);
+      return;
+    }
+    entry.body.clear();
+    entry.standard.clear();
+    const load = this.art.get(LOAD_NAME);
+    if (load && unit.carrying > 0) ArtTextures.dress(entry.art.load, load);
+    entry.art.load.visible = unit.carrying > 0;
+    entry.art.standard.visible = unit.standard !== null;
+    if (unit.isSelected) entry.body.ellipse(0, 0, 15, 7.5).stroke({ color: 0xfff2c0, width: 2, alpha: 0.95 });
+    this.dressUnit(entry, this.serverTimeMs());
+    // La barra, encima de todo: la altura la da el dibujo que se acaba de poner.
+    if (unit.hpRatio < 1) paintHpBar(entry.standard, unit.hpRatio, -entry.art.body.texture.frame.height * entry.art.body.anchor.y - 2, 18);
   }
 
   /**
@@ -520,6 +652,19 @@ export class IsoScene {
     }
   }
 
+  private buildWaves(chunk: ChunkTerrain, chunkSize: number): Container[] {
+    const out: Container[] = [];
+    if (!this.art) return out;
+    for (let k = 0; k < AMBIENT_FRAMES; k++) {
+      const data = waveMesh(chunk, chunkSize, this.art.plan, k);
+      if (!data) return out;
+      const mesh = this.art.mesh(data);
+      mesh.visible = k === this.waveFrame;
+      out.push(mesh);
+    }
+    return out;
+  }
+
   private buildDecor(chunk: ChunkTerrain, chunkSize: number): Container | null {
     if (!this.art) return null;
     const data = decorMesh(
@@ -572,8 +717,10 @@ export class IsoScene {
         const ground = this.art
           ? this.art.mesh(terrainMesh(chunk, source.chunkSize, this.art.plan))
           : buildChunkGraphics(chunk, source.chunkSize);
-        this.chunks.set(key, { cx, cy, ground, decor: this.buildDecor(chunk, source.chunkSize) });
+        const waves = this.buildWaves(chunk, source.chunkSize);
+        this.chunks.set(key, { cx, cy, ground, decor: this.buildDecor(chunk, source.chunkSize), waves });
         this.terrainLayer.addChild(ground);
+        for (const w of waves) this.waveLayer.addChild(w);
       }
     }
 
@@ -583,6 +730,7 @@ export class IsoScene {
       if (rectContains(keep, entry.cx, entry.cy)) continue;
       entry.ground.destroy();
       entry.decor?.destroy();
+      for (const w of entry.waves) w.destroy();
       this.chunks.delete(key);
     }
   }
@@ -609,44 +757,60 @@ export class IsoScene {
     if (!entry) {
       const sprite = new Container();
       const body = new Graphics();
-      paintUnitBody(body, unit);
-      sprite.addChild(body);
       const standard = new Graphics();
-      paintStandard(standard, unit.standard);
+      const art = this.art ? { body: this.art.sprite(), load: this.art.sprite(), standard: this.art.sprite() } : null;
+      // La peana y la selección van debajo del cuerpo; sin atlas, `body` es la silueta entera.
+      sprite.addChild(body);
+      if (art) sprite.addChild(art.standard, art.body, art.load);
       sprite.addChild(standard);
       // Aparece donde dice el servidor; el primer frame la lleva a la posición
       // interpolada por el reconciliador.
       const iso = worldToIso(unit.x, unit.y);
       sprite.position.set(iso.x, iso.y);
       sprite.visible = this.isVisible(iso.x, iso.y);
-      entry = { sprite, body, standard, unit };
+      entry = { sprite, body, standard, art, facing: DEFAULT_FACING, shown: '', flashMs: 0, unit };
+      this.paintUnit(entry, unit);
       this.units.set(unit.id, entry);
       this.entityLayer.addChild(sprite);
       this.sortDirty = true;
-    } else if (
-      entry.unit.isOwn !== unit.isOwn ||
-      entry.unit.working !== unit.working ||
-      (entry.unit.carrying > 0) !== (unit.carrying > 0) ||
-      entry.unit.unitType !== unit.unitType ||
-      entry.unit.attacking !== unit.attacking ||
-      entry.unit.hpRatio !== unit.hpRatio
-    ) {
-      paintUnitBody(entry.body, unit);
+    } else {
+      const before = entry.unit;
+      entry.unit = unit;
+      if (entry.art && unit.hpRatio < before.hpRatio) entry.flashMs = FLASH_MS;
+      if (
+        before.isOwn !== unit.isOwn ||
+        before.isSelected !== unit.isSelected ||
+        before.working !== unit.working ||
+        (before.carrying > 0) !== (unit.carrying > 0) ||
+        before.unitType !== unit.unitType ||
+        before.attacking !== unit.attacking ||
+        before.hpRatio !== unit.hpRatio ||
+        before.standard !== unit.standard ||
+        before.movement !== unit.movement
+      ) {
+        this.paintUnit(entry, unit);
+      }
     }
-    if (entry.unit.standard !== unit.standard) paintStandard(entry.standard, unit.standard);
-    entry.unit = unit;
-    entry.sprite.alpha = unit.isSelected ? 1 : 0.9;
-    entry.sprite.scale.set(unit.isSelected ? 1.25 : 1);
+    entry.sprite.alpha = entry.art || unit.isSelected ? 1 : 0.9;
+    // Con dibujo, la selección es un anillo; la silueta crece, como antes.
+    entry.sprite.scale.set(!entry.art && unit.isSelected ? 1.25 : 1);
+    if (entry.art && (isAnimated(unit) || entry.flashMs > 0 || unit.standard !== null)) this.animated.add(unit.id);
     this.active.add(unit.id);
   }
 
-  private removeUnit(id: number): void {
+  /** Retira una unidad; la que murió a la vista se desvanece antes (SPEC-WORLD-LOOK §4.5). */
+  private removeUnit(id: number, dead = false): void {
     const entry = this.units.get(id);
     if (!entry) return;
-    this.entityLayer.removeChild(entry.sprite);
-    entry.sprite.destroy({ children: true });
     this.units.delete(id);
     this.active.delete(id);
+    this.animated.delete(id);
+    if (dead && entry.sprite.visible) {
+      this.fading.push({ sprite: entry.sprite, elapsedMs: 0, totalMs: DEATH_MS });
+    } else {
+      this.entityLayer.removeChild(entry.sprite);
+      entry.sprite.destroy({ children: true });
+    }
     // Si vuelve, reaparece donde diga el servidor, sin deslizarse desde donde estaba.
     this.reconciler.forget(id);
   }
@@ -713,7 +877,10 @@ export class IsoScene {
 
   /** El edificio con su dibujo y su barra de vida o, sin él, con su silueta (RN-LOOK-001). */
   private paintBuilding(entry: BuildingEntry, building: SceneBuilding): void {
-    const names = entry.art ? buildingArt(building) : null;
+    const now = this.serverTimeMs();
+    entry.stage = building.status === 'COMPLETE' ? '' : siteStage(building, now);
+    if (entry.stage !== '') this.sites.add(building.id);
+    const names = entry.art ? buildingArt(building, now) : null;
     const texture = names ? (this.art?.get(names.name) ?? null) : null;
     if (!entry.art || !names || !texture) {
       if (entry.art) entry.art.visible = false;
@@ -741,7 +908,7 @@ export class IsoScene {
       if (art) sprite.addChild(art);
       sprite.addChild(body);
       const front = this.art && building.type === 'WALL' ? this.art.sprite() : null;
-      entry = { sprite, body, art, front, building };
+      entry = { sprite, body, art, front, stage: '', building };
       this.paintBuilding(entry, building);
       this.buildings.set(building.id, entry);
       this.entityLayer.addChild(sprite);
@@ -776,6 +943,7 @@ export class IsoScene {
     entry.sprite.destroy({ children: true });
     entry.front?.destroy();
     this.buildings.delete(id);
+    this.sites.delete(id);
     this.aiming.delete(id);
   }
 
@@ -815,7 +983,7 @@ export class IsoScene {
     this.clearUrban(entry.city, false);
     if (fell && entry.sprite.visible) {
       entry.countdown.visible = false;
-      this.fading.push({ sprite: entry.sprite, elapsedMs: 0 });
+      this.fading.push({ sprite: entry.sprite, elapsedMs: 0, totalMs: FALL_FADE_MS });
       return;
     }
     this.entityLayer.removeChild(entry.sprite);
