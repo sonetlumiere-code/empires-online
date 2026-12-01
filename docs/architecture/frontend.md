@@ -1023,6 +1023,10 @@ y grueso, y una que carga madera, un tronco a la espalda.
   (`ramReserve` en `apps/bots/src/decide.ts`, con `unitInfoOf('RAM')` de `units.ts`) antes de elaborar y de comerciar:
   `craftBlockReason` y la aceptación de tratos ven el almacén del plan sin esa reserva. El resumen lee `CRAFT_COST`
   (`economy.ts`) para la piedra de la elaboración. Nada nuevo en `src/net` ni en `src/state`.
+- **Desde E45** ([SPEC-BOTS-DEFENSE](../specs/bots-defense.md)) el constructor defiende su ciudad: lee `CityView.assault`
+  y `besiegedAtMs` (`world.ts`), entrena sus guardias antes que nada en alarma, los mantiene en su puesto y los manda a
+  por el portaestandarte con `GameClient.attackUnit` (`alarmRule` y `guardRule` en `apps/bots/src/decide.ts`). Al caer
+  la capital, las unidades del último despertar se apuntan como varados. Nada nuevo en `src/net` ni en `src/state`.
 - **Consecuencia:** `src/net` y `src/state` tienen que seguir sin DOM ni React en lo que el bot importa. Un cambio que
   lo rompa lo detectan el typecheck y los tests de `apps/bots`, que corren con los del workspace.
 - `tsx` carga los `.ts` de `apps/web` como CommonJS (el paquete no declara `"type": "module"`); por eso

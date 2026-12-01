@@ -37,6 +37,8 @@ import { civilizationUnit, unitAttacks, unitInfoOf } from '../../web/src/state/u
 import { type AssaultCheck, assaultBlockReason, walled } from '../../web/src/state/cityFall';
 import { FOUND_COST, maxOwnCities } from '../../web/src/state/multiCity';
 import {
+  ALARM_MS,
+  GUARD_RADIUS,
   HOME_RADIUS,
   HOUSE_WOOD,
   MARCH_STEP,
@@ -144,6 +146,7 @@ export type Command =
   | { readonly key: string; readonly type: 'unit.pillage'; readonly unitId: number; readonly cityId: number }
   | { readonly key: string; readonly type: 'unit.demolish'; readonly unitId: number; readonly buildingId: number }
   | { readonly key: string; readonly type: 'unit.assault'; readonly unitId: number; readonly cityId: number }
+  | { readonly key: string; readonly type: 'unit.attack'; readonly unitId: number; readonly targetUnitId: number }
   | { readonly key: string; readonly type: 'unit.found_city'; readonly unitId: number }
   | {
       readonly key: string;
@@ -838,7 +841,7 @@ function unseenParty(view: View, memory: Memory): { fighters: number; rams: numb
 /** Regla 7 (constructor) y 1 del saqueador: las unidades militares hasta su número. */
 function militaryRule(view: View, profile: Profile, memory: Memory, plan: Plan): void {
   if (plan.full) return;
-  const want = profile.raids ? profile.warriorsMax : profile.guards;
+  const want = profile.raids ? profile.warriorsMax : guardsWanted(view, profile);
   const away = unseenParty(view, memory);
   if (militaryCount(view) + away.fighters >= want) {
     // Con los militares completos, los arietes de la partida de asalto, desde Hierro
@@ -855,6 +858,100 @@ function militaryRule(view: View, profile: Profile, memory: Memory, plan: Plan):
     return;
   }
   train(plan, 'WARRIOR');
+}
+
+// ─────────────────────────────────────────────────────────────
+// La defensa (SPEC-BOTS-DEFENSE)
+// ─────────────────────────────────────────────────────────────
+
+/** Los guardias que quiere tener en su era (RN-BOT-029). */
+function guardsWanted(view: View, profile: Profile): number {
+  return profile.guardsByEra[view.city.era] ?? 0;
+}
+
+/** El asalto ajeno que lleva la ciudad propia, o `null`. */
+function enemyAssault(view: View): { readonly unitId: number } | null {
+  const a = view.city.assault;
+  return a && a.playerId !== view.playerId ? a : null;
+}
+
+/** La ciudad propia está en alarma: lleva un asalto o acaba de recibir un golpe de asedio (RN-BOT-031). */
+export function cityAlarmed(view: View, nowMs: number): boolean {
+  if (enemyAssault(view) !== null) return true;
+  const at = view.city.besiegedAtMs;
+  return at !== undefined && nowMs - at <= ALARM_MS;
+}
+
+/**
+ * En alarma, los guardias que faltan se entrenan antes que cualquier otro gasto
+ * (RN-BOT-031): se piden los primeros y se aparta lo que cuesta el siguiente. Con la
+ * población al tope no se aparta nada: lo que falta entonces es una casa.
+ */
+function alarmRule(view: View, profile: Profile, memory: Memory, plan: Plan, nowMs: number): void {
+  if (!cityAlarmed(view, nowMs)) return;
+  militaryRule(view, profile, memory, plan);
+  const missing = guardsWanted(view, profile) - militaryCount(view);
+  if (missing <= 0 || plan.city.population >= plan.city.populationLimit) return;
+  const stocks = plan.city.stocks as unknown as Stocks;
+  const out: Stocks = {};
+  for (const [r, n] of Object.entries(costOfUnit('WARRIOR', plan.city.civilization))) {
+    out[r] = Math.min(n * missing, Math.max(0, stocks[r] ?? 0));
+  }
+  plan.reserve(out);
+}
+
+/**
+ * Los guardias parados (RN-BOT-030, RN-BOT-033): con la ciudad asaltada, a atacar al
+ * portaestandarte (el servidor sólo los alerta una vez, al plantarse el estandarte); si
+ * no, los que están fuera del radio de respuesta del centro, a un tile dentro de él. Los
+ * varados los trae su regla.
+ */
+function guardRule(view: View, memory: Memory, plan: Plan): void {
+  const home = center(view);
+  const strays = new Set((memory.strays ?? []).map((s) => s.unitId));
+  const idle = ownUnits(view).filter(
+    (u) =>
+      isMilitary(u) &&
+      u.status === 'IDLE' &&
+      u.garrisonCityId === null &&
+      !strays.has(u.id) &&
+      chebyshev(u, home) <= STRAY_HOME_RADIUS,
+  );
+  const assault = enemyAssault(view);
+  if (assault !== null) {
+    for (const u of idle) {
+      if (plan.full) return;
+      plan.add({ key: `defend:${u.id}:${assault.unitId}`, type: 'unit.attack', unitId: u.id, targetUnitId: assault.unitId });
+    }
+    return;
+  }
+  const taken = new Set(ownUnits(view).map((u) => tileKey(u)));
+  for (const u of idle) {
+    if (plan.full) return;
+    if (chebyshev(u, home) <= GUARD_RADIUS) continue;
+    const post = guardPosts(view).find((t) => !taken.has(tileKey(t)) && plan.free(`post:${u.id}:${tileKey(t)}`));
+    if (!post) continue;
+    taken.add(tileKey(post));
+    plan.add({ key: `post:${u.id}:${tileKey(post)}`, type: 'unit.move', unitId: u.id, target: post });
+  }
+}
+
+/** Los puestos: el anillo dentro del radio de respuesta y fuera de la zona del centro, transitable y sin edificios. */
+function guardPosts(view: View): Tile[] {
+  const home = center(view);
+  const built = new Set(view.buildings.filter((b) => b.status !== 'DESTROYED').map((b) => tileKey(b)));
+  const out: Tile[] = [];
+  for (const r of [GUARD_RADIUS - 1, GUARD_RADIUS]) {
+    for (let y = -r; y <= r; y++) {
+      for (let x = -r; x <= r; x++) {
+        if (Math.max(Math.abs(x), Math.abs(y)) !== r) continue;
+        const t = { x: home.x + x, y: home.y + y };
+        const terrain = view.terrainAt(t.x, t.y);
+        if (terrain !== undefined && !UNWALKABLE.has(terrain) && !built.has(tileKey(t))) out.push(t);
+      }
+    }
+  }
+  return out;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -1433,23 +1530,9 @@ function assaultStrike(
     return r;
   }
 
-  // En brecha. Sin asalto propio en pie, una muralla en obra se derriba antes de replantar
-  // (RN-BOT-016): con los arietes y, si no hay, con la escolta. Con el asalto en pie no se
-  // derriba nada (RN-BOT-028): completa, ya no lo rompe (RN-SIEGE-015), y los arietes y la
-  // escolta que la derribaban morían en ello; los arietes esperan parados.
-  const rising = ours
-    ? undefined
-    : view.foreignBuildings.find(
-        (b) => b.cityId === victim.id && b.type === 'WALL' && b.status !== 'COMPLETE' && b.status !== 'DESTROYED',
-      );
-  if (rising) {
-    const breakers = ramIds.length > 0 ? visibleIdle(ramIds) : visibleIdle(fighterIds).filter((u) => u.id !== r.holder);
-    for (const u of breakers) {
-      if (plan.full) break;
-      plan.add({ key: `assault:demolish:${u.id}:${rising.id}`, type: 'unit.demolish', unitId: u.id, buildingId: rising.id });
-    }
-  }
-
+  // En brecha, con el asalto propio en pie no se derriba nada (RN-BOT-028): la muralla
+  // completa ya no lo rompe (RN-SIEGE-015), y los arietes y la escolta que derribaban la
+  // muralla en obra morían en ello; los arietes esperan parados.
   if (ours) {
     escort(ours.unitId);
     return r;
@@ -1488,6 +1571,21 @@ function assaultStrike(
     plan.add({ key, type: 'unit.assault', unitId: u.id, cityId: victim.id });
     escort(u.id);
     return { ...r, stage: 'plant', holder: u.id };
+  }
+
+  // Nadie puede plantar en este despertar: una muralla en obra se derriba antes de que se
+  // complete (RN-BOT-016), con los arietes y, si no hay, con la escolta. Va lo último a
+  // propósito (RN-BOT-032): una orden de derribo sigue viva después de plantar, y en la
+  // larga de E44 la dada 33 ms antes costó un ariete con el estandarte en pie.
+  const rising = view.foreignBuildings.find(
+    (b) => b.cityId === victim.id && b.type === 'WALL' && b.status !== 'COMPLETE' && b.status !== 'DESTROYED',
+  );
+  if (rising) {
+    const breakers = ramIds.length > 0 ? visibleIdle(ramIds) : visibleIdle(fighterIds).filter((u) => u.id !== r.holder);
+    for (const u of breakers) {
+      if (plan.full) break;
+      plan.add({ key: `assault:demolish:${u.id}:${rising.id}`, type: 'unit.demolish', unitId: u.id, buildingId: rising.id });
+    }
   }
   return r;
 }
@@ -1907,6 +2005,11 @@ export function decide(
 
   // La partida en curso va primero: sus órdenes tienen plazo (el saqueo acaba solo).
   if (profile.raids && mem.raid !== null) mem = raidRule(view, profile, mem, plan, nowMs, opts.contraHumanos, rng);
+  // La defensa, antes que nada (SPEC-BOTS-DEFENSE): en alarma, los guardias que faltan; y los parados, a su sitio.
+  if (!profile.raids && guardsWanted(view, profile) > 0) {
+    alarmRule(view, profile, mem, plan, nowMs);
+    guardRule(view, mem, plan);
+  }
   // La fundación, antes que el avance y la muralla: en Bronce funda primero (SPEC-BOTS-FOUND Q2).
   mem = foundRule(view, profile, mem, plan, nowMs);
   // Los aldeanos fuera de la vista vuelven antes de recolectar: lejos, la recolección no tiene ruta.

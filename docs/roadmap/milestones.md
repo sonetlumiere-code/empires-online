@@ -4037,7 +4037,8 @@ entra** (spec §2): el servidor, el protocolo, la base, el cliente web, los cost
    `RN-BOT-016`, §4.5 y Q4 de [bots-assault.md](../specs/bots-assault.md), de la Q6 de
    [assault-balance.md](../specs/assault-balance.md), de `RN-BOT-028` en
    [bots-ram-stone.md](../specs/bots-ram-stone.md) y de las reglas en [bots.md](../specs/bots.md). Sin invariantes.
-2. **PENDIENTE** — Bots: las cinco reglas con sus tests (`decide.test.ts`, `assault.test.ts`, `bot.test.ts`).
+2. **HECHO** — Bots: las cinco reglas con sus tests (`decide.test.ts`, `assault.test.ts`, `bot.test.ts`), vistos caer
+   sin cada arreglo (spec §9.1).
 3. **PENDIENTE** — Registro y resumen (spec §4.7, `log.test.ts`); docs (`docs/architecture/frontend.md`, spec §9.1);
    `verify:full`.
 4. **PENDIENTE** — Prueba en vivo (spec Q6): la pasada corta; la larga de 3 h con las `_e35`, desde el 2026-12-03 a las

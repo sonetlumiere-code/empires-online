@@ -50,7 +50,7 @@ import {
   type View,
 } from './decide';
 import type { RunLog } from './log';
-import { colonyProfile, type Profile } from './profiles';
+import { GUARD_RADIUS, colonyProfile, type Profile } from './profiles';
 import { createRng, type Rng } from './random';
 
 /** Las ciudades de los bots del proceso, para elegir blanco aunque no estén a la vista. */
@@ -238,6 +238,8 @@ export class Bot {
   /** La muralla propia cayó en esta ejecución: la próxima completa es una reconstrucción. */
   private wallBreached = false;
   /** El `city.fallen` de la ciudad propia, hasta que llega el snapshot de la refundada. */
+  /** Sus unidades a la vista en el último despertar: las que se apuntan al caer (RN-BOT-030). */
+  private lastOwnUnits: readonly UnitView[] = [];
   private pendingFall: { cityId: number; byPlayerId: string } | null = null;
   private startedAt = 0;
   /** Último estado apuntado de cada tratado, trato y caravana (para no repetirlo). */
@@ -824,6 +826,7 @@ export class Bot {
     const view = this.buildView();
     if (!view) return;
     const nowMs = this.now();
+    this.lastOwnUnits = view.units.filter((u) => u.playerId === view.playerId && u.status !== 'DEAD');
     const hadRaid = this.memory.raid;
     const hadFounding = this.memory.founding;
     const hadSearchAt = this.memory.foundSearchAtMs;
@@ -1037,6 +1040,9 @@ export class Bot {
         break;
       case 'unit.assault':
         requestId = c.assaultCity(cmd.unitId, cmd.cityId);
+        break;
+      case 'unit.attack':
+        requestId = c.attackUnit(cmd.unitId, cmd.targetUnitId);
         break;
       case 'unit.found_city':
         requestId = c.foundCity(cmd.unitId);
@@ -1423,6 +1429,7 @@ export class Bot {
     this.memory = endFounding(this.memory, 'failed', 'city_fell', this.now(), this.deps.profile);
     this.logFounding(hadFounding, this.memory);
     this.memory = onOwnCityFell(this.memory);
+    this.strayAtFall(city);
     this.buildingStatus.clear();
     this.buildingType.clear();
     this.wallBreached = false;
@@ -1431,6 +1438,31 @@ export class Bot {
     this.publish(city);
     // Las colinas de la casa vieja no sirven: se vuelven a buscar alrededor de la nueva.
     void this.scoutHills(city);
+  }
+
+  /**
+   * Las unidades pasan a la refundada sin moverse (RN-CITY-028) y salen de la vista: las
+   * que el bot veía en su último despertar, guardias primero, se apuntan como varados y
+   * vuelven (RN-BOT-030).
+   */
+  private strayAtFall(city: CityView): void {
+    const at = { x: city.centerX, y: city.centerY };
+    const left = this.lastOwnUnits
+      .filter((u) => (isMilitary(u) || u.unitType === 'VILLAGER') && chebyshev(u, at) > STRAY_HOME_RADIUS)
+      .sort((a, b) => Number(isMilitary(b)) - Number(isMilitary(a)) || a.id - b.id);
+    if (left.length === 0) return;
+    const before = (this.memory.strays ?? []).length;
+    this.memory = addStrays(this.memory, left, this.now(), at, this.deps.profile);
+    const added = (this.memory.strays ?? []).length - before;
+    const first = left[0] as UnitView;
+    this.emit('stray', {
+      status: 'seen',
+      units: added,
+      cityId: city.id,
+      near: { x: first.x, y: first.y },
+      distance: chebyshev(first, at),
+      sweep: false,
+    });
   }
 
   /**
@@ -1501,11 +1533,19 @@ export class Bot {
         break;
       case 'CITY_ASSAULTED':
         // Lo ve el defensor (SPEC-BOTS-ASSAULT §4.7); la partida que asalta lo apunta en su lado.
-        this.emit('assault', { status: 'suffered', by: other });
+        this.emit('assault', { status: 'suffered', by: other, guards: this.guardsAtPost() });
         break;
       default:
         break;
     }
+  }
+
+  /** Guardias dentro del radio de respuesta del centro de la capital (SPEC-BOTS-DEFENSE §4.7). */
+  private guardsAtPost(): number {
+    const city = this.ownCity();
+    if (!city) return 0;
+    const at = { x: city.centerX, y: city.centerY };
+    return this.ownUnits().filter((u) => u.status !== 'DEAD' && isMilitary(u) && chebyshev(u, at) <= GUARD_RADIUS).length;
   }
 
   private logStock(): void {

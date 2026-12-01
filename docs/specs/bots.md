@@ -114,7 +114,8 @@ hasta pasado un enfriamiento.
 4. Recursos del avance de era → avanzar.
 5. En Bronce: taller, luego bien de su civilización; muralla cuando sobre piedra.
 6. Tecnologías: la primera común que pueda pagar.
-7. Dos guerreros de guardia en casa (la defensa de E3 hace el resto).
+7. Dos guerreros de guardia en casa (la defensa de E3 hace el resto). **Precisión (2026-12-01,
+   [bots-defense.md](bots-defense.md)):** desde E45, 2, 3, 4 y 6 según la era, en su puesto, y en alarma van primero.
 
 **Saqueador:** las reglas 1-3 del constructor con la mitad de aldeanos, y además:
 

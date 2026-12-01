@@ -87,6 +87,11 @@ export interface BotSummary {
   readonly stoneSpent: { readonly rams: number; readonly craft: number; readonly trades: number };
   /** Murallas derribadas con un asalto propio en pie (en obra: la completa ya no se derriba entonces). */
   readonly wallsDemolishedHolding: number;
+  // ── La defensa (SPEC-BOTS-DEFENSE §4.7) ──
+  /** Guardias en su puesto al empezar cada asalto sufrido, en orden. */
+  readonly guardsAtPost: readonly number[];
+  /** Guerreros entrenados con un asalto en pie sobre la capital. */
+  readonly guardsTrainedDefending: number;
 }
 
 export interface ColonyGrowth {
@@ -242,6 +247,9 @@ export function summarize(lines: readonly LogLine[]): BotSummary[] {
     let ramlessMs = 0;
     const stoneSpent = { rams: 0, craft: 0, trades: 0 };
     let wallsDemolishedHolding = 0;
+    const guardsAtPost: number[] = [];
+    let guardsTrainedDefending = 0;
+    let defending = false;
     let holding = false;
     const colonyOf = (id: unknown) => colonies.find((c) => c.cityId === id && !c.fell);
     const close = (c: NonNullable<typeof current>): RaidBalance => {
@@ -267,6 +275,7 @@ export function summarize(lines: readonly LogLine[]): BotSummary[] {
           break;
         case 'trained':
           inc(trained, String(l.unitType));
+          if (defending && l.unitType === 'WARRIOR') guardsTrainedDefending++;
           if (l.unitType === 'RAM') {
             rams++;
             stoneSpent.rams += RAM_STONE;
@@ -378,9 +387,12 @@ export function summarize(lines: readonly LogLine[]): BotSummary[] {
               break;
             case 'suffered':
               assaultsSuffered++;
+              defending = true;
+              if (typeof l.guards === 'number') guardsAtPost.push(l.guards);
               break;
             case 'repelled':
               assaultsRepelled++;
+              defending = false;
               break;
             default:
               break;
@@ -480,6 +492,7 @@ export function summarize(lines: readonly LogLine[]): BotSummary[] {
             const c = colonyOf(l.cityId);
             if (c) c.fell = true;
           }
+          if (l.capital !== false) defending = false;
           falls.push({
             t: l.t,
             by: typeof l.by === 'string' ? l.by : null,
@@ -582,6 +595,8 @@ export function summarize(lines: readonly LogLine[]): BotSummary[] {
       ramlessMs,
       stoneSpent,
       wallsDemolishedHolding,
+      guardsAtPost,
+      guardsTrainedDefending,
     });
   }
   return out;
@@ -679,6 +694,9 @@ export function formatSummary(rows: readonly BotSummary[]): string {
         `  asalto: estandartes ${r.assaultsPlanted} · ciudades tumbadas ${r.citiesTaken} · rotos: ${list(r.assaultBreaks)} · ` +
           `vueltas: ${list(r.assaultAbandons)} · sufridos ${r.assaultsSuffered} (rechazados ${r.assaultsRepelled}) · murallas perdidas ${r.wallsBreached}`,
       );
+    }
+    if (r.guardsAtPost.length > 0) {
+      out.push(`  defensa: guardias en su puesto al asalto ${r.guardsAtPost.join(', ')} · entrenados con el asalto en pie ${r.guardsTrainedDefending}`);
     }
     const ms = (v: number | null) => (v === null ? 'no' : formatDuration(v));
     for (const f of r.falls) {

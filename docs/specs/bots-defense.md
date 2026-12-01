@@ -166,6 +166,24 @@ No asigna invariantes: el cambio es del cliente bot, que no puede romper ninguno
 | Unit (Vitest, `log.test.ts`) | `guards` en la línea `suffered`. |
 | Prueba en vivo | La de Q6. |
 
+### 9.1 Precisiones de la implementación (2026-12-01)
+
+- **Los guardias por era** son `guardsByEra` en el perfil (como `villagersByEra`); la colonia y el saqueador no tienen.
+- **El orden** (`decide` en `apps/bots/src/decide.ts`): en la capital del constructor, `alarmRule` y `guardRule` van
+  antes que todo lo demás, también que fundar. La alarma pide el guardia que falta y aparta la madera de los que faltan;
+  con la población al tope no aparta nada, porque lo que falta entonces es una casa.
+- **El puesto** es un tile del anillo a 3 tiles del centro o, si no hay libre, a 4: transitable, sin edificio ni unidad
+  propia. Un rechazo enfría ese tile para ese guardia y va al siguiente. Sólo mira a los parados a `STRAY_HOME_RADIUS`
+  (32) o menos: más lejos son varados.
+- **El ataque** no necesita ver al portaestandarte: `CityView.assault` trae su unidad, y el servidor valida la orden. Los
+  guardias que no caben en el tope de dos órdenes van en los despertares siguientes.
+- **La vuelta al caer** (`strayAtFall` en `bot.ts`) usa las unidades del último despertar, los guardias primero, hasta
+  los 32 varados que se recuerdan. Un aldeano que al verse está recolectando se olvida, como cualquier varado ocupado.
+- **`RN-BOT-032`:** en `assaultStrike` el derribo de la muralla en obra pasa a ser lo último, cuando nadie puede plantar.
+  El test de `RN-BOT-016` que esperaba el derribo con guerreros libres pasa a ser el de la regla nueva.
+- **Visto caer sin el arreglo:** 32 mutaciones de `decide.ts`, `bot.ts`, `profiles.ts` y `summary.ts`, al menos una por
+  regla y por cada condición de la del puesto; las 32 tumban el test de su regla.
+
 ## 10. Decisiones de producto (2026-11-30)
 
 La persona usuaria aceptó el 2026-11-30 la recomendación de las seis preguntas. Antes de escribir la aceptación el
