@@ -1576,7 +1576,7 @@ function assaultStrike(
   // Nadie puede plantar en este despertar: una muralla en obra se derriba antes de que se
   // complete (RN-BOT-016), con los arietes y, si no hay, con la escolta. Va lo último a
   // propósito (RN-BOT-032): una orden de derribo sigue viva después de plantar, y en la
-  // larga de E44 la dada 33 ms antes costó un ariete con el estandarte en pie.
+  // larga de E44 la dada en el despertar anterior costó un ariete con el estandarte en pie.
   const rising = view.foreignBuildings.find(
     (b) => b.cityId === victim.id && b.type === 'WALL' && b.status !== 'COMPLETE' && b.status !== 'DESTROYED',
   );

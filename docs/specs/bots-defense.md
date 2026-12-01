@@ -184,6 +184,12 @@ No asigna invariantes: el cambio es del cliente bot, que no puede romper ninguno
 - **Visto caer sin el arreglo:** 32 mutaciones de `decide.ts`, `bot.ts`, `profiles.ts` y `summary.ts`, al menos una por
   regla y por cada condición de la del puesto; las 32 tumban el test de su regla.
 
+- **La pasada corta** (Q6), en [milestones.md](../roadmap/milestones.md) §E45: 6 estandartes y 0 caídas; las reglas
+  hacen lo que dicen, salvo la vuelta al caer, que no se vio porque no cayó ninguna ciudad.
+- **Lo que `RN-BOT-032` no cierra:** si todos los guerreros pelean, nadie puede plantar y los arietes reciben la orden
+  (`RN-BOT-016`, sin cambiar por la Q5); si en el despertar siguiente alguno queda libre y planta, la orden sigue viva. En
+  la pasada corta pasó dos veces sin derribar nada. Cerrarlo pide parar a los arietes al plantar: otra decisión.
+
 ## 10. Decisiones de producto (2026-11-30)
 
 La persona usuaria aceptó el 2026-11-30 la recomendación de las seis preguntas. Antes de escribir la aceptación el

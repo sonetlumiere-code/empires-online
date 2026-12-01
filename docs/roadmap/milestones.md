@@ -3966,7 +3966,7 @@ suites de otros proyectos en 147 de las 178 muestras (una por minuto) y la Mac e
   180 en tratos, con socios en Bronce y Hierro que le proponían; aquí `_2` y `_3` ya estaban en Castillos.
 - **Encontrado, `RN-BOT-028`:** «Murallas derribadas con el asalto en pie»: **1**. Contra `_1_e35`: a los 75,30 min cae
   la muralla completa, el defensor empieza otra y a los 75,34 la partida manda a los dos arietes a derribarla (sin
-  asalto propio, como pide `RN-BOT-016`); 33 ms después manda plantar el estandarte (plantado a los 75,41). La orden de los
+  asalto propio, como pide `RN-BOT-016`); 2 s después (el despertar siguiente) manda plantar el estandarte (plantado a los 75,41). La orden de los
   arietes sigue viva: a los 76,01 muere uno y a los 76,49 cae la muralla. `RN-BOT-028` no da órdenes nuevas con el asalto en pie, pero tampoco
   detiene las que ya estaban en marcha. Es la causa probable del único ariete perdido (el registro no dice cuál de los
   dos murió ni qué hacía). Sin cambiar: queda para la siguiente
@@ -4039,7 +4039,37 @@ entra** (spec §2): el servidor, el protocolo, la base, el cliente web, los cost
    [bots-ram-stone.md](../specs/bots-ram-stone.md) y de las reglas en [bots.md](../specs/bots.md). Sin invariantes.
 2. **HECHO** — Bots: las cinco reglas con sus tests (`decide.test.ts`, `assault.test.ts`, `bot.test.ts`), vistos caer
    sin cada arreglo (spec §9.1).
-3. **PENDIENTE** — Registro y resumen (spec §4.7, `log.test.ts`); docs (`docs/architecture/frontend.md`, spec §9.1);
-   `verify:full`.
-4. **PENDIENTE** — Prueba en vivo (spec Q6): la pasada corta; la larga de 3 h con las `_e35`, desde el 2026-12-03 a las
-   19:27.
+3. **HECHO** — Registro y resumen (spec §4.7, `log.test.ts`); docs (`docs/architecture/frontend.md`,
+   `docs/operations/local-development.md`, spec §9.1); `verify:full` en verde.
+4. **A MEDIAS** — Prueba en vivo (spec Q6): la pasada corta, abajo, hecha; la larga de 3 h con las `_e35`, pendiente: no
+   puede empezar antes del 2026-12-03 a las 19:27, cuando sale de su inmunidad la última refundada.
+
+### Prueba en vivo (2026-12-01)
+
+Servidor (de la rama, `EO_CITY_ASSAULT_SECONDS=600`, `EO_CITY_FALL_IMMUNITY_HOURS=0`) y web de desarrollo en esta Mac;
+`pnpm run bots -- --web http://localhost:3001 --constructores 3 --saqueadores 1 --sufijo e30 --semilla 47
+--duracion 60m`, de 00:32 a 01:32. Registro `bots/runs/2026-12-01T03-32-12-236Z-47.jsonl`. Servidor sin errores y 3
+ticks perdidos en total; suites de otros proyectos en 52 de las 60 muestras. El asalto va a 600 s, como la segunda
+pasada corta de E43, para que el defensor tenga tiempo.
+
+- **El constructor aguanta:** 6 partidas de asalto, todas contra `_3_e30` (Castillos), **6 estandartes y 0 caídas**. Cuatro
+  asaltos se rompen porque muere el portaestandarte (a los 174, 64, 4 y 39 s de plantado) y los otros dos, con la partida
+  ya corta (a los 41 y 10 s). Las seis partidas vuelven: cuatro por `too_few` y dos por `no_rams`.
+- **El ataque al portaestandarte (`RN-BOT-033`):** 8 órdenes, 0 rechazadas. En los tres últimos asaltos no quedaba ningún
+  guardia en su puesto al plantar (los seis habían muerto en la brecha) y los deshacen los que se entrenan después, cada
+  uno con la orden en cuanto sale.
+- **La reposición (`RN-BOT-031`):** `_3_e30` entrena 48 guardias en la hora, uno cada 22 s en alarma. Arranca sin ninguno
+  a la vista, con 0 de madera y 18 de sus 24 de población varados a 427 tiles: el barrido los trae en unos 5 min y sus
+  dos guardias rompen el primer asalto al llegar.
+- **El puesto y el número (`RN-BOT-029`, `RN-BOT-030`):** al acabar, los tres constructores tienen seis guardias, los 18 a 3
+  tiles o menos del centro. Ninguna orden de puesto rechazada.
+- **El saqueador:** 25 bajas (14 berserkers, 5 guerreros y 6 arietes) por 44 guardias muertos. Murallas derribadas con el
+  asalto en pie, 0; minutos sin ningún ariete, 1,3.
+- **Sin ver:** la vuelta de guardias y aldeanos **al caer** (`RN-BOT-030`), porque no cayó ninguna ciudad: la cubren sólo
+  sus tests. `_1_e30` y `_2_e30` no reciben ningún asalto.
+- **Lo que queda abierto:** con los guerreros peleando, la partida no puede plantar y manda a los arietes a la muralla en
+  obra (`RN-BOT-016`); si en el despertar siguiente planta, esa orden sigue viva (minutos 35,32 y 53,59). No derribó nada
+  con el estandarte en pie, pero el hueco no está cerrado del todo (spec §9.1).
+- **Lo que no dice:** el equilibrio. De 3 caídas de 3 en la larga de E44 a 0 de 6 aquí hay otro plazo (600 s frente a
+  900), otra semilla y otras cuentas. Que el defensor gane siempre es justo lo que mide la larga.
+- **Sin comprobar en el navegador:** nada que pintar de nuevo (el cliente no cambia); el panel no se usó.

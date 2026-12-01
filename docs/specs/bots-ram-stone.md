@@ -243,7 +243,7 @@ No asigna invariantes: el cambio es del cliente bot, que no puede romper ninguno
     tope (40) y no elaboró ni una vez; tampoco tuvo tratos. `RN-BOT-027` sigue cubierta sólo por sus tests y por la
     pasada corta.
   - **El hueco de `RN-BOT-028`:** la regla no da órdenes de derribo con el asalto en pie, pero no detiene las que ya
-    estaban dadas. Si la muralla cae y el defensor empieza otra, la partida puede mandar derribarla y, 33 ms después,
+    estaban dadas. Si la muralla cae y el defensor empieza otra, la partida puede mandar derribarla y, 2 s después (el despertar siguiente),
     plantar (milestones, minuto 75,34); los arietes siguen en ello con el estandarte plantado. En la larga es la causa
     probable del único ariete perdido. Sin cambiar: queda para la siguiente corrección de los bots.
   - **La piedra por encima de la meta no vuelve a la madera:** el saqueador llegó a 2 469 con la meta en 350, y los

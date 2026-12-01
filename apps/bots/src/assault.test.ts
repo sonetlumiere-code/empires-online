@@ -330,7 +330,7 @@ describe('el asalto reunido (SPEC-BOTS-ASSAULT §4.3, §4.4)', () => {
   });
 
   it('RN-BOT-032: con alguien que puede plantar, la muralla en obra no se derriba en ese despertar', () => {
-    // La larga de E44: la orden dada 33 ms antes de plantar siguió viva con el estandarte en pie.
+    // La larga de E44: la orden dada en el despertar anterior a plantar siguió viva con el estandarte en pie.
     const memory = onRaidLoss(withRaid(assaultRaid({ stage: 'hold', holder: 1, planted: 1 })), 1);
     const rising = building({ id: 51, cityId: 20, type: 'WALL', x: 140, y: 100, status: 'UNDER_CONSTRUCTION' });
     const v = view({ city: ironCity(), units: [...near.slice(1), ...rams], foreignCities: [victim()], foreignBuildings: [rising] });
