@@ -225,6 +225,8 @@ funda hasta el tope de su era, abre una conexión por colonia y trae los varados
 la siguiente ciudad, alrededor de cualquier ciudad propia. **Precisión (2026-11-28):** y en
 [bots-ram-stone.md](bots-ram-stone.md) §4.4 con `RN-BOT-027` y `RN-BOT-028` (E44): el saqueador aparta lo que cuestan
 sus arietes antes de elaborar y de comerciar, y la partida no derriba nada mientras sostiene su asalto.
+**Precisión (2026-11-30):** y en [bots-defense.md](bots-defense.md) §4.6 con `RN-BOT-029` a `RN-BOT-033` (E45): el
+constructor que defiende su ciudad.
 
 | ID | Regla |
 |---|---|

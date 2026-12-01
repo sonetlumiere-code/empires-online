@@ -160,7 +160,7 @@ Continúan las de [bots-found-site.md](bots-found-site.md).
 | ID | Regla |
 |---|---|
 | `RN-BOT-027` | Desde Hierro, un bot que asalta aparta en cada despertar de su capital lo que cuestan `assaultRams` arietes (como mucho lo que tiene) después de entrenar y de avanzar de era y antes de elaborar y de comerciar: ni la elaboración ni un trato le dejan por debajo. |
-| `RN-BOT-028` | Mientras su asalto sigue en pie, la partida no manda derribar nada: los arietes esperan parados y la escolta sigue junto al portaestandarte. Precisa `RN-BOT-016`, que conserva el estandarte replantado. |
+| `RN-BOT-028` | Mientras su asalto sigue en pie, la partida no manda derribar nada: los arietes esperan parados y la escolta sigue junto al portaestandarte. Precisa `RN-BOT-016`, que conserva el estandarte replantado. **Precisión (2026-11-30, [bots-defense.md](bots-defense.md), E45):** tampoco la orden dada justo antes de plantar sigue viva, porque no se da (`RN-BOT-032`). |
 
 Sin campos nuevos en el perfil: la reserva sale de `assaultRams` y del catálogo. `stoneTargetByEra` (350 en Hierro y
 Castillos) sigue mandando aldeanos a la colina como hoy.

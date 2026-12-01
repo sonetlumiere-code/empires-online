@@ -4007,5 +4007,38 @@ suites de otros proyectos en 147 de las 178 muestras (una por minuto) y la Mac e
 - **Lo que dice:** con la muralla sin efecto sobre el asalto y los arietes siempre listos, **el saqueador gana y lo
   único que lo frenó fue quedarse sin blancos**. El defensor no defiende: es la pregunta siguiente
   ([assault-balance.md](../specs/assault-balance.md) Q6, que se dejó fuera de E43 y de E44). La propuesta es
-  [bots-defense.md](../specs/bots-defense.md), en `Draft` (rama `claude/slice-defensa-constructor`).
+  [bots-defense.md](../specs/bots-defense.md) (§E45, abajo).
+- **Precisión (2026-11-30), por qué no defiende:** los guardias vivos no atacan porque el servidor los alerta una vez, al
+  plantar, y después sólo con golpes, y `RN-BOT-028` quitó los golpes de la partida que sostiene
+  ([bots-defense.md](../specs/bots-defense.md) §1.1). Parte de las 3 caídas de 3 es efecto de E44, no sólo de que los
+  guardias sean pocos. Y la «población recuperada» del vencido cuenta unidades que se quedaron en la ciudad caída: al
+  acabar, 18 de los 19 aldeanos de `_1_e35`, 18 de los 37 de `_2_e35` y 14 de los 31 de `_3_e35` estaban a más de 32
+  tiles de su centro (los de `_1_e35`, 16 de ellos parados).
 - **Sin comprobar en el navegador:** nada que pintar de nuevo (el cliente no cambia); el panel no se usó.
+
+## E45 — La defensa del constructor
+
+**Estado: EN CURSO (2026-11-30)**, en la rama `claude/slice-defensa-constructor`. Contrato:
+[SPEC-BOTS-DEFENSE](../specs/bots-defense.md), propuesta y aceptada el 2026-11-30: la persona usuaria aceptó sus seis
+decisiones, con la Q4 corregida (los guardias atacan al portaestandarte) y la Q2 ampliada (vuelven también los
+aldeanos). Sin ADR nuevo: no cambia el servidor, ni el protocolo, ni la base. Nace de la ejecución larga de E44 (arriba).
+
+**Objetivo.** Que el constructor bot defienda su ciudad: guardias suficientes, en su puesto y que ataquen al que la
+asalta.
+
+**Alcance.** En `apps/bots`: los guardias por era (`RN-BOT-029`), su puesto y la vuelta al refundar (`RN-BOT-030`), su
+entrenamiento durante el asalto (`RN-BOT-031`), el ataque al portaestandarte (`RN-BOT-033`) y, en el saqueador, la orden
+de derribo que seguía viva al plantar (`RN-BOT-032`, que precisa `RN-BOT-016`); las medidas nuevas (spec §4.7). **No
+entra** (spec §2): el servidor, el protocolo, la base, el cliente web, los costes y los plazos.
+
+### Entregables
+
+1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones; `RN-BOT-029` a `RN-BOT-033`, con precisiones de
+   `RN-BOT-016`, §4.5 y Q4 de [bots-assault.md](../specs/bots-assault.md), de la Q6 de
+   [assault-balance.md](../specs/assault-balance.md), de `RN-BOT-028` en
+   [bots-ram-stone.md](../specs/bots-ram-stone.md) y de las reglas en [bots.md](../specs/bots.md). Sin invariantes.
+2. **PENDIENTE** — Bots: las cinco reglas con sus tests (`decide.test.ts`, `assault.test.ts`, `bot.test.ts`).
+3. **PENDIENTE** — Registro y resumen (spec §4.7, `log.test.ts`); docs (`docs/architecture/frontend.md`, spec §9.1);
+   `verify:full`.
+4. **PENDIENTE** — Prueba en vivo (spec Q6): la pasada corta; la larga de 3 h con las `_e35`, desde el 2026-12-03 a las
+   19:27.
