@@ -199,6 +199,8 @@ import {
   type ClansState,
 } from '../src/state/clans';
 import type { Point, Tile } from '../src/render/iso';
+import { clearAfter } from '../src/ui/errorTimeout';
+import * as ui from '../src/ui/shell';
 
 const WS_URL = process.env.NEXT_PUBLIC_GAME_SERVER_WS_URL ?? 'ws://localhost:8080/ws';
 
@@ -240,6 +242,12 @@ export default function Page() {
   // La unidad seleccionada es un objeto inmutable que el store reemplaza al
   // cambiar: suscribirse a ella re-renderiza sólo con sus propios deltas.
   const selectedUnit = useWorldStore((s) => (s.selectedUnitId !== null ? s.units.get(s.selectedUnitId) : undefined));
+
+  // El error está encima del mapa: se va solo a los pocos segundos.
+  useEffect(
+    () => clearAfter(() => useWorldStore.getState().lastError, () => useWorldStore.setState({ lastError: null })),
+    [lastError],
+  );
 
   // Un segundero mientras la ciudad entrena, para la cuenta atrás del HUD.
   const [, setTick] = useState(0);
@@ -910,8 +918,8 @@ export default function Page() {
   const clanClaimReason = claimCheck && clans.clan ? claimBlockReason({ ...claimCheck, cities: useWorldStore.getState().cities.values(), forClan: true }) : null;
 
   return (
-    <main style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <header style={styles.hud}>
+    <main style={ui.shell}>
+      <header style={ui.header}>
         <span style={{ fontWeight: 600 }}>Empires Online</span>
         <span style={{ color: connection === 'ready' ? 'var(--ok)' : 'var(--danger)' }}>
           {connection === 'ready' ? '● conectado' : `● ${connection}`}
@@ -1269,11 +1277,6 @@ export default function Page() {
             Fundar ciudad
           </button>
         )}
-        <span style={{ marginLeft: 'auto', color: 'var(--muted)' }}>
-          {selectedUnitId !== null
-            ? `${selectedUnit ? unitTitle(selectedUnit.unitType) : 'Unidad'} ${selectedUnitId}${describeUnit(selectedUnit)} — ${helpFor(selectedUnit)}`
-            : `${ownUnitCount} unidades — clic en una para seleccionarla · flechas, WASD o arrastre con el botón derecho para mover la cámara · H va a tus ciudades`}
-        </span>
         <button
           className="secondary"
           onClick={() => void endSession()}
@@ -1282,10 +1285,15 @@ export default function Page() {
         >
           Salir
         </button>
+        <span style={ui.help}>
+          {selectedUnitId !== null
+            ? `${selectedUnit ? unitTitle(selectedUnit.unitType) : 'Unidad'} ${selectedUnitId}${describeUnit(selectedUnit)} — ${helpFor(selectedUnit)}`
+            : `${ownUnitCount} unidades — clic en una para seleccionarla · flechas, WASD o arrastre con el botón derecho para mover la cámara · H va a tus ciudades`}
+        </span>
       </header>
 
       {(diplomacyTarget || treaties.length > 0 || tradeOffers.length > 0) && (
-        <div style={{ ...styles.hud, flexWrap: 'wrap', gap: '0.75rem' }} aria-label="Diplomacia">
+        <div style={styles.hud} aria-label="Diplomacia">
           {diplomacyTarget && (
             <>
               <span title={traitSummary(diplomacyTarget.civilization)}>
@@ -1411,7 +1419,7 @@ export default function Page() {
       )}
 
       {caravans.length > 0 && (
-        <div style={{ ...styles.hud, flexWrap: 'wrap', gap: '0.75rem' }} aria-label="Caravanas en camino">
+        <div style={styles.hud} aria-label="Caravanas en camino">
           <strong>Caravanas en camino:</strong>
           {caravans.map((c) => (
             <span key={`caravan-${c.unitId}`} style={{ display: 'inline-flex', gap: '0.4rem', alignItems: 'center' }}>
@@ -1590,7 +1598,7 @@ export default function Page() {
         <div style={{ ...styles.hud, color: 'var(--danger)' }}>{logoutError}</div>
       )}
 
-      <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
+      <div style={ui.stage}>
         <GameCanvas
           serverTimeMs={serverTimeMs}
           onTileClick={handleTileClick}
@@ -1605,13 +1613,12 @@ export default function Page() {
           incoming={incomingMessage}
           onRead={() => incomingMessage && writeTo(incomingMessage.otherPlayerId, null, incomingMessage.otherCityName)}
         />
+        {lastError && (
+          <p style={ui.errorLine} role="alert">
+            {readableError(lastError.code, lastError.message)}
+          </p>
+        )}
       </div>
-
-      {lastError && (
-        <footer style={{ ...styles.hud, borderTop: '1px solid var(--border)', borderBottom: 'none' }}>
-          <span style={{ color: 'var(--danger)' }}>{readableError(lastError.code, lastError.message)}</span>
-        </footer>
-      )}
     </main>
   );
 }
@@ -2741,15 +2748,7 @@ const styles = {
     overflowY: 'auto',
     fontSize: '0.82rem',
   },
-  hud: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '1.25rem',
-    padding: '0.6rem 1rem',
-    background: 'var(--panel)',
-    borderBottom: '1px solid var(--border)',
-    fontSize: '0.82rem',
-  },
+  hud: ui.hud,
   // Por encima del lienzo y por debajo de «Mientras no estabas» (zIndex 10).
   notices: {
     position: 'absolute',

@@ -270,7 +270,8 @@ Tamaño máximo de la cola: 64 entradas. Al desbordar se descarta la más antigu
 ### 3.6 Errores
 
 > **Estado: objetivo.** Hoy `system.error` y `unit.move.rejected` dejan `{ code, message }` en
-> `lastError` del store y la página lo muestra tal cual en el pie del HUD; los avisos del transporte
+> `lastError` del store y la página lo muestra encima del mapa, al pie, durante 8 s (`src/ui/errorTimeout.ts`; desde
+> el 2026-12-01: antes iba en un pie que el lienzo tapaba y no caducaba); los avisos del transporte
 > (`onError`: mensaje que no valida, comando sin conexión, cierre `4401`, ticket rechazado) se muestran en el
 > formulario de entrada: un `UNAUTHORIZED` del transporte se traduce a una frase para el jugador («Tu sesión ha
 > caducado o ya no es válida. Vuelve a entrar.») y el resto sale con su código. No hay más tratamiento por grupo
@@ -1334,6 +1335,12 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 ## 7. Capa 3 — Render con PixiJS 8
 
 ### 7.1 Grafo de escena
+
+> **El tamaño del lienzo (2026-12-01).** La escena mide el hueco que le deja la página (`watchSize`,
+> `src/render/stageSize.ts`, con `ResizeObserver`), no el lienzo ni la ventana: `autoDensity` le fija al lienzo su
+> tamaño en píxeles, y la barra o un panel cambian el hueco sin que cambie la ventana. La maquetación (la barra que
+> salta de línea, el hueco y el error) está en `src/ui/shell.ts`, con sus tests; los de disposición miran los estilos
+> y que la página los use, no un navegador.
 
 > **Estado: objetivo.** El grafo real (`IsoScene`, `src/render/scene.ts`) es `Application` (`antialias: true`,
 > `resolution = devicePixelRatio`, `autoDensity`) → `root` (la cámara) → `terrainLayer`, `territoryLayer` (el

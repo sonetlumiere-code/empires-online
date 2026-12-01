@@ -17,9 +17,11 @@ import { useEffect, useRef, useState } from 'react';
 import { IsoScene } from '../render/scene';
 import { projectAll, projectChanges } from '../render/projection';
 import { CameraController, panDirectionOf } from '../render/camera';
+import { watchSize } from '../render/stageSize';
 import type { Point, Tile } from '../render/iso';
 import { homesOf, nextHome, ownCitiesOf } from '../state/multiCity';
 import { useWorldStore, type WorldState } from '../state/world';
+import { canvas as canvasStyle } from '../ui/shell';
 
 export interface GameCanvasProps {
   /** Instante actual del SERVIDOR (reloj local corregido por el desfase). */
@@ -42,6 +44,7 @@ function ownCityCenter(state: WorldState): Tile | null {
 }
 
 export function GameCanvas({ serverTimeMs, onTileClick, onUnitClick, onCameraCenter, focus }: GameCanvasProps) {
+  const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<IsoScene | null>(null);
   const [renderError, setRenderError] = useState<string | null>(null);
@@ -63,7 +66,8 @@ export function GameCanvas({ serverTimeMs, onTileClick, onUnitClick, onCameraCen
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const stage = stageRef.current;
+    if (!canvas || !stage) return;
 
     let disposed = false;
     let scene: IsoScene | null = null;
@@ -83,7 +87,7 @@ export function GameCanvas({ serverTimeMs, onTileClick, onUnitClick, onCameraCen
           // cada frame para interpolar.
           () => timeRef.current(),
         );
-        await s.mount(canvas, canvas.clientWidth, canvas.clientHeight);
+        await s.mount(canvas, stage.clientWidth, stage.clientHeight);
 
         // Pudo desmontarse mientras se inicializaba: entonces se destruye sin
         // llegar a usarse.
@@ -94,6 +98,8 @@ export function GameCanvas({ serverTimeMs, onTileClick, onUnitClick, onCameraCen
 
         scene = s;
         sceneRef.current = s;
+        // El hueco pudo cambiar mientras se inicializaba, sin nadie a quien avisar.
+        if (stage.clientWidth > 0 && stage.clientHeight > 0) s.resize(stage.clientWidth, stage.clientHeight);
         setRenderError(null);
 
         // Lo que el store ya tenía cuando la escena estuvo lista; desde aquí
@@ -108,13 +114,14 @@ export function GameCanvas({ serverTimeMs, onTileClick, onUnitClick, onCameraCen
         setRenderError(message);
       });
 
-    const onResize = () => sceneRef.current?.resize(canvas.clientWidth, canvas.clientHeight);
-    window.addEventListener('resize', onResize);
+    // El tamaño es el del hueco, no el del lienzo ni el de la ventana: la barra y los
+    // paneles también lo cambian (frontend.md §7.1).
+    const stopWatching = watchSize(stage, (width, height) => sceneRef.current?.resize(width, height));
 
     return () => {
       disposed = true;
       sceneRef.current = null;
-      window.removeEventListener('resize', onResize);
+      stopWatching();
       // La destrucción se encadena al montaje: nunca se destruye algo a medio
       // inicializar, ni se inicializa lo siguiente antes de terminar esto.
       teardownRef.current = started.then(() => {
@@ -248,11 +255,8 @@ export function GameCanvas({ serverTimeMs, onTileClick, onUnitClick, onCameraCen
   }, []);
 
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
-      <canvas
-        ref={canvasRef}
-        style={{ width: '100%', height: '100%', display: 'block', cursor: 'crosshair' }}
-      />
+    <div ref={stageRef} style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
+      <canvas ref={canvasRef} style={canvasStyle} />
       {renderError && (
         <div
           style={{
