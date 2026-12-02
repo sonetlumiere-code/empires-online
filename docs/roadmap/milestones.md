@@ -4096,7 +4096,8 @@ encontró que la interfaz estorbaba antes de poder juzgar la mecánica. Sin spec
 
 ## E46 — El aspecto del mundo
 
-**Estado: EN CURSO (2026-12-01)**, en la rama `claude/slice-aspecto-mundo`. Contrato:
+**Estado: EN CURSO (2026-12-02)**, fusionado en `main` local sin medir los fps (entregable 2), por decisión de la persona
+usuaria; rama `claude/slice-aspecto-mundo`. Contrato:
 [SPEC-WORLD-LOOK](../specs/world-look.md), propuesta y aceptada el 2026-12-01: la persona usuaria eligió el estilo B entre
 seis y aceptó las otras cinco decisiones con la recomendación del agente. Sin ADR nuevo: sólo cambia el cliente web. Nace
 de la primera sesión como jugador nuevo («Arreglo de la pantalla», arriba).
@@ -4110,8 +4111,9 @@ entra** (spec §2): el servidor, el protocolo, la base, los bots, archivos de im
 ### Entregables
 
 1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones y `RN-LOOK-001` a `RN-LOOK-006`. Sin invariantes.
-2. **PENDIENTE** — La medida de los fps de antes (spec §4.6): el panel del navegador estaba oculto y así no hay fotogramas.
-   El «antes» es `bd811f6`; se miden las dos versiones juntas.
+2. **PENDIENTE** — La medida de los fps (spec §4.6, Q5): el panel del navegador estaba oculto y así no hay fotogramas. La
+   persona usuaria pidió fusionar sin medir (2026-12-02); se miden `bd811f6` y la fusión juntos, en cuanto el panel esté a la
+   vista. Hasta entonces la Q5 sigue sin cumplirse.
 3. **HECHO** — Primera entrega: el catálogo, el atlas, el terreno, el bosque, la colina y los edificios, con sus tests
    (`art.test.ts`) y sus mutaciones. **Visto en el navegador:** la hierba, el agua, el bosque con sus rodales y un claro
    talado con tocones, la ciudad propia y la ajena con casas y mercado, y la zona urbana despejada. **Sin comprobar en el
