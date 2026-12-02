@@ -45,6 +45,8 @@ export interface SceneBuilding {
   readonly isOwn: boolean;
   /** Vida que le queda frente a un asedio, de 0 a 1: por debajo de 1 lleva su barra. */
   readonly hpRatio: number;
+  /** Cuándo se completa, en obras: su tramo sale de lo que falta (SPEC-WORLD-LOOK §4.5). */
+  readonly completesAtMs: number;
   /** La unidad a la que apunta un castillo, o `null` (SPEC-CASTLE-AGE §4.7). */
   readonly targetUnitId: number | null;
 }
@@ -93,6 +95,8 @@ export interface SceneUpdate {
   readonly complete: boolean;
   readonly units: readonly SceneUnit[];
   readonly removedUnits: readonly number[];
+  /** De `removedUnits`, las que murieron: se desvanecen en vez de desaparecer (SPEC-WORLD-LOOK §4.5). */
+  readonly deadUnits: readonly number[];
   readonly cities: readonly SceneCity[];
   readonly removedCities: readonly number[];
   /** De `removedCities`, las que cayeron: se desvanecen en vez de desaparecer (SPEC-ASSAULT-MAP Q5). */

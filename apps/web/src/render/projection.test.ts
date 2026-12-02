@@ -210,6 +210,11 @@ describe('economía en la escena (SPEC-ECON-WOOD)', () => {
     ]);
   });
 
+  it('cuándo se completa un edificio llega a la escena: de ahí sale el tramo de la obra (SPEC-WORLD-LOOK §4.5)', () => {
+    state().applySnapshot(snapshot({ buildings: [casa({ completesAtMs: 987_654 })] }));
+    expect(projectLast().buildings.map((b) => b.completesAtMs)).toEqual([987_654]);
+  });
+
   it('building.update sólo lleva el edificio, y una unidad WORKING con carga se marca', () => {
     state().applySnapshot(snapshot({ buildings: [casa()] }));
     projectLast();
@@ -306,6 +311,19 @@ describe('el asalto en el mapa (SPEC-ASSAULT-MAP)', () => {
     state().applyServerMessage(server('city.update', 4, { id: 10, assault: null }));
     update = projectLast();
     expect(update.cities.map((c) => c.assault)).toEqual([null]);
+  });
+
+  it('la unidad que muere se retira marcada como muerta; la que sale de la vista o se guarnece, no (SPEC-WORLD-LOOK §4.5)', () => {
+    state().applyServerMessage(server('entity.despawn', 2, { id: 1, reason: 'DEAD' }));
+    let update = projectLast();
+    expect(update.removedUnits).toEqual([1]);
+    expect(update.deadUnits).toEqual([1]);
+
+    state().applyServerMessage(server('entity.despawn', 3, { id: 2, reason: 'OUT_OF_INTEREST' }));
+    update = projectLast();
+    expect(update.removedUnits).toEqual([2]);
+    expect(update.deadUnits).toEqual([]);
+    expect(projectAll(state())?.deadUnits).toEqual([]);
   });
 
   it('la ciudad que cae se retira marcada como caída; la que sale de la vista, no (Q5)', () => {

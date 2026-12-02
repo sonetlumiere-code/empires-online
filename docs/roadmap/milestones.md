@@ -4093,3 +4093,35 @@ encontró que la interfaz estorbaba antes de poder juzgar la mecánica. Sin spec
   tras redimensionar; el error se ve y se va.
 - **Sin comprobar en el navegador:** una cuenta real en Castillos con tratados y caravanas a la vez, y el móvil.
 - **Para una spec:** falta orientación al empezar (objetivos, coste en los botones, leyenda del terreno).
+
+## E46 — El aspecto del mundo
+
+**Estado: EN CURSO (2026-12-02)**, fusionado en `main` local sin medir los fps (entregable 2), por decisión de la persona
+usuaria; rama `claude/slice-aspecto-mundo`. Contrato:
+[SPEC-WORLD-LOOK](../specs/world-look.md), propuesta y aceptada el 2026-12-01: la persona usuaria eligió el estilo B entre
+seis y aceptó las otras cinco decisiones con la recomendación del agente. Sin ADR nuevo: sólo cambia el cliente web. Nace
+de la primera sesión como jugador nuevo («Arreglo de la pantalla», arriba).
+
+**Objetivo.** Que el mapa se lea y parezca vivo antes de las primeras partidas de prueba.
+
+**Alcance.** En `apps/web`: el catálogo de dibujos por nombre y su atlas (`RN-LOOK-001`, `RN-LOOK-002`); el terreno, los
+recursos y los edificios; las unidades y sus animaciones (`RN-LOOK-003` a `RN-LOOK-006`); la medida de los fps. **No
+entra** (spec §2): el servidor, el protocolo, la base, los bots, archivos de imagen, sonido, interfaz y zoom.
+
+### Entregables
+
+1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones y `RN-LOOK-001` a `RN-LOOK-006`. Sin invariantes.
+2. **PENDIENTE** — La medida de los fps (spec §4.6, Q5): el panel del navegador estaba oculto y así no hay fotogramas. La
+   persona usuaria pidió fusionar sin medir (2026-12-02); se miden `bd811f6` y la fusión juntos, en cuanto el panel esté a la
+   vista. Hasta entonces la Q5 sigue sin cumplirse.
+3. **HECHO** — Primera entrega: el catálogo, el atlas, el terreno, el bosque, la colina y los edificios, con sus tests
+   (`art.test.ts`) y sus mutaciones. **Visto en el navegador:** la hierba, el agua, el bosque con sus rodales y un claro
+   talado con tocones, la ciudad propia y la ajena con casas y mercado, y la zona urbana despejada. **Sin comprobar en el
+   navegador:** el castillo, la muralla, el taller, las obras, los daños, la colina, la montaña y el camino en el juego
+   (vistos en una hoja de contactos aparte).
+4. **HECHO** — Segunda entrega: las unidades, las animaciones y los efectos, con sus tests (`frames.test.ts`, `art.test.ts`,
+   `projection.test.ts`) y sus mutaciones. **Visto en el navegador:** andar, talar, cargar, la selección, el andamio y la
+   casa terminada, las olas, el aldeano y el guerrero. **Sin comprobar en el navegador:** el golpe, el daño, la muerte, el
+   estandarte, los jinetes, el ariete, la caravana y `prefers-reduced-motion`.
+5. **A MEDIAS** — Docs (`docs/architecture/frontend.md`, spec §9.1), hechas; la medida de después y el repaso en el
+   navegador de lo que falta por ver, pendientes.

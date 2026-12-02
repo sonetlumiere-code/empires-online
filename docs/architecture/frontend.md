@@ -1336,6 +1336,21 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 
 ### 7.1 Grafo de escena
 
+> **Los dibujos (2026-12-01, [SPEC-WORLD-LOOK](../specs/world-look.md), E46).** Desde E46 hay atlas: `src/render/art/`
+> tiene un catálogo de dibujos por nombre (`catalog.ts`), hechos por código sobre un contexto 2D, que `ArtTextures`
+> (`textures.ts`) pinta al montar la escena en un solo lienzo y reparte en texturas. El terreno de un chunk es una malla
+> (cuatro vértices por tile) y sus adornos —árboles, rocas, picos—, otra, en `decorLayer`: encima del territorio y debajo
+> de las entidades, para que ningún árbol tape una unidad. La malla de adornos se rehace sólo en los chunks donde cambia
+> lo talado o lo picado, o donde aparece o se va una ciudad (su 3 × 3 va despejado). Las ciudades y los edificios son
+> sprites; la muralla, dos, con media por detrás y media por delante. Sin atlas (o con un nombre sin dibujo) se pintan
+> las siluetas de antes. Las unidades son sprites con fotogramas: `frames.ts` decide, sin Pixi, qué animación, qué
+> fotograma y hacia dónde mira cada una, con la hora del servidor y no con los fps, y la escena sólo recorre por frame las
+> que tienen algo que animar (`animated`), como ya hacía con las que se mueven. El store marca las unidades que mueren
+> (`WorldChanges.deadUnits`, de `entity.despawn` con `DEAD`) para desvanecerlas; un golpe recibido las tiñe 150 ms; las
+> obras cambian de dibujo al pasar de tramo (`SceneBuilding.completesAtMs`). Las olas son tres mallas por chunk de las que
+> se ve una. Lo puro tiene tests (`art.test.ts`, `frames.test.ts`, `projection.test.ts`); la integración en `scene.ts`,
+> no: pide un navegador.
+
 > **El tamaño del lienzo (2026-12-01).** La escena mide el hueco que le deja la página (`watchSize`,
 > `src/render/stageSize.ts`, con `ResizeObserver`), no el lienzo ni la ventana: `autoDensity` le fija al lienzo su
 > tamaño en píxeles, y la barra o un panel cambian el hueco sin que cambie la ventana. La maquetación (la barra que
@@ -1541,7 +1556,7 @@ El tile bajo el cursor se resalta continuamente en `overlayLayer` usando la mism
 
 ### 7.6 Presupuesto de rendimiento
 
-> **Estado: objetivo en el presupuesto; cumplido en React.** No hay atlas de texturas (todo es `Graphics`), el
+> **Estado: objetivo en el presupuesto; cumplido en React.** Desde E46 todo sale de un atlas (§7.1). El
 > antialias está activo y nadie ha medido el presupuesto por fase en el navegador. Sí se cumplen: React no se
 > re-renderiza por frame ni por delta ajeno —la página se suscribe con un **selector memorizado por valor**
 > (`createHudSelector`, `src/state/selectors.ts`: unidades propias, guarnecidas y ciudad propia; misma vista ⇒

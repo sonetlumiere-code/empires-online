@@ -241,6 +241,8 @@ export interface WorldChanges {
   readonly buildings: ReadonlySet<number>;
   /** De `cities`, las que cayeron (`city.fallen`): la escena las desvanece (SPEC-ASSAULT-MAP Q5). */
   readonly fallenCities: ReadonlySet<number>;
+  /** De `units`, las que murieron (`entity.despawn` con `DEAD`): la escena las desvanece (SPEC-WORLD-LOOK §4.5). */
+  readonly deadUnits: ReadonlySet<number>;
   /** Llegaron chunks de terreno nuevos. */
   readonly terrain: boolean;
   /** Cambió la madera de algún tile de bosque. */
@@ -418,6 +420,7 @@ const INITIAL_CHANGES: WorldChanges = {
   territories: NO_IDS,
   buildings: NO_IDS,
   fallenCities: NO_IDS,
+  deadUnits: NO_IDS,
   terrain: false,
   forests: true,
   hills: true,
@@ -460,6 +463,7 @@ const createWorldState: StateCreator<WorldState> = (set, get) => {
     territories: NO_IDS,
     buildings: NO_IDS,
     fallenCities: NO_IDS,
+    deadUnits: NO_IDS,
     terrain: false,
     forests: false,
     hills: false,
@@ -619,12 +623,12 @@ const createWorldState: StateCreator<WorldState> = (set, get) => {
         }
 
         case 'entity.despawn': {
-          const { id } = message.payload;
+          const { id, reason } = message.payload;
           if (!units.delete(id)) break;
           const selected = get().selectedUnitId;
           set({
             selectedUnitId: selected === id ? null : selected,
-            changes: unitChanged(id),
+            changes: changed({ units: new Set([id]), deadUnits: reason === 'DEAD' ? new Set([id]) : NO_IDS }),
           });
           break;
         }
