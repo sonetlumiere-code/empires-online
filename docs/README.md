@@ -484,6 +484,10 @@ Matices que conviene no maquillar:
   está en `Implemented` y la persona usuaria aceptó sus seis decisiones: el constructor tiene guardias según su era, en
   su puesto, los entrena antes que nada en alarma y los manda a por el portaestandarte. Medido en una pasada corta; la
   ejecución larga espera al 2026-12-03. Sin ADR, migración ni cambios en el servidor.
+- **E46 está en `main`** desde la fusión `4738e64`, con la CI en verde; [SPEC-WORLD-LOOK](specs/world-look.md) sigue en
+  `Accepted`: el terreno, los edificios y las unidades tienen dibujo propio y animaciones, hechos por código en el cliente
+  (estilo B, elegido por la persona usuaria). Faltan la medida de los fps y el repaso en el navegador. Sin ADR, migración
+  ni cambios en el servidor.
 
 - **La identidad vive en `apps/web`** desde [ADR-018](decisions/ADR-018-identity-store-and-ticket-issuer.md): un
   almacén propio (base `empires_identity`), contraseñas con `scrypt`, una cookie de sesión y el ticket firmado en

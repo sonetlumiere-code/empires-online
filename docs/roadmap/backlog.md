@@ -78,6 +78,7 @@ siendo el registro de lo comprometido, pero conviene leerlo sabiendo qué queda 
 | E43 El equilibrio del asalto | **Completado** (2026-11-28). En `main` desde la fusión `34ef49e`, con la CI en verde. Detalle en [milestones.md](milestones.md) §E43; contrato en [SPEC-ASSAULT-BALANCE](../specs/assault-balance.md); [ADR-053](../decisions/ADR-053-wall-does-not-break-assault.md). |
 | E44 La piedra de los arietes | **Completado** (2026-11-28). En `main` desde la fusión `cdbb706`, con la CI en verde; la ejecución larga de 3 h se hizo el 2026-11-30. Detalle en [milestones.md](milestones.md) §E44; contrato en [SPEC-BOTS-RAM-STONE](../specs/bots-ram-stone.md). |
 | E45 La defensa del constructor | **Completado** (2026-12-01). En `main` desde la fusión `de29006`, con la CI en verde; la ejecución larga de 3 h espera al 2026-12-03. Detalle en [milestones.md](milestones.md) §E45; contrato en [SPEC-BOTS-DEFENSE](../specs/bots-defense.md). |
+| E46 El aspecto del mundo | **En curso** (2026-12-02). En `main` desde la fusión `4738e64`, con la CI en verde; faltan la medida de los fps y el repaso en el navegador. Detalle en [milestones.md](milestones.md) §E46; contrato en [SPEC-WORLD-LOOK](../specs/world-look.md). |
 | Transversales | `EO-110`, `EO-112`, `EO-113`, `EO-114`, `EO-117`, `EO-118`, `EO-119`, `EO-115`, `EO-120`, `EO-121` y `EO-122` hechos. Abiertos: `EO-111` y `EO-116`. |
 
 Y un recordatorio que atraviesa todo lo anterior: **la CI pasa entera y los tests de integración se

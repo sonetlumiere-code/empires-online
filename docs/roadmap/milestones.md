@@ -4096,8 +4096,8 @@ encontró que la interfaz estorbaba antes de poder juzgar la mecánica. Sin spec
 
 ## E46 — El aspecto del mundo
 
-**Estado: EN CURSO (2026-12-02)**, fusionado en `main` local sin medir los fps (entregable 2), por decisión de la persona
-usuaria; rama `claude/slice-aspecto-mundo`. Contrato:
+**Estado: EN CURSO (2026-12-02)**, en `main` desde la fusión `4738e64` (rama `claude/slice-aspecto-mundo`), con la CI en
+verde; fusionado sin medir los fps (entregable 2), por decisión de la persona usuaria. Contrato:
 [SPEC-WORLD-LOOK](../specs/world-look.md), propuesta y aceptada el 2026-12-01: la persona usuaria eligió el estilo B entre
 seis y aceptó las otras cinco decisiones con la recomendación del agente. Sin ADR nuevo: sólo cambia el cliente web. Nace
 de la primera sesión como jugador nuevo («Arreglo de la pantalla», arriba).

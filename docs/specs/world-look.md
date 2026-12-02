@@ -6,7 +6,7 @@ por código en el cliente, antes de las primeras partidas de prueba de la person
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-WORLD-LOOK` |
-| Estado | Accepted (2026-12-01). Propuesta en `Draft` el mismo día; la persona usuaria eligió el estilo B entre seis y aceptó las otras cinco recomendaciones de §10. |
+| Estado | Accepted (2026-12-01). Propuesta en `Draft` el mismo día; la persona usuaria eligió el estilo B entre seis y aceptó las otras cinco recomendaciones de §10. En `main` desde la fusión `4738e64`, con la CI en verde; no pasa a `Implemented` hasta medir los fps (Q5) y repasar en el navegador lo que falta (milestones §E46). |
 | Milestone | E46 El aspecto del mundo |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [economy-forest.md](economy-forest.md), [economy-stone.md](economy-stone.md), [civilization-units.md](civilization-units.md), [siege-engines.md](siege-engines.md), [assault-map.md](assault-map.md), [city-fall.md](city-fall.md) |
