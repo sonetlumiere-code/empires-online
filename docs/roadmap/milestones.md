@@ -4147,7 +4147,9 @@ protocolo, la base, los bots, el resto del arte, el suelo con imágenes, la inte
 
 1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones, `RN-LOOK-007` a `RN-LOOK-014` y ADR-054. Sin
    invariantes. La precisión de [SPEC-WORLD-LOOK](../specs/world-look.md) §2.
-2. **PENDIENTE** — La medida de antes (spec §4.10): la que E46 dejó sin hacer, con el panel del navegador a la vista.
+2. **PENDIENTE** — La medida de antes (spec §4.10): la que E46 dejó sin hacer. El 2026-12-23 el panel del navegador siguió
+   oculto y así no hay fotogramas que medir; con las imágenes apagadas la escena es la de antes, y se mide junto con la de
+   después en cuanto el panel esté a la vista. Hasta entonces la Q6 sigue sin cumplirse.
 3. **HECHO** — El cliente: el catálogo con dos fuentes y los atlas que se cargan tras arrancar con `?arte=imagen`, la
    máscara teñida, la capa de sombras, las ocho direcciones, el cadáver, los adornos con una malla por atlas y el zoom
    por pasos entre 0,5 y 2, con sus tests (`images.test.ts`, `zoom.test.ts`, `iso.test.ts` y `publicArt.test.ts` sobre los
@@ -4166,4 +4168,7 @@ protocolo, la base, los bots, el resto del arte, el suelo con imágenes, la inte
    unos 35 min; el árbol y el tocón, unos 10 min; el aldeano, alrededor de 1 h; generar los tres atlas, menos de 4 min.
    **Lo flojo:** el aldeano es sencillo, sin cara ni manos; de frente el andar se nota poco, y en las direcciones en
    espejo el hacha y el tronco cambian de mano. El daño de la casa es discreto.
-5. **PENDIENTE** — Docs, la medida de después y el juicio del piloto por la persona usuaria (spec §4.9).
+5. **A MEDIAS** — Docs (`docs/architecture/frontend.md`, spec §9.1), hechas; `pnpm run verify:full` pasa entero el
+   2026-12-23. **Pendientes:** la medida de después, a zoom 1 y a 0,5 (con la del entregable 2), y el juicio del piloto por
+   la persona usuaria (spec §4.9): mirarlo en el navegador con `?arte=imagen` y decidir si el resto del arte se hace así.
+   El contorno fino (Q7) y la enseña de la casa se deciden en ese juicio.
