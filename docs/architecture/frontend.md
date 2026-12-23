@@ -1351,6 +1351,26 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 > se ve una. Lo puro tiene tests (`art.test.ts`, `frames.test.ts`, `projection.test.ts`); la integración en `scene.ts`,
 > no: pide un navegador.
 
+> **Las imágenes (2026-12-23, [SPEC-WORLD-SPRITES](../specs/world-sprites.md), E47).** El catálogo tiene dos fuentes:
+> el dibujo por código de siempre y los atlas de imagen de `public/art/` (un PNG y un JSON por atlas, listados en
+> `index.json` con su procedencia). Están apagados: sólo con `?arte=imagen` en la dirección (`imagesEnabled`, que lee
+> `GameCanvas` y pasa a `IsoScene` como `SceneOptions.images`) la escena pide el índice y, a la vez, cada atlas
+> (`loadImageArt`, `art/imageLoad.ts`); apagado no pide nada y la escena es la de E46. Lo puro va sin Pixi: los nombres
+> y lo que necesita cada tipo (`art/imageNames.ts`), la validación del índice y de cada JSON y el catálogo de lo que
+> llegó (`art/imageAtlas.ts`), y la dirección de ocho, la animación, el tinte y el cadáver (`art/imageFrames.ts`).
+> `ImageTextures` (`art/textures.ts`) sube cada atlas que llega y valida; uno que falla se avisa una vez y sus nombres
+> siguen por código. Un tipo pasa a imágenes sólo cuando tiene todos sus nombres (el aldeano, la casa, el árbol y el
+> tocón); al llegar, lo que ya se ve de ese tipo se repinta. Con imagen, el color del dueño es una máscara en gris
+> teñida con `tint` encima del cuerpo, sin filtros por sprite; la peana de la unidad y una enseña sobre la casa dicen
+> el dueño sin el color. Las sombras de las imágenes van en `shadowLayer`, entre el territorio y los adornos: se pintan
+> opacas y la capa entera lleva un único `AlphaFilter` (su `filterArea`, el viewport), para que dos sombras que se cruzan
+> no oscurezcan el doble; los dibujos por código conservan su sombra horneada. Los adornos de un chunk son una malla
+> por atlas (`decorMeshes`) en un contenedor de `decorLayer`, y sus sombras, otra en `shadowLayer`; el suelo sigue en
+> el atlas por código. El aldeano con imágenes mira en ocho direcciones (cinco generadas y tres en espejo) y, al morir,
+> cae y deja un cadáver que se desvanece en 10 s (`Corpses`): ya no está en `units`, así que no se selecciona, y se
+> retira si sale de la vista o al destruir la escena. Lo puro tiene tests (`images.test.ts`, y `publicArt.test.ts`,
+> que lee los ficheros reales de `public/art/`); la integración en `scene.ts`, no.
+
 > **El tamaño del lienzo (2026-12-01).** La escena mide el hueco que le deja la página (`watchSize`,
 > `src/render/stageSize.ts`, con `ResizeObserver`), no el lienzo ni la ventana: `autoDensity` le fija al lienzo su
 > tamaño en píxeles, y la barra o un panel cambian el hueco sin que cambie la ventana. La maquetación (la barra que
@@ -1437,7 +1457,8 @@ ticker (hasta 60 fps; deltaMS acotado a 100 ms por Pixi)
   5. disparos de los castillos
   6. por cada ciudad BAJO ASALTO: assaultCountdownText(endsAtMs, serverTimeMs()); sólo si cambió
        el texto («Cae en 1:45», «Cayendo…» a cero), se reescribe (SPEC-ASSAULT-MAP §4.5)
-  7. las ciudades que cayeron a la vista bajan su alfa durante 1 s y se retiran
+  7. las ciudades que cayeron a la vista bajan su alfa durante 1 s y se retiran; con imágenes, los
+       cadáveres avanzan su caída y su desvanecido con el mismo deltaMS (SPEC-WORLD-SPRITES §4.7)
   8. ordenar entityLayer por zIndex, sólo si algún zIndex cambió o entró un sprite
 ```
 

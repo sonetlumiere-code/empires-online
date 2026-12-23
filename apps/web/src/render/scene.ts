@@ -13,7 +13,7 @@
  *
  * Ver ../../../../docs/architecture/frontend.md
  */
-import { Application, Container, Graphics, Text, type Sprite } from 'pixi.js';
+import { AlphaFilter, Application, Container, Graphics, Rectangle, Text, type Sprite } from 'pixi.js';
 
 import { TILE_H, TILE_W, depthOf, screenToTile, worldToIso, type Camera, type Point, type Tile } from './iso';
 import type { CameraController } from './camera';
@@ -26,8 +26,8 @@ import {
   visibleWorldRect,
   type Rect,
 } from './culling';
-import { buildingArt, cityArt } from './art/buildingArt';
-import { decorMesh, terrainMesh, waveMesh } from './art/chunkMesh';
+import { buildingArt, cityArt, stateOf } from './art/buildingArt';
+import { CODE_SHEET, decorMesh, decorMeshes, planFrame, terrainMesh, waveMesh, type MeshData, type Sheet } from './art/chunkMesh';
 import {
   AMBIENT_FRAMES,
   DEATH_MS,
@@ -41,7 +41,18 @@ import {
   siteStage,
   type Facing,
 } from './art/frames';
-import { ArtTextures } from './art/textures';
+import {
+  Corpses,
+  DEFAULT_DIR8,
+  facing8Of,
+  imageAnimOf,
+  imageFrameOf,
+  ownerTint,
+  unitImage,
+} from './art/imageFrames';
+import { startImageArt, type ArrivedAtlas } from './art/imageLoad';
+import { IMAGE_DECOR, buildingKind, decorKind, imageBuildingName, unitKind, type Dir8, type ImageKind } from './art/imageNames';
+import { ArtTextures, ImageTextures, browserImageDeps, type ImageArt } from './art/textures';
 import { LOAD_NAME, standardName, unitName } from './art/units';
 import { RenderReconciler } from './reconciler';
 import type {
@@ -103,6 +114,38 @@ export interface SceneCallbacks {
   onCameraFrame?: (center: Point) => void;
 }
 
+export interface SceneOptions {
+  /**
+   * Las imágenes de `public/art/` (SPEC-WORLD-SPRITES §4.9): apagadas, la escena es la de
+   * siempre y no se pide nada (RN-LOOK-014).
+   */
+  readonly images?: boolean;
+}
+
+/** Un dibujo de imagen en la escena: el cuerpo y su máscara en el sprite de la entidad, la sombra en su capa. */
+interface ImageSprites {
+  readonly body: Sprite;
+  readonly mask: Sprite;
+  readonly shadow: Sprite;
+  /** Si el dibujo puesto lleva sombra. */
+  hasShadow: boolean;
+}
+
+/** Un cadáver (RN-LOOK-011): el sprite de la unidad muerta, que ya no es una entidad. */
+interface Corpse {
+  readonly sprite: Container;
+  readonly img: ImageSprites;
+  readonly unitType: string;
+  readonly dir: Dir8;
+  shown: string;
+}
+
+/**
+ * La opacidad de la capa de sombras de las imágenes, puesta una vez en la capa (§4.5): la de
+ * las sombras pintadas por código (`PALETTE.shadow`).
+ */
+const SHADOW_ALPHA = 0.34;
+
 interface UnitEntry {
   readonly sprite: Container;
   readonly body: Graphics;
@@ -110,8 +153,12 @@ interface UnitEntry {
   readonly standard: Graphics;
   /** Su dibujo, su carga y su estandarte; `null` si no hay atlas y se pinta la silueta. */
   readonly art: { readonly body: Sprite; readonly load: Sprite; readonly standard: Sprite } | null;
+  /** Su dibujo de imagen, si su tipo lo tiene (SPEC-WORLD-SPRITES); se crea la primera vez. */
+  img: ImageSprites | null;
   /** Hacia dónde mira, y el dibujo puesto: sólo se cambia cuando es otro. */
   facing: Facing;
+  /** Hacia dónde mira con imágenes: una de ocho (RN-LOOK-010). */
+  dir8: Dir8;
   shown: string;
   /** Lo que le queda del destello del último golpe. */
   flashMs: number;
@@ -151,6 +198,8 @@ interface BuildingEntry {
   readonly art: Sprite | null;
   /** Lo que va por delante de la ciudad (media muralla), con su propio orden. */
   readonly front: Sprite | null;
+  /** Su dibujo de imagen, si su tipo lo tiene (SPEC-WORLD-SPRITES); se crea la primera vez. */
+  img: ImageSprites | null;
   /** El tramo de la obra pintado, para repintar cuando cambia. */
   stage: string;
   building: SceneBuilding;
@@ -162,6 +211,8 @@ interface ChunkEntry {
   readonly ground: Container;
   /** Árboles y rocas, encima del territorio y debajo de las unidades; `null` si no tiene. */
   decor: Container | null;
+  /** Las sombras de sus adornos de imagen, en la capa de sombras; `null` si no tiene. */
+  decorShadow: Container | null;
   /** Las olas, una malla por fotograma: sólo se ve la que toca; vacío sin agua o sin atlas. */
   readonly waves: readonly Container[];
 }
@@ -178,6 +229,11 @@ export class IsoScene {
   private app: Application | null = null;
   /** Los dibujos del catálogo (SPEC-WORLD-LOOK); `null` si el navegador no pudo: siluetas. */
   private art: ArtTextures | null = null;
+  /** Los atlas de imagen que han llegado (SPEC-WORLD-SPRITES); `null` con el interruptor apagado. */
+  private images: ImageTextures | null = null;
+  /** Las sombras de las imágenes, bajo los adornos y las entidades, con la opacidad en la capa (§4.5). */
+  private readonly shadowLayer = new Container();
+  private readonly corpses = new Corpses<Corpse>();
   /** Lo que queda en los tiles de bosque y de colina que no están llenos. */
   private remaining = new Map<number, number>();
   /** Los tiles de la zona urbana de las ciudades que se dibujan. */
@@ -242,6 +298,7 @@ export class IsoScene {
     private readonly callbacks: SceneCallbacks,
     /** Instante del SERVIDOR, ya corregido por el desfase de reloj. Se evalúa en cada frame. */
     private readonly serverTimeMs: () => number,
+    private readonly options: SceneOptions = {},
   ) {}
 
   /** Inicializa PixiJS sobre un canvas ya montado. */
@@ -267,6 +324,17 @@ export class IsoScene {
     // Entre el terreno y las entidades: el overlay tiñe el suelo sin tapar
     // unidades ni ciudades, que es lo que el jugador necesita poder pulsar.
     this.root.addChild(this.territoryLayer);
+    if (this.options.images && this.art) {
+      // Las sombras van en el suelo: debajo de los árboles y de las entidades. Se pintan
+      // opacas y la capa entera se funde una vez (un solo filtro para toda la capa, no uno
+      // por sprite): dos sombras que se cruzan no oscurecen el doble (§4.5).
+      this.shadowLayer.eventMode = 'none';
+      this.shadowLayer.filters = [new AlphaFilter({ alpha: SHADOW_ALPHA })];
+      this.root.addChild(this.shadowLayer);
+      const images = new ImageTextures();
+      this.images = images;
+      void startImageArt(true, browserImageDeps, (a) => this.onImageAtlas(images, a));
+    }
     this.root.addChild(this.decorLayer);
     this.root.addChild(this.entityLayer);
     this.root.addChild(this.shotLayer);
@@ -294,12 +362,39 @@ export class IsoScene {
     app.ticker.add(() => this.draw());
   }
 
+  /**
+   * Llegó un atlas de imagen (SPEC-WORLD-SPRITES §4.1). Si deja algún tipo completo, lo que ya
+   * se ve de ese tipo pasa a pintarse con imágenes; si no, nada cambia (RN-LOOK-008).
+   */
+  private onImageAtlas(images: ImageTextures, arrived: ArrivedAtlas<ImageBitmap>): void {
+    // La escena se destruyó (o se rehízo) mientras llegaba: la imagen no se usa.
+    if (this.images !== images) {
+      arrived.image.close();
+      return;
+    }
+    const kinds = new Set<ImageKind>(images.add(arrived));
+    if (kinds.size === 0) return;
+    for (const entry of this.units.values()) {
+      if (!kinds.has(unitKind(entry.unit.unitType))) continue;
+      entry.shown = '';
+      this.paintUnit(entry, entry.unit);
+    }
+    for (const entry of this.buildings.values()) {
+      const kind = BUILDING_IMAGE[entry.building.type];
+      if (kind && kinds.has(buildingKind(kind))) this.paintBuilding(entry, entry.building);
+    }
+    if (IMAGE_DECOR.some((d) => kinds.has(decorKind(d)))) this.rebuildDecor(new Set(this.chunks.keys()));
+  }
+
   /** Libera todos los recursos de PixiJS. */
   destroy(): void {
     this.app?.destroy(true, { children: true });
     this.app = null;
     this.art?.destroy();
     this.art = null;
+    this.corpses.clear();
+    this.images?.destroy();
+    this.images = null;
     this.remaining.clear();
     this.urban.clear();
     this.forestsLeft = [];
@@ -388,6 +483,11 @@ export class IsoScene {
       this.worldRect = worldRect;
       this.isoRect = visibleIsoRect(camera, ENTITY_CULL_MARGIN_PX);
       this.cullEntities();
+      // El filtro de la capa de sombras, sólo sobre lo que se ve: sin medir sus hijos cada frame.
+      if (this.images) {
+        const r = this.isoRect;
+        this.shadowLayer.filterArea = new Rectangle(r.minX, r.minY, r.maxX - r.minX, r.maxY - r.minY);
+      }
     }
 
     this.stepUnits();
@@ -397,6 +497,7 @@ export class IsoScene {
     this.drawShots();
     this.stepAssaults();
     this.stepFading(app.ticker.deltaMS);
+    this.stepCorpses(app.ticker.deltaMS);
 
     // Orden de dibujado isométrico: lo que está más "al fondo" (menor x+y) se
     // pinta antes. Sin esto, una unidad delante de un edificio se dibujaría
@@ -442,6 +543,37 @@ export class IsoScene {
   }
 
   /**
+   * Los cadáveres de las unidades con imágenes (RN-LOOK-011): caen en `FALL_MS` y se
+   * desvanecen; al irse, se retiran con su sombra.
+   */
+  private stepCorpses(deltaMs: number): void {
+    if (this.corpses.size === 0) return;
+    const gone = this.corpses.step(deltaMs, (c, frame, alpha) => {
+      const { name, mirror } = unitImage(c.unitType, c.dir, 'die', frame);
+      if (name !== c.shown) {
+        c.shown = name;
+        const art = this.images?.get(name);
+        if (art) this.dressImage(c.img, art, mirror, c.sprite.visible);
+      }
+      c.sprite.alpha = alpha;
+      c.img.shadow.alpha = alpha;
+    });
+    for (const c of gone) this.dropCorpse(c);
+  }
+
+  private dropCorpse(c: Corpse): void {
+    this.entityLayer.removeChild(c.sprite);
+    c.sprite.destroy({ children: true });
+    c.img.shadow.destroy();
+  }
+
+  /** La sombra de una imagen, donde está su entidad y visible cuando ella. */
+  private followShadow(img: ImageSprites, sprite: Container): void {
+    img.shadow.position.set(sprite.position.x, sprite.position.y);
+    img.shadow.visible = sprite.visible && img.hasShadow && img.body.visible;
+  }
+
+  /**
    * Mueve las unidades activas a su posición de este frame. Una unidad quieta
    * y ya en su sitio deja de ser activa hasta su próximo delta: no se le pide
    * nada al reconciliador ni se toca su sprite.
@@ -462,6 +594,7 @@ export class IsoScene {
       const iso = worldToIso(pos.x, pos.y);
       entry.sprite.position.set(iso.x, iso.y);
       entry.sprite.visible = this.isVisible(iso.x, iso.y);
+      if (entry.img) this.followShadow(entry.img, entry.sprite);
       this.setDepth(entry.sprite, depthOf(pos.x, pos.y) + 0.5); // por delante del terreno y de la ciudad
       // Quieta y sin desfase que corregir: hasta el próximo delta no hay nada que hacer.
       if (unit.movement === null && pos.x === unit.x && pos.y === unit.y) this.active.delete(id);
@@ -482,6 +615,7 @@ export class IsoScene {
       if (entry.flashMs > 0) {
         entry.flashMs = Math.max(0, entry.flashMs - deltaMs);
         entry.art.body.tint = entry.flashMs > 0 ? FLASH_TINT : 0xffffff;
+        if (entry.img) entry.img.body.tint = entry.art.body.tint;
       }
       const ended = entry.unit.movement !== null && now >= entry.unit.movement.arrivalTimeMs;
       if (entry.flashMs === 0 && entry.unit.standard === null && (!isAnimated(entry.unit) || (ended && !entry.unit.attacking && !entry.unit.working))) {
@@ -517,6 +651,23 @@ export class IsoScene {
     if (!entry.art || !this.art) return;
     const unit = entry.unit;
     const less = this.lessMotion.matches;
+    if (entry.img && this.unitUsesImages(unit)) {
+      // Con imágenes: ocho direcciones, la última al parar (RN-LOOK-010).
+      entry.dir8 = facing8Of(unit.movement, now, entry.dir8);
+      const anim = imageAnimOf(unit, now);
+      const { name, mirror } = unitImage(unit.unitType, entry.dir8, anim, imageFrameOf(unit.unitType, anim, now, unit.id, less));
+      const key = mirror ? `${name}~` : name;
+      if (key !== entry.shown) {
+        entry.shown = key;
+        const art = this.images?.get(name);
+        if (art) this.dressImage(entry.img, art, mirror, entry.sprite.visible);
+      }
+      if (unit.standard !== null) {
+        const flag = this.art.get(standardName(unit.standard, ambientFrame(now, less)));
+        if (flag) ArtTextures.dress(entry.art.standard, flag);
+      }
+      return;
+    }
     entry.facing = facingOf(unit.movement, now, entry.facing);
     const anim = animOf(unit, now);
     const name = unitName(unit.unitType, unit.isOwn ? 'own' : 'other', entry.facing.dir, anim, frameOf(unit.unitType, anim, now, unit.id, less));
@@ -535,8 +686,83 @@ export class IsoScene {
     }
   }
 
+  /** Si el tipo de una unidad se pinta con imágenes (RN-LOOK-008). */
+  private unitUsesImages(unit: Pick<SceneUnit, 'unitType'>): boolean {
+    return this.images?.catalog.uses(unitKind(unit.unitType)) ?? false;
+  }
+
+  /** Los sprites de imagen de una entidad: el cuerpo y la máscara antes de `before`, la sombra en su capa. */
+  private imageSprites(parent: Container, before: Container): ImageSprites | null {
+    if (!this.art) return null;
+    const body = this.art.sprite();
+    const mask = this.art.sprite();
+    const shadow = this.art.sprite();
+    body.visible = mask.visible = shadow.visible = false;
+    const at = parent.getChildIndex(before);
+    parent.addChildAt(mask, at);
+    parent.addChildAt(body, at);
+    this.shadowLayer.addChild(shadow);
+    return { body, mask, shadow, hasShadow: false };
+  }
+
+  /**
+   * Pone una imagen con su máscara y su sombra (§4.4, §4.5). La máscara se tiñe con el color
+   * del dueño (`tint`, sin filtros: no rompe el lote). En espejo, la sombra es la suya
+   * (`shadowFlip`, sin espejar) o, si no la trae, la de siempre espejada.
+   */
+  private dressImage(img: ImageSprites, art: ImageArt, mirror: boolean, visible: boolean): void {
+    const flip = mirror ? -1 : 1;
+    ArtTextures.dress(img.body, art.body);
+    img.body.scale.x = flip;
+    if (art.mask) {
+      ArtTextures.dress(img.mask, art.mask);
+      img.mask.scale.x = flip;
+    } else {
+      img.mask.visible = false;
+    }
+    const shadow = mirror && art.shadowFlip ? art.shadowFlip : art.shadow;
+    img.hasShadow = shadow !== null;
+    if (shadow) {
+      ArtTextures.dress(img.shadow, shadow);
+      img.shadow.scale.x = mirror && !art.shadowFlip ? -1 : 1;
+    }
+    img.shadow.visible = visible && img.hasShadow;
+  }
+
+  /** Esconde los sprites de imagen: el tipo vuelve a pintarse por código. */
+  private hideImage(img: ImageSprites | null): void {
+    if (!img) return;
+    img.body.visible = img.mask.visible = img.shadow.visible = false;
+    img.hasShadow = false;
+  }
+
+  /**
+   * La unidad con imágenes: la peana, que dice el dueño sin el color (RN-LOOK-004), la
+   * máscara teñida (RN-LOOK-009), su sombra, el anillo de la selección y la barra.
+   */
+  private paintUnitImage(entry: UnitEntry & { art: NonNullable<UnitEntry['art']> }, unit: SceneUnit): void {
+    entry.img ??= this.imageSprites(entry.sprite, entry.standard);
+    const img = entry.img;
+    if (!img) return;
+    entry.art.body.visible = false;
+    entry.art.load.visible = false; // el fardo va en la imagen de andar con carga
+    entry.art.standard.visible = unit.standard !== null;
+    entry.body.clear();
+    entry.standard.clear();
+    paintPeana(entry.body, unit.isOwn);
+    if (unit.isSelected) entry.body.ellipse(0, 0, 15, 7.5).stroke({ color: 0xfff2c0, width: 2, alpha: 0.95 });
+    img.mask.tint = ownerTint(unit.isOwn);
+    this.dressUnit(entry, this.serverTimeMs());
+    if (unit.hpRatio < 1) paintHpBar(entry.standard, unit.hpRatio, -img.body.texture.frame.height * img.body.anchor.y - 2, 18);
+  }
+
   /** La unidad con su dibujo, su carga y su barra; sin dibujo, con su silueta (RN-LOOK-001). */
   private paintUnit(entry: UnitEntry, unit: SceneUnit): void {
+    if (entry.art && this.unitUsesImages(unit)) {
+      this.paintUnitImage(entry as UnitEntry & { art: NonNullable<UnitEntry['art']> }, unit);
+      return;
+    }
+    this.hideImage(entry.img);
     if (!entry.art || !this.art || !this.art.get(unitName(unit.unitType, 'own', 'front', 'idle', 0))) {
       if (entry.art) for (const part of Object.values(entry.art)) part.visible = false;
       paintUnitBody(entry.body, unit);
@@ -647,8 +873,9 @@ export class IsoScene {
       const entry = this.chunks.get(key);
       const chunk = entry && source.chunkAt(entry.cx, entry.cy);
       if (!entry || !chunk) continue;
-      entry.decor?.destroy();
-      entry.decor = this.buildDecor(chunk, source.chunkSize);
+      entry.decor?.destroy({ children: true });
+      entry.decorShadow?.destroy({ children: true });
+      ({ decor: entry.decor, shadow: entry.decorShadow } = this.buildDecor(chunk, source.chunkSize));
     }
   }
 
@@ -665,7 +892,51 @@ export class IsoScene {
     return out;
   }
 
-  private buildDecor(chunk: ChunkTerrain, chunkSize: number): Container | null {
+  /** Si algún adorno se pinta ya con imágenes. */
+  private decorUsesImages(): boolean {
+    return this.images !== null && IMAGE_DECOR.some((d) => this.images?.catalog.uses(decorKind(d)));
+  }
+
+  /**
+   * Los adornos de un chunk. Con imágenes, una malla por atlas (cada malla, una textura) en un
+   * contenedor, y sus sombras en la capa de sombras (SPEC-WORLD-SPRITES §4.1, §4.5).
+   */
+  private buildDecor(chunk: ChunkTerrain, chunkSize: number): { decor: Container | null; shadow: Container | null } {
+    const art = this.art;
+    if (!art) return { decor: null, shadow: null };
+    const images = this.images;
+    if (!images || !this.decorUsesImages()) return { decor: this.buildCodeDecor(chunk, chunkSize), shadow: null };
+    const plan = art.plan;
+    const sheets = new Map<string, Sheet>([[CODE_SHEET, { width: plan.width, height: plan.height, scale: 1 }], ...images.sheetSizes]);
+    const m = decorMeshes(
+      chunk,
+      chunkSize,
+      sheets,
+      (name) => images.decor(name) ?? { sheet: CODE_SHEET, frame: planFrame(plan, name), shadow: null },
+      (x, y) => this.remaining.get(tileKeyOf(x, y)) ?? FULL,
+      (x, y) => this.urban.has(tileKeyOf(x, y)),
+    );
+    const box = (meshes: ReadonlyMap<string, MeshData>): Container | null => {
+      if (meshes.size === 0) return null;
+      const c = new Container();
+      c.eventMode = 'none';
+      for (const [sheet, data] of meshes) {
+        const texture = sheet === CODE_SHEET ? undefined : images.whole(sheet);
+        if (texture !== null) c.addChild(art.mesh(data, texture));
+      }
+      return c;
+    };
+    const decor = box(m.bodies);
+    if (decor) {
+      decor.zIndex = chunk.cx + chunk.cy;
+      this.decorLayer.addChild(decor);
+    }
+    const shadow = box(m.shadows);
+    if (shadow) this.shadowLayer.addChild(shadow);
+    return { decor, shadow };
+  }
+
+  private buildCodeDecor(chunk: ChunkTerrain, chunkSize: number): Container | null {
     if (!this.art) return null;
     const data = decorMesh(
       chunk,
@@ -685,6 +956,7 @@ export class IsoScene {
   private cullEntities(): void {
     for (const entry of this.units.values()) {
       entry.sprite.visible = this.isVisible(entry.sprite.position.x, entry.sprite.position.y);
+      if (entry.img) this.followShadow(entry.img, entry.sprite);
     }
     for (const entry of this.cities.values()) {
       entry.sprite.visible = this.isVisible(entry.sprite.position.x, entry.sprite.position.y);
@@ -692,7 +964,10 @@ export class IsoScene {
     for (const entry of this.buildings.values()) {
       entry.sprite.visible = this.isVisible(entry.sprite.position.x, entry.sprite.position.y);
       if (entry.front) entry.front.visible = entry.sprite.visible;
+      if (entry.img) this.followShadow(entry.img, entry.sprite);
     }
+    // Un cadáver que sale de la vista no vuelve (§4.7).
+    for (const c of this.corpses.drop((c) => !this.isVisible(c.sprite.position.x, c.sprite.position.y))) this.dropCorpse(c);
   }
 
   /**
@@ -718,7 +993,8 @@ export class IsoScene {
           ? this.art.mesh(terrainMesh(chunk, source.chunkSize, this.art.plan))
           : buildChunkGraphics(chunk, source.chunkSize);
         const waves = this.buildWaves(chunk, source.chunkSize);
-        this.chunks.set(key, { cx, cy, ground, decor: this.buildDecor(chunk, source.chunkSize), waves });
+        const { decor, shadow } = this.buildDecor(chunk, source.chunkSize);
+        this.chunks.set(key, { cx, cy, ground, decor, decorShadow: shadow, waves });
         this.terrainLayer.addChild(ground);
         for (const w of waves) this.waveLayer.addChild(w);
       }
@@ -729,7 +1005,8 @@ export class IsoScene {
     for (const [key, entry] of this.chunks) {
       if (rectContains(keep, entry.cx, entry.cy)) continue;
       entry.ground.destroy();
-      entry.decor?.destroy();
+      entry.decor?.destroy({ children: true });
+      entry.decorShadow?.destroy({ children: true });
       for (const w of entry.waves) w.destroy();
       this.chunks.delete(key);
     }
@@ -768,7 +1045,7 @@ export class IsoScene {
       const iso = worldToIso(unit.x, unit.y);
       sprite.position.set(iso.x, iso.y);
       sprite.visible = this.isVisible(iso.x, iso.y);
-      entry = { sprite, body, standard, art, facing: DEFAULT_FACING, shown: '', flashMs: 0, unit };
+      entry = { sprite, body, standard, art, img: null, facing: DEFAULT_FACING, dir8: DEFAULT_DIR8, shown: '', flashMs: 0, unit };
       this.paintUnit(entry, unit);
       this.units.set(unit.id, entry);
       this.entityLayer.addChild(sprite);
@@ -798,16 +1075,29 @@ export class IsoScene {
     this.active.add(unit.id);
   }
 
-  /** Retira una unidad; la que murió a la vista se desvanece antes (SPEC-WORLD-LOOK §4.5). */
+  /**
+   * Retira una unidad; la que murió a la vista se desvanece antes (SPEC-WORLD-LOOK §4.5) o, con
+   * imágenes, cae y deja su cadáver (RN-LOOK-011), que ya no está en `units`: no se selecciona.
+   */
   private removeUnit(id: number, dead = false): void {
     const entry = this.units.get(id);
     if (!entry) return;
     this.units.delete(id);
     this.active.delete(id);
     this.animated.delete(id);
-    if (dead && entry.sprite.visible) {
+    const img = entry.img;
+    if (dead && entry.sprite.visible && img?.body.visible) {
+      entry.body.clear(); // sin peana, anillo ni barra: ya no es de nadie
+      entry.standard.clear();
+      if (entry.art) entry.art.standard.visible = false;
+      entry.sprite.alpha = 1;
+      this.corpses.add({ sprite: entry.sprite, img, unitType: entry.unit.unitType, dir: entry.dir8, shown: '' }, entry.unit.unitType);
+    } else if (dead && entry.sprite.visible) {
+      this.hideImage(img);
+      img?.shadow.destroy();
       this.fading.push({ sprite: entry.sprite, elapsedMs: 0, totalMs: DEATH_MS });
     } else {
+      img?.shadow.destroy();
       this.entityLayer.removeChild(entry.sprite);
       entry.sprite.destroy({ children: true });
     }
@@ -875,11 +1165,35 @@ export class IsoScene {
     else paintCityBody(entry.body, city.isOwn);
   }
 
+  /** El dibujo de imagen de un edificio, si su tipo lo tiene completo (RN-LOOK-008); si no, `null`. */
+  private buildingImage(building: SceneBuilding, now: number): ImageArt | null {
+    const kind = BUILDING_IMAGE[building.type];
+    if (!kind || !this.images?.catalog.uses(buildingKind(kind))) return null;
+    return this.images.get(imageBuildingName(kind, stateOf(building, now)));
+  }
+
   /** El edificio con su dibujo y su barra de vida o, sin él, con su silueta (RN-LOOK-001). */
   private paintBuilding(entry: BuildingEntry, building: SceneBuilding): void {
     const now = this.serverTimeMs();
     entry.stage = building.status === 'COMPLETE' ? '' : siteStage(building, now);
     if (entry.stage !== '') this.sites.add(building.id);
+    const image = entry.art ? this.buildingImage(building, now) : null;
+    if (image) {
+      // Con imagen (§4.9): máscara teñida, sombra en su capa, la enseña que dice el dueño
+      // sin el color (RN-LOOK-004) y la barra.
+      entry.img ??= this.imageSprites(entry.sprite, entry.body);
+      if (entry.img) {
+        if (entry.art) entry.art.visible = false;
+        this.dressImage(entry.img, image, false, entry.sprite.visible);
+        entry.img.mask.tint = ownerTint(building.isOwn);
+        const top = -image.body.frame.height * (image.body.defaultAnchor?.y ?? 1);
+        entry.body.clear();
+        paintPennant(entry.body, top - 3, building.isOwn);
+        if (building.hpRatio < 1) paintHpBar(entry.body, building.hpRatio, top - 18, 22);
+        return;
+      }
+    }
+    this.hideImage(entry.img);
     const names = entry.art ? buildingArt(building, now) : null;
     const texture = names ? (this.art?.get(names.name) ?? null) : null;
     if (!entry.art || !names || !texture) {
@@ -908,7 +1222,7 @@ export class IsoScene {
       if (art) sprite.addChild(art);
       sprite.addChild(body);
       const front = this.art && building.type === 'WALL' ? this.art.sprite() : null;
-      entry = { sprite, body, art, front, stage: '', building };
+      entry = { sprite, body, art, front, img: null, stage: '', building };
       this.paintBuilding(entry, building);
       this.buildings.set(building.id, entry);
       this.entityLayer.addChild(sprite);
@@ -926,6 +1240,7 @@ export class IsoScene {
     const iso = worldToIso(building.x, building.y);
     entry.sprite.position.set(iso.x, iso.y);
     entry.sprite.visible = this.isVisible(iso.x, iso.y);
+    if (entry.img) this.followShadow(entry.img, entry.sprite);
     // La muralla rodea el 3 × 3: media por detrás de lo que guarda y media por delante.
     const depth = depthOf(building.x, building.y);
     this.setDepth(entry.sprite, entry.front ? depth - WALL_DEPTH : depth);
@@ -942,6 +1257,7 @@ export class IsoScene {
     this.entityLayer.removeChild(entry.sprite);
     entry.sprite.destroy({ children: true });
     entry.front?.destroy();
+    entry.img?.shadow.destroy();
     this.buildings.delete(id);
     this.sites.delete(id);
     this.aiming.delete(id);
@@ -1219,6 +1535,32 @@ function paintUnitBody(
     // Un tronco a la espalda: lleva madera de vuelta a la ciudad.
     body.rect(4, -TILE_H / 3 - 9, 6, 4).fill({ color: 0x8b5a2b }).stroke({ color: 0x3b2410, width: 1 });
   }
+}
+
+/** Los edificios con imágenes: el tipo del protocolo → su nombre (`imageBuildingName`). */
+const BUILDING_IMAGE: Readonly<Record<string, string>> = { HOUSE: 'house' };
+
+/**
+ * La peana de una unidad con imágenes, como la del dibujo por código: redonda la propia, en
+ * rombo la ajena (RN-LOOK-004). La sombra ya la trae la imagen.
+ */
+function paintPeana(g: Graphics, isOwn: boolean): void {
+  const rx = 8;
+  const ry = 3.4;
+  if (isOwn) g.ellipse(0, 0, rx, ry).fill({ color: ownerTint(true), alpha: 0.45 });
+  else g.poly([-rx * 1.1, 0, 0, -ry * 1.15, rx * 1.1, 0, 0, ry * 1.15]).fill({ color: ownerTint(false), alpha: 0.5 });
+}
+
+/**
+ * La enseña sobre un edificio con imágenes, con la forma del dibujo por código: cola de
+ * golondrina la propia, triángulo la ajena (RN-LOOK-004). `top` es su pie.
+ */
+function paintPennant(g: Graphics, top: number, isOwn: boolean): void {
+  const x = 0;
+  const t = top - 9;
+  g.moveTo(x, top).lineTo(x, t).stroke({ color: 0x4d3826, width: 1 });
+  const flag = isOwn ? [x, t, x + 8, t, x + 5.6, t + 2.4, x + 8, t + 4.8, x, t + 4.8] : [x, t, x + 8, t + 2.4, x, t + 4.8];
+  g.poly(flag).fill({ color: ownerTint(isOwn) }).stroke({ color: 0x000000, width: 0.6, alpha: 0.5 });
 }
 
 /** La barra de vida: sólo para lo herido. */

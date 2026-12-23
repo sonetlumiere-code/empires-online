@@ -15,6 +15,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { IsoScene } from '../render/scene';
+import { imagesEnabled } from '../render/art/imageLoad';
 import { projectAll, projectChanges } from '../render/projection';
 import { CameraController, panDirectionOf } from '../render/camera';
 import { watchSize } from '../render/stageSize';
@@ -86,6 +87,8 @@ export function GameCanvas({ serverTimeMs, onTileClick, onUnitClick, onCameraCen
           // Se pasa la FUNCIÓN, no el valor: la escena necesita el instante de
           // cada frame para interpolar.
           () => timeRef.current(),
+          // Las imágenes, sólo con `?arte=imagen` en la dirección (SPEC-WORLD-SPRITES §4.9).
+          { images: imagesEnabled(window.location.search) },
         );
         await s.mount(canvas, stage.clientWidth, stage.clientHeight);
 

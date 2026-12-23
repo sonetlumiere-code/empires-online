@@ -84,11 +84,22 @@ export function decorOf(terrain: TerrainArt, x: number, y: number, remaining: nu
   return out.sort((a, b) => a.y - b.y || a.x - b.x);
 }
 
+/**
+ * Una hoja de la que salen recortes (el atlas por código o uno de imagen): su tamaño en sus
+ * propias unidades, y cuántas de ellas caben en un píxel de escena (1 en el atlas por código,
+ * cuyos recortes ya están en píxeles de escena; su `resolution` en uno de imagen).
+ */
+export interface Sheet {
+  readonly width: number;
+  readonly height: number;
+  readonly scale: number;
+}
+
 class Builder {
   private readonly p: number[] = [];
   private readonly t: number[] = [];
   private readonly i: number[] = [];
-  constructor(private readonly plan: Layout) {}
+  constructor(private readonly plan: Pick<Sheet, 'width' | 'height'>) {}
 
   quad(pts: readonly number[], uv: readonly number[]): void {
     const base = this.p.length / 2;
@@ -97,12 +108,26 @@ class Builder {
     this.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
 
+  /** Un recorte con su ancla en (x, y) de la escena. */
+  sprite(f: Frame, x: number, y: number, scale: number): void {
+    const l = x - f.ax / scale;
+    const t = y - f.ay / scale;
+    const w = f.w / scale;
+    const h = f.h / scale;
+    this.quad([l, t, l + w, t, l + w, t + h, l, t + h], [f.x, f.y, f.x + f.w, f.y, f.x + f.w, f.y + f.h, f.x, f.y + f.h]);
+  }
+
+  get empty(): boolean {
+    return this.i.length === 0;
+  }
+
   get data(): MeshData {
     return { positions: new Float32Array(this.p), uvs: new Float32Array(this.t), indices: new Uint32Array(this.i) };
   }
 }
 
-const frameOf = (plan: Layout, name: string): Frame => {
+/** El recorte de un nombre en el atlas por código; falla si no lo tiene. */
+export const planFrame = (plan: Layout, name: string): Frame => {
   const f = plan.frames.get(name);
   if (!f) throw new Error(`dibujo sin sitio en el atlas: ${name}`);
   return f;
@@ -116,7 +141,7 @@ export function terrainMesh(chunk: ChunkTerrain, chunkSize: number, plan: Layout
       const x = chunk.cx * chunkSize + lx;
       const y = chunk.cy * chunkSize + ly;
       const kind = TERRAIN_ART[chunk.tiles[ly * chunk.size + lx] ?? -1] ?? 'grass';
-      const f = frameOf(plan, terrainName(kind, tileHash(x, y) % VARIANTS));
+      const f = planFrame(plan, terrainName(kind, tileHash(x, y) % VARIANTS));
       const c = worldToIso(x, y);
       const w = TILE_W / 2;
       const h = TILE_H / 2;
@@ -129,17 +154,43 @@ export function terrainMesh(chunk: ChunkTerrain, chunkSize: number, plan: Layout
   return b.data;
 }
 
-/** Los adornos de un chunk, de detrás a delante; `null` si no tiene ninguno. */
-export function decorMesh(
+/** Un adorno resuelto: de qué hoja sale, su recorte y, si la tiene aparte, su sombra. */
+export interface DecorPick {
+  readonly sheet: string;
+  readonly frame: Frame;
+  readonly shadow: Frame | null;
+}
+
+/** Los adornos de un chunk repartidos por hoja (SPEC-WORLD-SPRITES §4.1): una malla por hoja y otra con sus sombras. */
+export interface DecorMeshes {
+  readonly bodies: ReadonlyMap<string, MeshData>;
+  readonly shadows: ReadonlyMap<string, MeshData>;
+}
+
+/**
+ * Los adornos de un chunk, de detrás a delante, con una malla por cada hoja de la que salen:
+ * cada malla lleva una sola textura. Las sombras aparte van en la suya, por hoja.
+ */
+export function decorMeshes(
   chunk: ChunkTerrain,
   chunkSize: number,
-  plan: Layout,
+  sheets: ReadonlyMap<string, Sheet>,
+  pick: (name: string) => DecorPick,
   remainingAt: (x: number, y: number) => number,
-  /** Los tiles despejados: la zona urbana de una ciudad no lleva árboles ni rocas. */
   isClear: (x: number, y: number) => boolean = () => false,
-): MeshData | null {
-  const b = new Builder(plan);
-  let any = false;
+): DecorMeshes {
+  const bodies = new Map<string, Builder>();
+  const shadows = new Map<string, Builder>();
+  const builder = (to: Map<string, Builder>, key: string): Builder => {
+    let b = to.get(key);
+    if (!b) {
+      const sheet = sheets.get(key);
+      if (!sheet) throw new Error(`hoja desconocida: ${key}`);
+      b = new Builder(sheet);
+      to.set(key, b);
+    }
+    return b;
+  };
   // Por diagonales: lo que está más al fondo (menor x+y) se pinta antes.
   for (let d = 0; d <= 2 * (chunk.size - 1); d++) {
     for (let lx = Math.max(0, d - chunk.size + 1); lx <= Math.min(d, chunk.size - 1); lx++) {
@@ -149,15 +200,33 @@ export function decorMesh(
       const kind = TERRAIN_ART[chunk.tiles[ly * chunk.size + lx] ?? -1] ?? 'grass';
       if (isClear(x, y)) continue;
       for (const p of decorOf(kind, x, y, remainingAt(x, y))) {
-        any = true;
-        const f = frameOf(plan, p.name);
-        const l = p.x - f.ax;
-        const t = p.y - f.ay;
-        b.quad([l, t, l + f.w, t, l + f.w, t + f.h, l, t + f.h], [f.x, f.y, f.x + f.w, f.y, f.x + f.w, f.y + f.h, f.x, f.y + f.h]);
+        const got = pick(p.name);
+        const scale = (sheets.get(got.sheet) as Sheet | undefined)?.scale ?? 1;
+        builder(bodies, got.sheet).sprite(got.frame, p.x, p.y, scale);
+        if (got.shadow) builder(shadows, got.sheet).sprite(got.shadow, p.x, p.y, scale);
       }
     }
   }
-  return any ? b.data : null;
+  const done = (from: Map<string, Builder>): Map<string, MeshData> =>
+    new Map([...from].filter(([, b]) => !b.empty).map(([k, b]) => [k, b.data]));
+  return { bodies: done(bodies), shadows: done(shadows) };
+}
+
+/** La hoja del atlas por código en `decorMeshes`. */
+export const CODE_SHEET = 'code';
+
+/** Los adornos de un chunk con el atlas por código, de detrás a delante; `null` si no tiene ninguno. */
+export function decorMesh(
+  chunk: ChunkTerrain,
+  chunkSize: number,
+  plan: Layout,
+  remainingAt: (x: number, y: number) => number,
+  /** Los tiles despejados: la zona urbana de una ciudad no lleva árboles ni rocas. */
+  isClear: (x: number, y: number) => boolean = () => false,
+): MeshData | null {
+  const sheets = new Map([[CODE_SHEET, { width: plan.width, height: plan.height, scale: 1 }]]);
+  const m = decorMeshes(chunk, chunkSize, sheets, (name) => ({ sheet: CODE_SHEET, frame: planFrame(plan, name), shadow: null }), remainingAt, isClear);
+  return m.bodies.get(CODE_SHEET) ?? null;
 }
 
 /** Una ola cada tantos tiles de agua. */
@@ -166,7 +235,7 @@ const WAVE_EVERY = 3;
 /** Las olas de un chunk en un fotograma; `null` si no tiene agua que mover. */
 export function waveMesh(chunk: ChunkTerrain, chunkSize: number, plan: Layout, frame: number): MeshData | null {
   const b = new Builder(plan);
-  const f = frameOf(plan, waveName(frame));
+  const f = planFrame(plan, waveName(frame));
   let any = false;
   for (let ly = 0; ly < chunk.size; ly++) {
     for (let lx = 0; lx < chunk.size; lx++) {

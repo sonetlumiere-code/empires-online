@@ -4148,8 +4148,14 @@ protocolo, la base, los bots, el resto del arte, el suelo con imágenes, la inte
 1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones, `RN-LOOK-007` a `RN-LOOK-014` y ADR-054. Sin
    invariantes. La precisión de [SPEC-WORLD-LOOK](../specs/world-look.md) §2.
 2. **PENDIENTE** — La medida de antes (spec §4.10): la que E46 dejó sin hacer, con el panel del navegador a la vista.
-3. **PENDIENTE** — El cliente: el catálogo con dos fuentes, los atlas de imagen, la máscara, la sombra, las ocho
-   direcciones, el cadáver y el zoom, con sus tests.
+3. **A MEDIAS** — El cliente. **Hecho:** el catálogo con dos fuentes y los atlas que se cargan tras arrancar con
+   `?arte=imagen`, la máscara teñida, la capa de sombras, las ocho direcciones, el cadáver y los adornos con una malla por
+   atlas, con sus tests (`images.test.ts`, y `publicArt.test.ts` sobre los ficheros reales). **Falta:** el zoom. **Visto en
+   el navegador** (2026-12-23, con las imágenes encendidas): los siete ficheros cargan; el bosque con sus sombras en el
+   suelo; la casa en obras por tramos y terminada con su toldo azul; el aldeano parado y andando, girando con el camino,
+   con su peana, su anillo de selección y la sombra siempre hacia la derecha. **Sin comprobar en el navegador:** talar,
+   andar con carga, la muerte y el cadáver, la casa dañada y en ruinas, el tocón, una ciudad ajena (el tinte rojo),
+   `prefers-reduced-motion` y el fallo de un atlas.
 4. **HECHO** — La herramienta de arte (`tools/art`, Blender 5.3.1 sin interfaz) y el piloto: el aldeano (155 fotogramas:
    cinco direcciones por reposo, andar, andar con carga, talar y morir), la casa (seis estados) y cuatro árboles con sus
    tocones, en tres atlas de `apps/web/public/art` que pesan 960 KB juntos (Q6: 3 MB), con su procedencia en
