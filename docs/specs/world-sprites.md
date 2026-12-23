@@ -6,13 +6,13 @@ género, y un piloto de arte decide si esa manera de producirlas vale para todo 
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-WORLD-SPRITES` |
-| Estado | Draft (2026-12-23). Espera las decisiones de producto de §10; nada se implementa hasta entonces. |
-| Milestone | E47 Los sprites de imagen (se abre al aceptarla) |
+| Estado | Accepted (2026-12-23). Propuesta en `Draft` el mismo día; la persona usuaria aceptó las siete recomendaciones de §10. |
+| Milestone | E47 Los sprites de imagen |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [world-look.md](world-look.md) |
-| Decisiones | [ADR-005](../decisions/ADR-005-pixijs-renderer.md) sigue valiendo: PixiJS y el tile de 64 × 32. Dejó el pipeline de assets como «TBD»: lo fijaría un ADR nuevo en la aceptación (§4.2). No cambia el servidor, ni el protocolo, ni la base. |
-| Reemplaza a | — (si se acepta, precisa [world-look.md](world-look.md): su Q4, cuatro direcciones, y dos exclusiones de su §2, los archivos de imagen y el zoom) |
-| Invariantes | No asigna invariantes. Reglas nuevas propuestas: `RN-LOOK-007` a `RN-LOOK-014` (§4.11), que continúan la familia de [world-look.md](world-look.md). Cita [INV-SEC-001](../invariants/security.md#inv-sec-001) (§8). |
+| Decisiones | [ADR-005](../decisions/ADR-005-pixijs-renderer.md) sigue valiendo: PixiJS y el tile de 64 × 32. Dejó el pipeline de assets como «TBD»: lo fija [ADR-054](../decisions/ADR-054-art-asset-pipeline.md) (§4.2). No cambia el servidor, ni el protocolo, ni la base. |
+| Reemplaza a | — (precisa [world-look.md](world-look.md): su Q4, cuatro direcciones, y dos exclusiones de su §2, los archivos de imagen y el zoom) |
+| Invariantes | No asigna invariantes. Reglas nuevas: `RN-LOOK-007` a `RN-LOOK-014` (§4.11), que continúan la familia de [world-look.md](world-look.md). Cita [INV-SEC-001](../invariants/security.md#inv-sec-001) (§8). |
 
 ## 1. Objetivo
 
@@ -79,7 +79,8 @@ atlas de imagen. La escena sigue pidiendo por nombre y no sabe cuál le toca.
 
 ### 4.2 Cómo se hacen las imágenes
 
-La técnica del género, con herramientas libres y fuentes que caben en el repo (Q1, Q2):
+La técnica del género, con herramientas libres y fuentes que caben en el repo (Q1, Q2;
+[ADR-054](../decisions/ADR-054-art-asset-pipeline.md)):
 
 - **Una escena fija** para todo: cámara ortográfica a 30° de elevación y 45° de giro, calibrada para que un tile salga
   como un rombo de 64 × 32; luz desde la izquierda, como en la Q1 de [world-look.md](world-look.md).
@@ -126,7 +127,8 @@ El servidor mueve cada unidad por pasos de una casilla en ocho sentidos, y cada 
 dirección distinta. La unidad mira en la del paso que está dando; parada, en la última. Se generan cinco y las otras tres
 son su espejo.
 
-Al golpear o trabajar mira hacia donde venía: el cliente no sabe a quién golpea (§2).
+Al golpear o trabajar mira hacia donde venía: el cliente no sabe a quién golpea (§2). Las unidades que siguen con dibujo
+por código conservan sus cuatro direcciones.
 
 ### 4.7 Animaciones, muerte y cadáver
 
@@ -227,22 +229,24 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
 | Scripts (`node --test`) | El empaquetado y la validación del JSON, si se hacen en Node. |
 | En vivo | La medida de §4.10 y el repaso en el navegador del piloto encendido y apagado. La generación de las imágenes no corre en la CI: se repasa con la hoja de contactos. |
 
-## 10. Preguntas de producto (pendientes)
+## 10. Decisiones de producto (2026-12-23)
 
-Cada una con la recomendación del agente; **nada se acepta ni se implementa hasta que la persona usuaria decida**.
+La persona usuaria aceptó el 2026-12-23 las siete recomendaciones del agente. Cada fila deja la decisión (en negrita) y
+las alternativas que se descartaron. Son decisiones de producto, no de ingeniería: cambiarlas es cambiar la spec.
 
-| # | Pregunta | Recomendación y alternativas |
+| # | Pregunta | Decisión |
 |---|---|---|
-| Q1 | ¿Cómo se hacen las imágenes? | **Modelos 3D convertidos en imágenes con Blender, por script** (§4.2). Es la técnica del género y da las tres capas que hacen falta. Blender es libre y gratuito; no está en esta Mac: aceptar esto es dar el visto bueno a instalarlo. Alternativas: generar las imágenes 2D con un modelo de imagen (barato, pero las direcciones y los fotogramas no casan entre sí y no salen la máscara ni la sombra); seguir sólo con el dibujo por código (sin riesgo y sin volumen); 3D en tiempo real (zoom libre, pero es rehacer el render y revisar ADR-005). |
-| Q2 | ¿De dónde salen los modelos? | **Hechos por código por el agente, sin descargar nada.** La fuente es texto, la licencia no tiene dudas y no cuesta dinero. Es lo más incierto para las figuras: si el aldeano del piloto no convence, se vuelve a esta pregunta. Alternativas: modelos generados por un servicio de IA (mejores figuras; hay que pagar y leer su licencia); packs con licencia libre (rápido, pero con el estilo de otro). |
-| Q3 | ¿En cuántas direcciones miran las unidades? | **Ocho (cinco generadas y tres en espejo).** Con imágenes, una dirección más la genera el script, no una mano; y es de lo que más acerca al género. Cambia la Q4 de [world-look.md](world-look.md). Alternativa: seguir con cuatro (la mitad de peso; las diagonales se ven torcidas). |
-| Q4 | ¿Qué entra en el piloto? | **Un aldeano, una casa y un árbol, apagados hasta que los des por buenos** (§4.9). Alternativas: sólo el aldeano y la casa (más corto; el bosque se queda como hoy); además el suelo (obliga a hacer ya las transiciones entre terrenos); encendido desde el primer día (se vería mezclado con el dibujo por código). |
-| Q5 | ¿Entra el zoom? | **Sí, entre 0,5 y 2, por pasos** (§4.8). Con imágenes al doble, acercar es donde más se nota el volumen. Alternativas: dejarlo para el slice de la interfaz y el minimapa; sólo acercar, de 1 a 2 (sin el caso de la ventana grande). |
-| Q6 | ¿Qué rendimiento y qué peso se exigen? | **Lo de la Q5 de [world-look.md](world-look.md) (no ser peor que antes en los dos casos y 60 fps en el de una ciudad, en esta Mac) y 3 MB de descarga como mucho para el piloto.** Si no se llega, se anota y decides. Alternativa: sin tope de peso hasta ver el piloto. |
-| Q7 | ¿Se mantiene el estilo B? | **Sí en la paleta apagada, la luz desde la izquierda y las sombras marcadas; el contorno fino se decide al ver el piloto.** Con volumen puede sobrar, o seguir haciendo falta para que lo pequeño se lea. Alternativa: abrir otra vez la elección de estilo con muestras nuevas, antes del piloto. |
+| Q1 | ¿Cómo se hacen las imágenes? | **Modelos 3D convertidos en imágenes con Blender, por script** (§4.2, [ADR-054](../decisions/ADR-054-art-asset-pipeline.md)). Blender es libre y gratuito; la decisión lleva el visto bueno para instalarlo en la máquina de desarrollo. Descartadas: generar las imágenes 2D con un modelo de imagen (las direcciones y los fotogramas no casan y no salen la máscara ni la sombra); seguir sólo con el dibujo por código (sin volumen); 3D en tiempo real (rehacer el render y revisar ADR-005). |
+| Q2 | ¿De dónde salen los modelos? | **Hechos por código por el agente, sin descargar nada.** Es lo más incierto para las figuras: si el aldeano del piloto no convence, se vuelve a esta pregunta. Descartadas por ahora: modelos generados por un servicio de IA (hay que pagar y leer su licencia); packs con licencia libre (el estilo de otro). |
+| Q3 | ¿En cuántas direcciones miran las unidades? | **Ocho (cinco generadas y tres en espejo), en las unidades con imágenes.** Cambia la Q4 de [world-look.md](world-look.md). Descartada: seguir con cuatro. |
+| Q4 | ¿Qué entra en el piloto? | **Un aldeano, una casa y un árbol, apagados hasta que la persona los dé por buenos** (§4.9). Descartadas: sólo el aldeano y la casa; además el suelo (obliga a hacer ya las transiciones entre terrenos); encendido desde el primer día. |
+| Q5 | ¿Entra el zoom? | **Sí, entre 0,5 y 2, por pasos** (§4.8). Descartadas: dejarlo para el slice de la interfaz y el minimapa; sólo acercar, de 1 a 2. |
+| Q6 | ¿Qué rendimiento y qué peso se exigen? | **Lo de la Q5 de [world-look.md](world-look.md) (no ser peor que antes en los dos casos y 60 fps en el de una ciudad, en esta Mac) y 3 MB de descarga como mucho para el piloto.** Si no se llega, se anota y decide la persona. Descartada: sin tope de peso hasta ver el piloto. |
+| Q7 | ¿Se mantiene el estilo B? | **Sí en la paleta apagada, la luz desde la izquierda y las sombras marcadas; el contorno fino se decide al ver el piloto.** Descartada: abrir otra vez la elección de estilo con muestras nuevas, antes del piloto. |
 
 ## 11. Documentos relacionados
 
 - [world-look.md](world-look.md) — el catálogo, el atlas por código y las reglas `RN-LOOK-001` a `RN-LOOK-006`.
 - [frontend.md](../architecture/frontend.md) §6.4 y §7 — la cámara y el zoom, la escena, el orden de dibujo y el presupuesto.
-- [ADR-005](../decisions/ADR-005-pixijs-renderer.md) — PixiJS, el tile de 64 × 32 y el pipeline de assets pendiente.
+- [ADR-005](../decisions/ADR-005-pixijs-renderer.md) — PixiJS y el tile de 64 × 32.
+- [ADR-054](../decisions/ADR-054-art-asset-pipeline.md) — cómo se generan y se versionan las imágenes.

@@ -42,6 +42,10 @@ referencia de género, y eligió el **dibujo por código** (2026-12-01).
 - Sonido, interfaz nueva, zoom, clima, día y noche, retratos.
 - Edificios distintos por civilización (Q3) y la orientación al empezar (objetivos, costes, leyenda): otra spec.
 
+**Precisión (2026-12-23).** [SPEC-WORLD-SPRITES](world-sprites.md) trae los archivos de imagen y el zoom que aquí
+quedaban fuera, y pasa a ocho las direcciones de las unidades que tengan imágenes (Q4). El dibujo por código de esta spec
+sigue igual, con sus cuatro direcciones, y queda como respaldo de cada imagen.
+
 ## 3. Actores
 
 | Actor | Papel |
