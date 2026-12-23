@@ -4150,6 +4150,11 @@ protocolo, la base, los bots, el resto del arte, el suelo con imágenes, la inte
 2. **PENDIENTE** — La medida de antes (spec §4.10): la que E46 dejó sin hacer, con el panel del navegador a la vista.
 3. **PENDIENTE** — El cliente: el catálogo con dos fuentes, los atlas de imagen, la máscara, la sombra, las ocho
    direcciones, el cadáver y el zoom, con sus tests.
-4. **PENDIENTE** — La herramienta de arte y el piloto: el aldeano, la casa y el árbol, con su hoja de contactos y su
-   procedencia.
+4. **HECHO** — La herramienta de arte (`tools/art`, Blender 5.3.1 sin interfaz) y el piloto: el aldeano (155 fotogramas:
+   cinco direcciones por reposo, andar, andar con carga, talar y morir), la casa (seis estados) y cuatro árboles con sus
+   tocones, en tres atlas de `apps/web/public/art` que pesan 960 KB juntos (Q6: 3 MB), con su procedencia en
+   `index.json`. La calibración da el rombo de 128 × 64. **Lo que costó cada tipo** (spec §4.9), sin las esperas: la casa,
+   unos 35 min; el árbol y el tocón, unos 10 min; el aldeano, alrededor de 1 h; generar los tres atlas, menos de 4 min.
+   **Lo flojo:** el aldeano es sencillo, sin cara ni manos; de frente el andar se nota poco, y en las direcciones en
+   espejo el hacha y el tronco cambian de mano. El daño de la casa es discreto.
 5. **PENDIENTE** — Docs, la medida de después y el juicio del piloto por la persona usuaria (spec §4.9).
