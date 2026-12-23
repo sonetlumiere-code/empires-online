@@ -10,6 +10,7 @@
  * Ver ../../../../docs/architecture/frontend.md §7.4.1
  */
 import { isoToWorld, worldToIso, type Camera, type Point, type Tile } from './iso';
+import { DEFAULT_ZOOM, allowedZooms, clampZoom, nextZoom, zoomAround } from './zoom';
 
 /** Velocidad del desplazamiento con teclado, en píxeles de pantalla por segundo a zoom 1. */
 export const CAMERA_PAN_PX_PER_S = 900;
@@ -40,6 +41,8 @@ export function panDirectionOf(key: string): PanDirection | undefined {
 export interface WorldBounds {
   readonly width: number;
   readonly height: number;
+  /** El tamaño del chunk (del `session.welcome`): acota el zoom más lejano (RN-LOOK-012). */
+  readonly chunkSize?: number;
 }
 
 export class CameraController {
@@ -47,8 +50,46 @@ export class CameraController {
   private home: Tile | null = null;
   private bounds: WorldBounds | null = null;
   private readonly held = new Set<PanDirection>();
+  /** El tamaño de la vista en píxeles de pantalla; `null` hasta que se sabe. */
+  private viewport: { readonly width: number; readonly height: number } | null = null;
 
-  constructor(private readonly zoom = 1) {}
+  /** El paso de zoom (SPEC-WORLD-SPRITES §4.8): no se guarda, cada carga empieza en 1. */
+  constructor(private zoom = DEFAULT_ZOOM) {}
+
+  /** El zoom de ahora. */
+  zoomLevel(): number {
+    return this.zoom;
+  }
+
+  /** Los pasos que se ofrecen con esta ventana y este mundo (RN-LOOK-012). */
+  allowedZooms(): number[] {
+    return allowedZooms(this.viewport?.width ?? 0, this.viewport?.height ?? 0, this.bounds?.chunkSize ?? null);
+  }
+
+  /**
+   * El tamaño de la vista. Si con él el paso actual enseñaría más de lo que manda el
+   * servidor, sube al siguiente que quepa.
+   */
+  setViewport(width: number, height: number): void {
+    this.viewport = { width, height };
+    this.zoom = clampZoom(this.zoom, this.allowedZooms());
+  }
+
+  /**
+   * Un paso de zoom: `+1` acerca, `-1` aleja. El punto bajo `anchor` (píxeles de la vista;
+   * por defecto, su centro) no se mueve. Devuelve si cambió.
+   */
+  zoomStep(dir: 1 | -1, anchor?: Point): boolean {
+    const to = nextZoom(this.zoom, dir, this.allowedZooms());
+    if (to === this.zoom) return false;
+    if (this.center && anchor && this.viewport) {
+      const iso = worldToIso(this.center.x, this.center.y);
+      const c = zoomAround(iso, anchor, this.viewport.width, this.viewport.height, this.zoom, to);
+      this.center = this.clamp(isoToWorld(c.x, c.y));
+    }
+    this.zoom = to;
+    return true;
+  }
 
   /** Si la cámara ya tiene posición. Antes de la primera vez no hay nada que dibujar. */
   isPlaced(): boolean {
@@ -59,6 +100,7 @@ export class CameraController {
   setBounds(bounds: WorldBounds): void {
     this.bounds = bounds;
     if (this.center) this.center = this.clamp(this.center);
+    this.zoom = clampZoom(this.zoom, this.allowedZooms());
   }
 
   /** Centra la cámara en un tile del mundo. */

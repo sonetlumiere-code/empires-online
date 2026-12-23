@@ -229,6 +229,66 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
 | Scripts (`node --test`) | El empaquetado y la validación del JSON, si se hacen en Node. |
 | En vivo | La medida de §4.10 y el repaso en el navegador del piloto encendido y apagado. La generación de las imágenes no corre en la CI: se repasa con la hoja de contactos. |
 
+### 9.1 Precisiones de la implementación (2026-12-23)
+
+**El catálogo y los atlas.**
+
+- **El interruptor** (`RN-LOOK-014`) es `?arte=imagen` en la dirección de la página. Sin él no se crea la capa de sombras
+  ni se pide ningún fichero.
+- **Los ficheros** de `apps/web/public/art/`: `index.json` lista los atlas con su procedencia; cada atlas es un PNG y un
+  JSON con sus recortes, todo en píxeles de la imagen y a densidad 2. Un recorte lleva su ancla y, si los tiene, la
+  esquina de su máscara (del mismo tamaño) y el recorte de su sombra.
+- **Los nombres** de imagen son `img.unit.<TIPO>.<dirección>.<animación>.<n>`, `img.building.house.<estado>`,
+  `img.decor.tree.<v>` e `img.decor.stump.<v>`. Lo que cada tipo necesita para estar completo (`RN-LOOK-008`) vive en un
+  solo sitio, `imageNames.ts`: el aldeano, 155 nombres; la casa, seis; el árbol y el tocón, cuatro cada uno.
+- **El ancla puede caer fuera del recorte:** al caer, los pies del aldeano quedan un par de píxeles por debajo de su caja.
+  La validación pide el ancla a menos de una caja de su recorte.
+- **Los recortes no se solapan,** tampoco los de máscaras y sombras: un empaquetado que reutilizara recortes iguales no
+  pasaría la validación.
+- **Los tests de los ficheros reales** (`publicArt.test.ts`) piden además que la fuente de la procedencia exista en el repo
+  y que el total no pase de 3 MB (Q6). El empaquetado se hace en el script de Blender, no en Node: no tiene tests
+  propios, y lo que genera lo validan éstos.
+
+**El color, la sombra y las direcciones.**
+
+- **La máscara** llega con grises de 0,9 como mucho en lo iluminado: el azul y el rojo salen algo más oscuros que los de la
+  paleta. Las obras de la casa no llevan máscara.
+- **La casa** lleva encima de la imagen una enseña pequeña pintada por código, con la forma de siempre (cola de golondrina
+  la propia, triangular la ajena): sin ella sólo el color diría de quién es (`RN-LOOK-004`). Queda para el juicio del
+  piloto.
+- **La capa de sombras** va sobre el territorio y bajo los adornos y las entidades. Cada sombra se pinta opaca y la capa
+  entera se funde una vez, al 34 %, con un único filtro del tamaño de la vista. Las sombras de los árboles van en la
+  misma capa, no en su malla: con la opacidad en la malla, dos árboles juntos oscurecían el doble.
+- **La sombra de las direcciones en espejo** no es el espejo de la otra: se genera con la figura girada y se pinta sin
+  espejar, para que caiga siempre hacia la derecha.
+- **Andar** son 75 ms por fotograma: un ciclo por tile a la velocidad del aldeano. Con `prefers-reduced-motion`, un
+  fotograma fijo.
+- **Un aldeano parado con carga** se pinta en reposo y no enseña el fardo: la animación de carga es la de andar.
+- **En las direcciones en espejo** el hacha y el tronco cambian de mano.
+
+**El zoom.**
+
+- **Los pasos** son 0,5 · 0,75 · 1 · 1,5 · 2. Con la rueda no se mueve el punto bajo el cursor; con `+` y `−`, el centro.
+- **La rueda va por gestos:** 50 px acumulados dan un paso y el resto del gesto se ignora hasta una pausa de 200 ms, para
+  que la inercia de un trackpad no salte varios.
+- **El tope** (`RN-LOOK-012`): un paso por debajo de 1 sólo se ofrece si las esquinas de la vista caben en los 5 × 5 chunks
+  del servidor, esté donde esté el centro en su chunk. El radio, 2, está fijado en el cliente: el protocolo no lo manda.
+  En una ventana de 1920 × 1080 no se ofrece el 0,5. De 1 en adelante se ofrecen siempre.
+- **Los nombres de las ciudades y la cuenta atrás** conservan su tamaño en pantalla a cualquier paso; lo demás escala con
+  el mundo, y el HUD no.
+- **Las reducciones** (mipmaps) se generan para el atlas por código y para los de imagen. El filtro de las sombras va a la
+  resolución de la pantalla para no emborronarse a 2.
+- **Un fallo en la primera prueba en el navegador:** la escena escalaba su contenedor raíz sin multiplicar por el zoom la
+  posición de la cámara, y un paso de rueda mandaba la vista fuera del mundo. A zoom 1, el único que había, daba lo
+  mismo. Está en `rootTransform`, con su test contra `worldToScreen` a cada paso.
+
+**La herramienta de arte.**
+
+- **Blender 5.3.1.** El sol está a 48° de elevación y girado 15°: la sombra cae a la derecha y un poco hacia el fondo.
+- **El PNG lo escribe el script a mano,** sin la gestión de color de Blender: regenerar un atlas da el mismo fichero byte a
+  byte.
+- **Las hojas de contactos** salen a `tools/art/out/contact/`, fuera del repo.
+
 ## 10. Decisiones de producto (2026-12-23)
 
 La persona usuaria aceptó el 2026-12-23 las siete recomendaciones del agente. Cada fila deja la decisión (en negrita) y

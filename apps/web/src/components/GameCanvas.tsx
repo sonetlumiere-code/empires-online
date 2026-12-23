@@ -19,6 +19,7 @@ import { imagesEnabled } from '../render/art/imageLoad';
 import { projectAll, projectChanges } from '../render/projection';
 import { CameraController, panDirectionOf } from '../render/camera';
 import { watchSize } from '../render/stageSize';
+import { WheelZoom, zoomKeyOf } from '../render/zoom';
 import type { Point, Tile } from '../render/iso';
 import { homesOf, nextHome, ownCitiesOf } from '../state/multiCity';
 import { useWorldStore, type WorldState } from '../state/world';
@@ -90,6 +91,7 @@ export function GameCanvas({ serverTimeMs, onTileClick, onUnitClick, onCameraCen
           // Las imágenes, sólo con `?arte=imagen` en la dirección (SPEC-WORLD-SPRITES §4.9).
           { images: imagesEnabled(window.location.search) },
         );
+        cameraRef.current.setViewport(stage.clientWidth, stage.clientHeight);
         await s.mount(canvas, stage.clientWidth, stage.clientHeight);
 
         // Pudo desmontarse mientras se inicializaba: entonces se destruye sin
@@ -119,7 +121,11 @@ export function GameCanvas({ serverTimeMs, onTileClick, onUnitClick, onCameraCen
 
     // El tamaño es el del hueco, no el del lienzo ni el de la ventana: la barra y los
     // paneles también lo cambian (frontend.md §7.1).
-    const stopWatching = watchSize(stage, (width, height) => sceneRef.current?.resize(width, height));
+    // Con el tamaño se reevalúa el zoom más lejano que cabe (RN-LOOK-012).
+    const stopWatching = watchSize(stage, (width, height) => {
+      cameraRef.current.setViewport(width, height);
+      sceneRef.current?.resize(width, height);
+    });
 
     return () => {
       disposed = true;
@@ -192,6 +198,13 @@ export function GameCanvas({ serverTimeMs, onTileClick, onUnitClick, onCameraCen
         e.preventDefault(); // las flechas no deben desplazar la página
         return;
       }
+      // `+` y `-`: un paso de zoom alrededor del centro de la vista (SPEC-WORLD-SPRITES §4.8).
+      const zoom = zoomKeyOf(e.key);
+      if (zoom) {
+        camera.zoomStep(zoom);
+        e.preventDefault();
+        return;
+      }
       if (e.key === 'h' || e.key === 'H') {
         // «H» alterna entre las ciudades propias, la capital primero (SPEC-MULTI-CITY Q9).
         const s = useWorldStore.getState();
@@ -235,6 +248,16 @@ export function GameCanvas({ serverTimeMs, onTileClick, onUnitClick, onCameraCen
       if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
     };
     const onContextMenu = (e: MouseEvent) => e.preventDefault();
+    // La rueda sobre el lienzo: un paso por gesto, con el punto bajo el cursor quieto. El
+    // cambio es instantáneo, también sin `prefers-reduced-motion`.
+    const wheel = new WheelZoom();
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault(); // ni desplaza la página ni, con Ctrl, amplía el navegador
+      const rect = canvas.getBoundingClientRect();
+      const dir = wheel.push(e.deltaY, e.deltaMode, e.timeStamp, rect.height || 800);
+      if (dir === 0) return;
+      camera.zoomStep(dir, { x: e.clientX - rect.left, y: e.clientY - rect.top });
+    };
 
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
@@ -244,6 +267,7 @@ export function GameCanvas({ serverTimeMs, onTileClick, onUnitClick, onCameraCen
     canvas.addEventListener('pointerup', onPointerUp);
     canvas.addEventListener('pointercancel', onPointerUp);
     canvas.addEventListener('contextmenu', onContextMenu);
+    canvas.addEventListener('wheel', onWheel, { passive: false });
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
@@ -253,6 +277,7 @@ export function GameCanvas({ serverTimeMs, onTileClick, onUnitClick, onCameraCen
       canvas.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointercancel', onPointerUp);
       canvas.removeEventListener('contextmenu', onContextMenu);
+      canvas.removeEventListener('wheel', onWheel);
       camera.releaseAll();
     };
   }, []);

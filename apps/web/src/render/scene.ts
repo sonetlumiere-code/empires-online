@@ -15,7 +15,7 @@
  */
 import { AlphaFilter, Application, Container, Graphics, Rectangle, Text, type Sprite } from 'pixi.js';
 
-import { TILE_H, TILE_W, depthOf, screenToTile, worldToIso, type Camera, type Point, type Tile } from './iso';
+import { TILE_H, TILE_W, depthOf, rootTransform, screenToTile, worldToIso, type Camera, type Point, type Tile } from './iso';
 import type { CameraController } from './camera';
 import {
   chunkRectOf,
@@ -292,6 +292,8 @@ export class IsoScene {
 
   // La cámara de este frame: la usan el dibujo y el picking (frontend.md §7.4.1).
   private camera: Camera | null = null;
+  /** El zoom del último recorte: cambiarlo recalcula lo que se ve y la escala de los nombres. */
+  private lastZoom = 0;
 
   constructor(
     private readonly cameraController: CameraController,
@@ -329,7 +331,9 @@ export class IsoScene {
       // opacas y la capa entera se funde una vez (un solo filtro para toda la capa, no uno
       // por sprite): dos sombras que se cruzan no oscurecen el doble (§4.5).
       this.shadowLayer.eventMode = 'none';
-      this.shadowLayer.filters = [new AlphaFilter({ alpha: SHADOW_ALPHA })];
+      // A la resolución de la pantalla: con la de por defecto (1) se emborronaría a zoom 2 en
+      // pantallas de densidad 2.
+      this.shadowLayer.filters = [new AlphaFilter({ alpha: SHADOW_ALPHA, resolution: 'inherit' })];
       this.root.addChild(this.shadowLayer);
       const images = new ImageTextures();
       this.images = images;
@@ -463,8 +467,9 @@ export class IsoScene {
     if (!camera) return;
     const center = this.cameraController.centerWorld();
     if (center) this.callbacks.onCameraFrame?.(center);
-    this.root.position.set(camera.viewportWidth / 2 - camera.x, camera.viewportHeight / 2 - camera.y);
-    this.root.scale.set(camera.zoom);
+    const root = rootTransform(camera);
+    this.root.position.set(root.x, root.y);
+    this.root.scale.set(root.scale);
 
     // Un instante del servidor por frame, el mismo para todas las unidades; el
     // dt del ticker es lo que mide la continuidad (frontend.md §5.3).
@@ -474,7 +479,12 @@ export class IsoScene {
     // cambie de tile. Cuando cambia (o llega terreno), se sincronizan los
     // chunks dibujados y qué entidades se ven (frontend.md §7.4).
     const worldRect = visibleWorldRect(camera);
-    const moved = !rectEquals(this.worldRect, worldRect);
+    const zoomed = camera.zoom !== this.lastZoom;
+    const moved = zoomed || !rectEquals(this.worldRect, worldRect);
+    if (zoomed) {
+      this.lastZoom = camera.zoom;
+      for (const entry of this.cities.values()) this.scaleLabels(entry);
+    }
     if (moved || this.terrainDirty) {
       this.syncTerrain(worldRect);
       this.terrainDirty = false;
@@ -1105,6 +1115,18 @@ export class IsoScene {
     this.reconciler.forget(id);
   }
 
+  /**
+   * Los nombres y la cuenta atrás de una ciudad conservan su tamaño en pantalla con
+   * cualquier zoom: a 0,5 se encogerían hasta no leerse (SPEC-WORLD-SPRITES §4.8).
+   */
+  private scaleLabels(entry: CityEntry): void {
+    const k = this.lastZoom > 0 ? 1 / this.lastZoom : 1;
+    entry.label.scale.set(k);
+    entry.countdown.scale.set(k);
+    // Con cuenta atrás, el nombre sube una línea: una línea de pantalla.
+    entry.label.position.set(0, -TILE_H * 1.6 - (entry.countdown.visible ? 13 * k : 0));
+  }
+
   private upsertCity(city: SceneCity): void {
     let entry = this.cities.get(city.id);
     if (!entry) {
@@ -1131,6 +1153,7 @@ export class IsoScene {
       sprite.addChild(countdown);
 
       entry = { sprite, body, label, outline, countdown, art, shown: '', city };
+      this.scaleLabels(entry);
       this.paintCity(entry, city);
       this.paintAssault(entry, city);
       this.cities.set(city.id, entry);
@@ -1273,7 +1296,7 @@ export class IsoScene {
     if (!a) {
       entry.countdown.visible = false;
       entry.shown = '';
-      entry.label.position.set(0, -TILE_H * 1.6);
+      this.scaleLabels(entry);
       this.assaulted.delete(city.id);
       return;
     }
@@ -1286,7 +1309,7 @@ export class IsoScene {
     entry.shown = assaultCountdownText(a.endsAtMs, this.serverTimeMs());
     entry.countdown.text = entry.shown;
     // La cuenta atrás va justo encima del bloque y el nombre sube una línea.
-    entry.label.position.set(0, -TILE_H * 1.6 - 13);
+    this.scaleLabels(entry);
     this.assaulted.add(city.id);
   }
 

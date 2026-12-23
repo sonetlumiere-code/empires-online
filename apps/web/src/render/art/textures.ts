@@ -43,7 +43,8 @@ export class ArtTextures {
       if (!g) return null;
       g.scale(ATLAS_RESOLUTION, ATLAS_RESOLUTION);
       paintAtlas(g, plan);
-      const source = new CanvasSource({ resource: canvas, resolution: ATLAS_RESOLUTION, scaleMode: 'linear' });
+      // Con reducciones: por debajo de zoom 1 el atlas se ve sin dientes (SPEC-WORLD-SPRITES §4.8).
+      const source = new CanvasSource({ resource: canvas, resolution: ATLAS_RESOLUTION, scaleMode: 'linear', autoGenerateMipmaps: true });
       return new ArtTextures(plan, new Texture({ source }));
     } catch (err) {
       console.warn('no se pudo crear el atlas; la escena usa las siluetas', err);
@@ -111,7 +112,7 @@ export class ImageTextures {
   /** Sube un atlas que llegó y validó; devuelve los tipos que pasan a pintarse con imágenes. */
   add({ entry, atlas, image }: ArrivedAtlas<ImageResource>): ImageKind[] {
     const res = atlas.resolution;
-    const source = new ImageSource({ resource: image, resolution: res, scaleMode: 'linear' });
+    const source = new ImageSource({ resource: image, resolution: res, scaleMode: 'linear', autoGenerateMipmaps: true });
     const whole = new Texture({ source });
     // Los recortes van en píxeles de la imagen; Pixi los quiere en píxeles de escena.
     const cut = (c: Crop): Texture =>

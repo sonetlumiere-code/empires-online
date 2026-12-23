@@ -1229,7 +1229,7 @@ El picking (§7.5) usa la posición **dibujada**, la que el jugador ve.
 > `worldToIso`, `isoToWorld`, `isoToTile`, `worldToScreen` y `screenToTile` con las fórmulas de §6.2–§6.4, y
 > la cámara se aplica como `position` + `scale` del contenedor raíz. Tres diferencias con lo que sigue: el
 > rombo de un tile se dibuja **centrado** en `worldToIso(x, y)` —no colgado de su vértice superior—, por eso
-> `isoToTile` redondea (`floor(w + 0.5)`) en lugar de truncar; el zoom está fijo en 1 y la cámara la mueve el
+> `isoToTile` redondea (`floor(w + 0.5)`) en lugar de truncar; el zoom va por pasos (§6.4) y la cámara la mueve el
 > `CameraController` de §7.4.1, con su centro en tiles; y el tile pulsado **no** se acota al mundo antes de enviarlo. §6.5 se cumple.
 > Tests: `src/render/iso.test.ts` (fórmulas, inversa, redondeo, picking con zoom), sin el recorrido
 > exhaustivo de 512×512 de §12.1.
@@ -1308,6 +1308,25 @@ function screenToIso(cam: Camera, vw: number, vh: number, sx: number, sy: number
 ```
 
 En PixiJS esto se implementa como transformación del contenedor raíz del mundo (`position` + `scale`), no recalculando cada sprite. Rango de zoom: 0.5 a 2.0, con paso discreto; fuera de ese rango los atlas se ven mal y el culling deja de compensar.
+
+> **El zoom (2026-12-23, [SPEC-WORLD-SPRITES](../specs/world-sprites.md) §4.8, E47).** Pasos fijos 0,5 · 0,75 · 1 ·
+> 1,5 · 2 (`ZOOM_STEPS`, `src/render/zoom.ts`, puro); arranca en 1 y no se guarda. La rueda sobre el lienzo (un
+> listener `{ passive: false }` que llama a `preventDefault`) y las teclas `+`/`=` y `-` cambian un paso; las teclas se
+> ignoran con el foco en un campo o con `Ctrl`/`Meta`/`Alt`, como las de desplazamiento. La rueda va por gestos
+> (`WheelZoom`): acumula 50 px y da un paso, e ignora el resto del gesto hasta una pausa de 200 ms, para que la inercia
+> de un trackpad no salte varios pasos. Con la rueda, el punto bajo el cursor no se mueve (`zoomAround`); con el
+> teclado, el centro. El cambio es instantáneo siempre, también sin `prefers-reduced-motion`. El zoom vive en el
+> `CameraController` (`zoomStep`, `setViewport`), y la escena coloca y escala su contenedor raíz con `rootTransform`
+> (`src/render/iso.ts`), probado contra `worldToScreen` a cada paso. El paso más lejano se acota con la ventana: un paso por debajo de
+> 1 sólo se ofrece si las esquinas de la vista quedan dentro de los 5 × 5 chunks que manda el servidor, esté donde esté
+> el centro en su chunk (`allowedZooms`: `medio alto / TILE_H + medio ancho / TILE_W ≤ radio · chunkSize − ½`, con el
+> radio por defecto del servidor, 2, porque el protocolo no lo dice). De 1 en adelante siempre se ofrecen: acercar no
+> enseña más. Al cambiar el tamaño del hueco, si el paso actual deja de caber, sube al siguiente que quepa; en
+> 1920 × 1080 con chunks de 32, 0,5 no cabe. Los atlas (el pintado por código y los de imagen) llevan reducciones
+> (`autoGenerateMipmaps`). Los nombres de las ciudades y su cuenta atrás conservan su tamaño en pantalla a cualquier
+> paso (se contraescalan); las barras, peanas y enseñas escalan con el mundo. El filtro de la capa de sombras va a la
+> resolución de la pantalla (`'inherit'`), para que no se emborrone a 2. El retraso de `session.view` (hasta 1 s)
+> sigue como antes: deprisa, el borde vacío puede asomar un instante, también a zoom 1.
 
 Pipeline completo de un clic:
 
@@ -1510,7 +1529,7 @@ una tecla que vuelve al centro urbano.
 
 **Estado de la cámara.** Un `CameraController` (`src/render/camera.ts`, sin Pixi ni DOM) guarda el **centro en
 coordenadas de mundo continuas** (tiles fraccionarios), no en píxeles: así el recorte a los límites del mundo y
-el cálculo del chunk son aritmética de tiles. El zoom sigue fijo en 1. La cámara se construye a partir de ese
+el cálculo del chunk son aritmética de tiles. Guarda también el zoom (§6.4). La cámara se construye a partir de ese
 centro en cada frame (`worldToIso`), y el picking usa la misma cámara del frame.
 
 | Regla | Valor |
@@ -1540,7 +1559,7 @@ Una cámara que el jugador arrastra deprisa cruza varios chunks por segundo; con
 lo sumo un `session.view` por segundo, y cada uno lleva el centro más reciente. El coste en el servidor es un
 `RequestSnapshot` por segundo y jugador en el peor caso, muy por debajo del *token bucket* de 20/s.
 
-Lo que esta sección **no** hace, a propósito: zoom, desplazamiento por el borde de la pantalla, minimapa, y
+Lo que esta sección **no** hace, a propósito: desplazamiento por el borde de la pantalla, minimapa, y
 `entity.spawn` / `entity.despawn` incrementales al cambiar de área (el servidor responde con un snapshot,
 [../specs/websocket-protocol.md](../specs/websocket-protocol.md) §7.3). Consecuencia visible: lejos de casa, el
 HUD cuenta sólo las unidades propias que hay en el área, porque el store sólo replica el área. Una unidad que

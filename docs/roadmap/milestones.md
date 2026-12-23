@@ -4148,14 +4148,17 @@ protocolo, la base, los bots, el resto del arte, el suelo con imágenes, la inte
 1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones, `RN-LOOK-007` a `RN-LOOK-014` y ADR-054. Sin
    invariantes. La precisión de [SPEC-WORLD-LOOK](../specs/world-look.md) §2.
 2. **PENDIENTE** — La medida de antes (spec §4.10): la que E46 dejó sin hacer, con el panel del navegador a la vista.
-3. **A MEDIAS** — El cliente. **Hecho:** el catálogo con dos fuentes y los atlas que se cargan tras arrancar con
-   `?arte=imagen`, la máscara teñida, la capa de sombras, las ocho direcciones, el cadáver y los adornos con una malla por
-   atlas, con sus tests (`images.test.ts`, y `publicArt.test.ts` sobre los ficheros reales). **Falta:** el zoom. **Visto en
-   el navegador** (2026-12-23, con las imágenes encendidas): los siete ficheros cargan; el bosque con sus sombras en el
-   suelo; la casa en obras por tramos y terminada con su toldo azul; el aldeano parado y andando, girando con el camino,
-   con su peana, su anillo de selección y la sombra siempre hacia la derecha. **Sin comprobar en el navegador:** talar,
-   andar con carga, la muerte y el cadáver, la casa dañada y en ruinas, el tocón, una ciudad ajena (el tinte rojo),
-   `prefers-reduced-motion` y el fallo de un atlas.
+3. **HECHO** — El cliente: el catálogo con dos fuentes y los atlas que se cargan tras arrancar con `?arte=imagen`, la
+   máscara teñida, la capa de sombras, las ocho direcciones, el cadáver, los adornos con una malla por atlas y el zoom
+   por pasos entre 0,5 y 2, con sus tests (`images.test.ts`, `zoom.test.ts`, `iso.test.ts` y `publicArt.test.ts` sobre los
+   ficheros reales). **Visto en el navegador** (2026-12-23, con las imágenes encendidas): los siete ficheros cargan; el
+   bosque con sus sombras en el suelo; la casa en obras por tramos y terminada con su toldo azul; el aldeano parado,
+   andando y girando con el camino, talando y volviendo con la carga, con su peana, su anillo y la sombra siempre hacia la
+   derecha; el zoom con la rueda a 2 (nítido, con el nombre de la ciudad a su tamaño) y a 0,5 (otra ciudad con sus
+   unidades en rojo), y el clic sobre una unidad con la vista alejada. La primera prueba del zoom encontró un fallo: la
+   vista se iba fuera del mundo (spec §9.1). **Sin comprobar en el navegador:** la muerte y el cadáver, la casa dañada y
+   en ruinas, el tocón, `prefers-reduced-motion`, el fallo de un atlas, las teclas `+` y `−`, un trackpad y el tope del
+   zoom en una ventana grande.
 4. **HECHO** — La herramienta de arte (`tools/art`, Blender 5.3.1 sin interfaz) y el piloto: el aldeano (155 fotogramas:
    cinco direcciones por reposo, andar, andar con carga, talar y morir), la casa (seis estados) y cuatro árboles con sus
    tocones, en tres atlas de `apps/web/public/art` que pesan 960 KB juntos (Q6: 3 MB), con su procedencia en
