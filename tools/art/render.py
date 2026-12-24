@@ -74,7 +74,12 @@ def main():
     ap.add_argument('--no-sheets', action='store_true')
     ap.add_argument('--dirs', help='sólo estas direcciones (prueba rápida del aldeano), separadas por comas')
     ap.add_argument('--anims', help='sólo estas animaciones (prueba rápida del aldeano)')
+    ap.add_argument('--samples', nargs='*', help='las muestras de los edificios v2, en out/samples/ (detail, A, A2, B, D, C)')
     args = ap.parse_args(argv)
+    if args.samples is not None:
+        import samples
+        samples.run(args.samples)
+        return
     if args.calibrate:
         calibrate()
         return
