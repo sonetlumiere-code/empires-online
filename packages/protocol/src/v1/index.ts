@@ -18,6 +18,7 @@ export * from './server.js';
 export * from './civilizations.js';
 export * from './units.js';
 export * from './technologies.js';
+export * from './cityLayout.js';
 
 /** Límites del transporte. Deben coincidir con la configuración `EO_WS_*` del servidor. */
 export const TRANSPORT_LIMITS = {
