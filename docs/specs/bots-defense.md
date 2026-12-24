@@ -117,7 +117,7 @@ Continúan las de [bots-ram-stone.md](bots-ram-stone.md).
 | ID | Regla |
 |---|---|
 | `RN-BOT-029` | El constructor tiene `guards` guerreros según su era. |
-| `RN-BOT-030` | Los guardias parados fuera del radio de respuesta del centro de su ciudad se mandan a un tile dentro de él; al caer la capital, los guardias y los aldeanos que el bot veía se apuntan como varados y vuelven. |
+| `RN-BOT-030` | Los guardias parados fuera del radio de respuesta del centro de su ciudad se mandan a un tile dentro de él; al caer la capital, los guardias y los aldeanos que el bot veía se apuntan como varados y vuelven. **Precisión (2026-12-24, [city-scale.md](city-scale.md), [ADR-055](../decisions/ADR-055-city-footprint-and-slots.md); vale desde su implementación):** el radio de respuesta pasa a 6 y los puestos de guardia quedan fuera del bloque de 7 × 7. |
 | `RN-BOT-031` | Con un asalto o un golpe de asedio reciente sobre la ciudad propia, el constructor entrena guardias antes que cualquier otro gasto. |
 | `RN-BOT-032` | La partida no manda derribar la muralla en obra en el despertar en que puede plantar el estandarte, ni con el portaestandarte de camino. Precisa `RN-BOT-016`. |
 | `RN-BOT-033` | Mientras su ciudad lleva un asalto ajeno, el constructor manda a sus guardias parados a atacar al portaestandarte. |

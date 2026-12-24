@@ -4172,3 +4172,33 @@ protocolo, la base, los bots, el resto del arte, el suelo con imágenes, la inte
    2026-12-23. **Pendientes:** la medida de después, a zoom 1 y a 0,5 (con la del entregable 2), y el juicio del piloto por
    la persona usuaria (spec §4.9): mirarlo en el navegador con `?arte=imagen` y decidir si el resto del arte se hace así.
    El contorno fino (Q7) y la enseña de la casa se deciden en ese juicio.
+
+## E48 — La ciudad a escala
+
+**Estado: EN CURSO (2026-12-24)**, en la rama `claude/slice-edificios`, abierta sobre la de E47 (que sigue sin fusionar).
+Contrato: [SPEC-CITY-SCALE](../specs/city-scale.md), propuesta y aceptada el 2026-12-24: la persona usuaria juzgó el piloto
+de E47 («los edificios aún no se parecen a los del género y deben ser más grandes»), vio cinco maquetas de tamaño y aceptó
+las siete decisiones con la recomendación del agente. Con [ADR-055](../decisions/ADR-055-city-footprint-and-slots.md) e
+[INV-CITY-027](../invariants/city.md#inv-city-027).
+
+**Objetivo.** Que los edificios tengan el tamaño del género sin cambiar las reglas de la ciudad, y que los primeros se
+vean con imágenes de un juego de modelos más rico.
+
+**Alcance.** El bloque urbano de 7 × 7 con nueve huecos y el ancla de cada edificio (`RN-SCALE-001` a `RN-SCALE-003`); las
+distancias a las huellas, el anillo, los guardias, el castillo y la fundación (`RN-SCALE-004` a `RN-SCALE-008`); la
+migración de las ciudades que existen (`RN-SCALE-009`); la tabla de huecos compartida (`RN-SCALE-010`); el cliente, los
+bots y el humo; la casa, el centro urbano y el mercado con imágenes. **No entra** (spec §2): la colocación libre,
+edificios nuevos, el resto del arte de edificios y la medida de los fps de E47.
+
+### Entregables
+
+1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones, `RN-SCALE-001` a `RN-SCALE-010`, ADR-055 e
+   INV-CITY-027 registrado sin cobertura. Las precisiones de `city`, `economy-wood`, `combat-pillage`, `combat-siege`,
+   `castle-age` y `bots-defense`, que valen desde la implementación.
+2. **PENDIENTE** — Primera entrega, la escala: el servidor (el bloque, los huecos, las distancias, la fundación y la
+   migración), el cliente con el dibujo por código ampliado a cada hueco, los bots y el humo, con sus tests y goldens.
+3. **PENDIENTE** — El informe de las ciudades que existen (Q5) y la migración del mundo de desarrollo.
+4. **PENDIENTE** — Segunda entrega, las imágenes: la casa, el centro urbano y el mercado a la escala de su hueco, con sus
+   estados.
+5. **PENDIENTE** — Docs, verificación completa, mutación de INV-CITY-027, la medida del viaje de recolección (Q3) y la
+   prueba en vivo.

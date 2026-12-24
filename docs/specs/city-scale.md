@@ -6,13 +6,13 @@ primeros edificios se estrenan con imágenes de un juego de modelos nuevo.
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-CITY-SCALE` |
-| Estado | Draft (2026-12-24). Espera las decisiones de producto de §10; nada se implementa hasta entonces. |
-| Milestone | E48 La ciudad a escala (se abre al aceptarla) |
+| Estado | Accepted (2026-12-24). Propuesta en `Draft` el mismo día; la persona usuaria vio las maquetas y aceptó las siete recomendaciones de §10. |
+| Milestone | E48 La ciudad a escala |
 | Canon | §1.3 (el servidor es la única verdad), §10 (geometría rectangular), §12 (persistencia), §13 (protocolo), §19 (niveles de test) |
 | Depende de | [city.md](city.md), [economy-wood.md](economy-wood.md), [combat-pillage.md](combat-pillage.md), [combat-siege.md](combat-siege.md), [siege-engines.md](siege-engines.md), [castle-age.md](castle-age.md), [city-fall.md](city-fall.md), [bots-defense.md](bots-defense.md), [bots-assault.md](bots-assault.md), [world-sprites.md](world-sprites.md) |
-| Decisiones | Pediría un ADR nuevo en la aceptación: la huella de la ciudad y de sus huecos. [ADR-048](../decisions/ADR-048-siege-engines-and-wall.md) (la muralla, en el tile del centro) y [ADR-054](../decisions/ADR-054-art-asset-pipeline.md) (cómo se hacen las imágenes) siguen valiendo. |
-| Reemplaza a | — (si se acepta, precisa la geometría de [city.md](city.md) y las distancias de las specs de las que depende, §4.9) |
-| Invariantes | Propone uno nuevo de la familia `INV-CITY` (§8). Precisa [INV-CITY-008](../invariants/city.md#inv-city-008) e [INV-SAFE-006](../invariants/territory.md#inv-safe-006). Reglas nuevas propuestas: `RN-SCALE-001` a `RN-SCALE-010` (§4.10). |
+| Decisiones | [ADR-055](../decisions/ADR-055-city-footprint-and-slots.md): la huella de la ciudad y de sus huecos. [ADR-048](../decisions/ADR-048-siege-engines-and-wall.md) (la muralla, en el tile del centro) y [ADR-054](../decisions/ADR-054-art-asset-pipeline.md) (cómo se hacen las imágenes) siguen valiendo. |
+| Reemplaza a | — (precisa la geometría de [city.md](city.md) y las distancias de las specs de las que depende, §4.9) |
+| Invariantes | Registra [INV-CITY-027](../invariants/city.md#inv-city-027) (§8), sin cobertura hasta la implementación. Precisa [INV-CITY-008](../invariants/city.md#inv-city-008) e [INV-SAFE-006](../invariants/territory.md#inv-safe-006). Reglas nuevas: `RN-SCALE-001` a `RN-SCALE-010` (§4.10). |
 
 ## 1. Objetivo
 
@@ -59,8 +59,7 @@ primeros edificios de un juego de modelos más rico.
 
 ## 4. Modelo
 
-Los números de esta sección son los de la opción recomendada en Q1, el bloque de 7 × 7. Con otra opción cambian los
-números, no las reglas.
+Los números de esta sección son los del bloque de 7 × 7 (Q1, [ADR-055](../decisions/ADR-055-city-footprint-and-slots.md)).
 
 ### 4.1 El bloque y los huecos
 
@@ -98,7 +97,7 @@ guarnición ya miden hasta el borde del bloque y no cambian.
 ### 4.4 La respuesta y el castillo
 
 - **Los guardias** responden hoy si están a 4 tiles o menos del centro: tres tiles más allá del borde del bloque. Conservan
-  ese margen, medido desde el borde del bloque nuevo.
+  ese margen: `EO_COMBAT_GUARD_RADIUS_TILES`, que se sigue midiendo al centro, pasa de 4 a 6 por defecto.
 - **El castillo** dispara hoy a 5 tiles de su tile, y desde cualquier hueco cubre toda su ciudad. Con el bloque de 7 × 7
   ya no llegaría al lado contrario. Se mide desde su hueco y su alcance sube lo justo para volver a cubrirla (Q4).
 
@@ -181,9 +180,9 @@ Ningún evento ni mensaje nuevo. La precisión de `x, y` (§4.7) se anota en
 
 ## 8. Invariantes
 
-- **Uno nuevo, de la familia `INV-CITY`:** dos edificios en pie no comparten ningún tile, y ninguno sale del bloque de su
-  ciudad. Hoy lo garantiza el índice único por tile; con huecos lo garantiza que sólo se acepten anclas. Se registra, sin
-  cobertura, al aceptar.
+- **[INV-CITY-027](../invariants/city.md#inv-city-027), nuevo:** dos edificios en pie no comparten ningún tile, y ninguno
+  sale del bloque de su ciudad. Hoy lo garantiza el índice único por tile; con huecos lo garantiza que sólo se acepten
+  anclas. Registrado sin cobertura el 2026-12-24.
 - **[INV-CITY-008](../invariants/city.md#inv-city-008)** (las zonas urbanas de dos ciudades no se solapan) sigue valiendo
   con la separación de 24: entre dos bloques quedan 17 tiles.
 - **[INV-SAFE-006](../invariants/territory.md#inv-safe-006)** (ninguna zona segura pisa una zona urbana) se comprueba contra
@@ -204,21 +203,22 @@ Ningún evento ni mensaje nuevo. La precisión de `x, y` (§4.7) se anota en
 | Humo | Sus coordenadas de ciudad salen de la misma función. |
 | En vivo | La ciudad migrada y una recién fundada, en el navegador. |
 
-## 10. Preguntas de producto (pendientes)
+## 10. Decisiones de producto (2026-12-24)
 
-Cada una con la recomendación del agente; **nada se acepta ni se implementa hasta que la persona usuaria decida**. Las
-maquetas de la Q1 (las cinco opciones a la misma escala, con el juego de modelos nuevo) se enseñaron en el chat el
-2026-12-24; se regeneran con `blender -b -P tools/art/render.py -- --samples`.
+La persona usuaria vio el 2026-12-24 las cinco maquetas de la Q1 (se regeneran con
+`blender -b -P tools/art/render.py -- --samples`) y aceptó las siete recomendaciones del agente. Cada fila deja la
+decisión (en negrita) y las alternativas que se descartaron. Son decisiones de producto, no de ingeniería: cambiarlas es
+cambiar la spec.
 
-| # | Pregunta | Recomendación y alternativas |
+| # | Pregunta | Decisión |
 |---|---|---|
-| Q1 | ¿Cuánto crecen los edificios? | **El bloque de 7 × 7: el centro urbano de 3 × 3 y los demás edificios de 2 × 2.** Es el tamaño del género con el menor cambio: conserva el tile central y cabe en el terreno que cada ciudad ya tiene despejado. Alternativas: sólo dibujarlos más grandes (no toca el servidor, pero se tapan entre sí y apenas ganan un 50 %); huecos de 2 × 2 con el bloque de 6 × 6 (sin tile central: todas las distancias quedan desiguales entre lados); huecos de 3 × 3 con el bloque de 9 × 9 (los más grandes, pero el bloque se sale del terreno despejado y descoloca guardias, castillo y depósito); colocación libre por aldeanos (lo más cercano al género y lo más caro: rehace la ciudad, el asedio y los bots; otro slice). |
-| Q2 | ¿Se puede andar por dentro de la ciudad? | **No: el bloque sigue cerrado, como hoy.** Abrir calles cambia el saqueo, el asalto y la guarnición, que cuentan con un borde. Alternativa: calles transitables entre los huecos. |
-| Q3 | ¿Se acepta que recolectar sea algo más lento? | **Sí, y se mide.** El rodeo al depósito alarga cada viaje unos segundos sobre los 35 de hoy; si la medida dice que frena demasiado, se ajusta en el equilibrio. Alternativa: que el aldeano entregue en el lado más cercano, que es cambiar la regla del depósito. |
-| Q4 | ¿El castillo cubre toda su ciudad? | **Sí: mide desde su hueco y su alcance sube de 5 a 6.** Cubre a quien ataque desde cualquier lado, como hoy. Alternativa: dejarlo en 5 y que sólo defienda su mitad. |
-| Q5 | ¿Qué pasa con las ciudades que ya existen? | **Se migran en su sitio, con un informe previo.** No hay jugadores todavía, sólo el mundo de desarrollo y los bots. Las que el informe marque (sin anillo transitable o pegadas a una zona segura) se listan y decides tú: borrarlas o resembrarlas. Alternativa: borrar el mundo de desarrollo y sembrarlo de nuevo. |
-| Q6 | ¿Qué edificios estrenan imagen? | **La casa, el centro urbano y el mercado.** Son los que más se ven. El taller, el castillo y la muralla siguen con su dibujo por código, ampliado, hasta el slice siguiente. Alternativas: los seis de una vez (el doble de arte antes de ver el primero en el juego); ninguno todavía (primero la escala, con todo por código). |
-| Q7 | ¿En cuántas entregas? | **Dos: primero la escala, con el dibujo por código ampliado; después, las imágenes.** Se puede jugar desde la primera y el cambio del servidor se prueba solo. Alternativa: una sola. |
+| Q1 | ¿Cuánto crecen los edificios? | **El bloque de 7 × 7: el centro urbano de 3 × 3 y los demás edificios de 2 × 2** ([ADR-055](../decisions/ADR-055-city-footprint-and-slots.md)). Descartadas: sólo dibujarlos más grandes (se tapan entre sí); huecos de 2 × 2 con el bloque de 6 × 6 (sin tile central); huecos de 3 × 3 con el bloque de 9 × 9 (se sale del terreno despejado y descoloca guardias, castillo y depósito); colocación libre por aldeanos (otro slice). |
+| Q2 | ¿Se puede andar por dentro de la ciudad? | **No: el bloque sigue cerrado, como hoy.** Descartada: calles transitables entre los huecos. |
+| Q3 | ¿Se acepta que recolectar sea algo más lento? | **Sí, y se mide.** Si la medida dice que frena demasiado, se ajusta en el equilibrio. Descartada: que el aldeano entregue en el lado más cercano. |
+| Q4 | ¿El castillo cubre toda su ciudad? | **Sí: mide desde su hueco y su alcance sube de 5 a 6.** Descartada: dejarlo en 5 y que sólo defienda su mitad. |
+| Q5 | ¿Qué pasa con las ciudades que ya existen? | **Se migran en su sitio, con un informe previo.** Las que el informe marque se listan y decide la persona: borrarlas o resembrarlas. Descartada: borrar el mundo de desarrollo y sembrarlo de nuevo. |
+| Q6 | ¿Qué edificios estrenan imagen? | **La casa, el centro urbano y el mercado.** El taller, el castillo y la muralla siguen con su dibujo por código, ampliado, hasta el slice siguiente. Descartadas: los seis de una vez; ninguno todavía. |
+| Q7 | ¿En cuántas entregas? | **Dos: primero la escala, con el dibujo por código ampliado; después, las imágenes.** Descartada: una sola. |
 
 ## 11. Documentos relacionados
 

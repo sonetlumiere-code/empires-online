@@ -133,7 +133,8 @@ Con esos números, un guerrero solo (60 de vida) cae en seis disparos, 10 s desp
 golpes de asedio sobre una casa de 150 (`RN-COMBAT-031`): un guerrero suelto no derriba nada en una ciudad con
 castillo. Seis guerreros juntos derriban el castillo (1 000 de vida) en unos 40 s, perdiendo tres por el camino. El
 legionario cae con el undécimo disparo; el arquero a caballo, que asedia desde tres tiles, sigue al alcance del
-castillo, porque ningún tile de la zona urbana está a más de dos de otro.
+castillo, porque ningún tile de la zona urbana está a más de dos de otro. **Precisión (2026-12-24, [city-scale.md](city-scale.md); vale
+desde su implementación):** con el bloque de 7 × 7 lo sigue estando porque el castillo mide desde su hueco y alcanza 6.
 
 ### 4.4 Lo que el castillo no cambia
 
@@ -166,7 +167,7 @@ automática (cada uno defiende lo suyo) y evita que un castillo arrastre a su du
 | `RN-CASTLE-001` | `city.advance` desde `IRON_AGE` pasa a `CASTLE_AGE` cobrando madera, piedra y bienes ajenos en cualquier mezcla, nunca el propio, con las reglas de `RN-ECON-024` a `RN-ECON-028`; desde `CASTLE_AGE` responde `NOT_IMPLEMENTED`. |
 | `RN-CASTLE-002` | El castillo pide la Edad de los Castillos, un tile libre de la zona urbana y que la ciudad no tenga otro en pie; si no, `INVALID_TARGET`. |
 | `RN-CASTLE-003` | El castillo cobra su coste al confirmarse el encargo, con su efecto, y aplica `production.speed` a su obra; no da población. |
-| `RN-CASTLE-004` | Un castillo completo golpea, en la fase 4 y con la resolución simultánea, a una sola unidad por disparo: la más cercana de las que, a su alcance, atacan a una unidad de su dueño, saquean su almacén o derriban uno de sus edificios; a igual distancia, la de menor `id`. |
+| `RN-CASTLE-004` | Un castillo completo golpea, en la fase 4 y con la resolución simultánea, a una sola unidad por disparo: la más cercana de las que, a su alcance, atacan a una unidad de su dueño, saquean su almacén o derriban uno de sus edificios; a igual distancia, la de menor `id`. **Precisión (2026-12-24, [city-scale.md](city-scale.md), [ADR-055](../decisions/ADR-055-city-footprint-and-slots.md); vale desde su implementación):** el castillo mide desde su hueco y su alcance pasa de 5 a 6 (`RN-SCALE-007`). |
 | `RN-CASTLE-005` | El castillo nunca golpea a una unidad de un jugador en paz con su dueño, oculta, en una Safe Zone o de un jugador `PROTECTED`. |
 | `RN-CASTLE-006` | Un disparo del castillo no despierta la respuesta automática, no carga botín y aplica la reducción de la tierra afín como cualquier golpe. |
 | `RN-CASTLE-007` | El castillo se asedia como cualquier edificio de la ciudad; derribado, deja de disparar en el tick en que cae y se puede volver a construir. |

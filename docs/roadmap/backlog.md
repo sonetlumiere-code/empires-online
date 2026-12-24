@@ -80,6 +80,7 @@ siendo el registro de lo comprometido, pero conviene leerlo sabiendo qué queda 
 | E45 La defensa del constructor | **Completado** (2026-12-01). En `main` desde la fusión `de29006`, con la CI en verde; la ejecución larga de 3 h espera al 2026-12-03. Detalle en [milestones.md](milestones.md) §E45; contrato en [SPEC-BOTS-DEFENSE](../specs/bots-defense.md). |
 | E46 El aspecto del mundo | **En curso** (2026-12-02). En `main` desde la fusión `4738e64`, con la CI en verde; faltan la medida de los fps y el repaso en el navegador. Detalle en [milestones.md](milestones.md) §E46; contrato en [SPEC-WORLD-LOOK](../specs/world-look.md). |
 | E47 Los sprites de imagen | **En curso** (2026-12-23). Aceptada ese día; en la rama `claude/slice-sprites-imagen`. Detalle en [milestones.md](milestones.md) §E47; contrato en [SPEC-WORLD-SPRITES](../specs/world-sprites.md); [ADR-054](../decisions/ADR-054-art-asset-pipeline.md). |
+| E48 La ciudad a escala | **En curso** (2026-12-24). Aceptada ese día; en la rama `claude/slice-edificios`, sobre la de E47. Detalle en [milestones.md](milestones.md) §E48; contrato en [SPEC-CITY-SCALE](../specs/city-scale.md); [ADR-055](../decisions/ADR-055-city-footprint-and-slots.md). |
 | Transversales | `EO-110`, `EO-112`, `EO-113`, `EO-114`, `EO-117`, `EO-118`, `EO-119`, `EO-115`, `EO-120`, `EO-121` y `EO-122` hechos. Abiertos: `EO-111` y `EO-116`. |
 
 Y un recordatorio que atraviesa todo lo anterior: **la CI pasa entera y los tests de integración se
