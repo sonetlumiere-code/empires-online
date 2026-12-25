@@ -1388,7 +1388,7 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 > llegó (`art/imageAtlas.ts`), y la dirección de ocho, la animación, el tinte y el cadáver (`art/imageFrames.ts`).
 > `ImageTextures` (`art/textures.ts`) sube cada atlas que llega y valida; uno que falla se avisa una vez y sus nombres
 > siguen por código. Un tipo pasa a imágenes sólo cuando tiene todos sus nombres (el árbol, el tocón, las unidades y,
-> desde E48, la casa, el mercado y el centro urbano); al llegar, lo que ya se ve de ese tipo se repinta. Con imagen, el color del dueño es una máscara en gris
+> desde E48, la casa, el mercado y el centro urbano; desde E50, el castillo y el taller); al llegar, lo que ya se ve de ese tipo se repinta. Con imagen, el color del dueño es una máscara en gris
 > teñida con `tint` encima del cuerpo, sin filtros por sprite; la peana de la unidad y una enseña sobre el edificio dicen
 > el dueño sin el color. Las sombras de las imágenes van en `shadowLayer`, entre el territorio y los adornos: se pintan
 > opacas y la capa entera lleva un único `AlphaFilter` (su `filterArea`, el viewport), para que dos sombras que se cruzan
@@ -1408,6 +1408,15 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 > la casa y el mercado con sus seis estados y el centro urbano (`paintCity`) con uno, porque ni se construye ni se daña.
 > El nombre, la cuenta atrás y el contorno del asalto se colocan según lo alto de lo pintado (`CityEntry.top`). La torre
 > del centro urbano tapa en parte los huecos del fondo; el clic sale del tile y no del dibujo, así que siguen pulsándose.
+
+> **Los edificios que faltan (2026-12-25, [SPEC-BUILDING-SPRITES](../specs/building-sprites.md), E50).** El castillo y
+> el taller tienen imagen con los seis estados de siempre (`IMAGE_BUILDINGS`, `art/imageNames.ts`); la muralla sigue por
+> código. Cada edificio con imagen lleva una sola enseña, la del cliente, con su forma según el dueño. Un fotograma
+> puede decir dónde va: `fx` y `fy`, en píxeles del recorte como el ancla (`ImageFrame.flag`), son la punta del mástil
+> del modelo, y el paño cuelga de ahí sin otra asta; sin ellos, va con su asta centrada sobre lo más alto de la imagen.
+> La geometría está en `src/render/buildingPlace.ts`, sin Pixi: la enseña (`pennantOf`), la barra de vida, por encima de
+> la imagen y de la enseña (`buildingBarTop`), y la altura de la que sale el disparo de un castillo con imagen
+> (`shotHeight`, la corona de la torre); el del dibujo por código sale de donde salía.
 
 > **Las unidades con imágenes (2026-12-25, [SPEC-UNIT-SPRITES](../specs/unit-sprites.md), E49).** Las ocho unidades
 > tienen sus nombres y sus fotogramas por dirección en `IMAGE_UNIT_FRAMES` (`art/imageNames.ts`), la misma tabla que

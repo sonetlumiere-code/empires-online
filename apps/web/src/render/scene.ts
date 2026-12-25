@@ -36,6 +36,7 @@ import {
   cityArt,
   codeScaleOf,
 } from './art/buildingArt';
+import { buildingBarTop, pennantOf, shotHeight, topWithPennant, type ImagePlace } from './buildingPlace';
 import { cityDepth, urbanTiles } from './cityGeometry';
 import { CODE_SHEET, decorMesh, decorMeshes, planFrame, terrainMesh, waveMesh, type MeshData, type Sheet } from './art/chunkMesh';
 import {
@@ -203,6 +204,9 @@ const TONE_COLORS: Readonly<Record<MarkTone, number>> = { loss: 0xff6b6b, own: 0
 /** Lo alto del centro urbano dibujado por código sobre su centro, con su enseña. */
 const CITY_TOP_PX = 48 * CODE_SCALE.city;
 
+/** De dónde sale el disparo de un castillo dibujado por código. */
+const CODE_SHOT_PX = -TILE_H * 1.1 * CODE_SCALE.castle;
+
 /** Lo que tarda en desvanecerse una ciudad que cae a la vista (SPEC-ASSAULT-MAP Q5). */
 const FALL_FADE_MS = 1_000;
 
@@ -220,6 +224,8 @@ interface BuildingEntry {
   img: ImageSprites | null;
   /** El tramo de la obra pintado, para repintar cuando cambia. */
   stage: string;
+  /** La altura de la que sale su disparo, si es un castillo: la da lo pintado. */
+  shotY: number;
   building: SceneBuilding;
 }
 
@@ -848,7 +854,7 @@ export class IsoScene {
       const from = entry.sprite.position;
       const to = unit.sprite.position;
       this.shotLayer
-        .moveTo(from.x, from.y - TILE_H * 1.1 * CODE_SCALE.castle)
+        .moveTo(from.x, from.y + entry.shotY)
         .lineTo(to.x, to.y - TILE_H * 0.4)
         .stroke({ color: entry.building.isOwn ? 0xf2e2a0 : 0xe05a3a, width: 1.5, alpha: 0.85 });
     }
@@ -1221,14 +1227,13 @@ export class IsoScene {
     entry.body.clear();
     entry.body.scale.set(1);
     const image = entry.art ? (this.images?.get(CITY_IMAGE) ?? null) : null;
-    if (image) entry.img ??= this.imageSprites(entry.sprite, entry.label);
+    if (image) entry.img ??= this.imageSprites(entry.sprite, entry.body); // la enseña, en `body`, por delante
     if (image && entry.img) {
       if (entry.art) entry.art.visible = false;
       this.dressImage(entry.img, image, false, entry.sprite.visible);
       entry.img.mask.tint = ownerTint(city.isOwn);
-      const top = topOf(image);
-      paintPennant(entry.body, top + 1, city.isOwn);
-      entry.top = PENNANT_PX - top;
+      paintPennant(entry.body, image.place, city.isOwn);
+      entry.top = 1 - topWithPennant(image.place);
       return;
     }
     entry.top = CITY_TOP_PX;
@@ -1265,14 +1270,15 @@ export class IsoScene {
         if (entry.art) entry.art.visible = false;
         this.dressImage(entry.img, image, false, entry.sprite.visible);
         entry.img.mask.tint = ownerTint(building.isOwn);
-        const top = topOf(image);
+        entry.shotY = shotHeight(image.place);
         entry.body.clear();
-        paintPennant(entry.body, top + 1, building.isOwn);
-        if (building.hpRatio < 1) paintHpBar(entry.body, building.hpRatio, top - PENNANT_PX - 5, 36);
+        paintPennant(entry.body, image.place, building.isOwn);
+        if (building.hpRatio < 1) paintHpBar(entry.body, building.hpRatio, buildingBarTop(image.place), 36);
         return;
       }
     }
     this.hideImage(entry.img);
+    entry.shotY = CODE_SHOT_PX;
     const names = entry.art ? buildingArt(building, now) : null;
     const texture = names ? (this.art?.get(names.name) ?? null) : null;
     if (!entry.art || !names || !texture) {
@@ -1306,7 +1312,7 @@ export class IsoScene {
       if (art) sprite.addChild(art);
       sprite.addChild(body);
       const front = this.art && building.type === 'WALL' ? this.art.sprite() : null;
-      entry = { sprite, body, art, front, img: null, stage: '', building };
+      entry = { sprite, body, art, front, img: null, stage: '', shotY: CODE_SHOT_PX, building };
       this.paintBuilding(entry, building);
       this.buildings.set(building.id, entry);
       this.entityLayer.addChild(sprite);
@@ -1621,12 +1627,6 @@ function paintUnitBody(
   }
 }
 
-/** Lo más alto de una imagen, en píxeles de escena desde su ancla: negativo, hacia arriba. */
-const topOf = (image: ImageArt): number => -image.body.frame.height * (image.body.defaultAnchor?.y ?? 1);
-
-/** Lo que sube la enseña por encima de la imagen. */
-const PENNANT_PX = 9;
-
 /**
  * La peana de una unidad con imágenes, como la del dibujo por código: redonda la propia, en
  * rombo la ajena (RN-LOOK-004). La sombra ya la trae la imagen.
@@ -1636,17 +1636,11 @@ function paintPeana(g: Graphics, isOwn: boolean, rx: number, ry: number): void {
   else g.poly([-rx * 1.1, 0, 0, -ry * 1.15, rx * 1.1, 0, 0, ry * 1.15]).fill({ color: ownerTint(false), alpha: 0.5 });
 }
 
-/**
- * La enseña sobre un edificio con imágenes, con la forma del dibujo por código: cola de
- * golondrina la propia, triángulo la ajena (RN-LOOK-004). `top` es su pie: lo alto de la
- * imagen, para no tapar nada y prolongar el mástil de las que ya llevan uno en el centro.
- */
-function paintPennant(g: Graphics, top: number, isOwn: boolean): void {
-  const x = 0;
-  const t = top - PENNANT_PX;
-  g.moveTo(x, top).lineTo(x, t).stroke({ color: 0x4d3826, width: 1 });
-  const flag = isOwn ? [x, t, x + 8, t, x + 5.6, t + 2.4, x + 8, t + 4.8, x, t + 4.8] : [x, t, x + 8, t + 2.4, x, t + 4.8];
-  g.poly(flag).fill({ color: ownerTint(isOwn) }).stroke({ color: 0x000000, width: 0.6, alpha: 0.5 });
+/** La enseña de un edificio con imagen, donde y como diga `pennantOf` (RN-LOOK-022). */
+function paintPennant(g: Graphics, image: ImagePlace, isOwn: boolean): void {
+  const { pole, cloth } = pennantOf(image, isOwn);
+  if (pole) g.moveTo(pole[0].x, pole[0].y).lineTo(pole[1].x, pole[1].y).stroke({ color: 0x4d3826, width: 1.2 });
+  g.poly([...cloth]).fill({ color: ownerTint(isOwn) }).stroke({ color: 0x000000, width: 0.8, alpha: 0.5 });
 }
 
 /** La barra de vida: sólo para lo herido. */

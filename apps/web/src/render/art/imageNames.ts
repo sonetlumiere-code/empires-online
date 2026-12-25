@@ -59,11 +59,13 @@ export const imageFrames = (type: string, anim: ImageAnim): number => IMAGE_UNIT
 /** Los estados de un edificio con imágenes: los mismos que el dibujo por código. */
 export const IMAGE_BUILDING_STATES = ['site', 'site2', 'site3', 'ok', 'worn', 'ruin'] as const;
 /** Los edificios con imágenes (sus nombres del catálogo por código). */
-export const IMAGE_BUILDINGS = ['house', 'market', 'city'] as const;
+export const IMAGE_BUILDINGS = ['house', 'market', 'castle', 'workshop', 'city'] as const;
 /** Los estados que necesita cada uno: el centro urbano no se construye ni se daña (SPEC-CITY-SCALE Q6). */
 const STATES_OF: Readonly<Record<(typeof IMAGE_BUILDINGS)[number], readonly string[]>> = {
   house: IMAGE_BUILDING_STATES,
   market: IMAGE_BUILDING_STATES,
+  castle: IMAGE_BUILDING_STATES,
+  workshop: IMAGE_BUILDING_STATES,
   city: ['ok'],
 };
 /** Los adornos con imágenes, cada uno con sus cuatro variantes. */

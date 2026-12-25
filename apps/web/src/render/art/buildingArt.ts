@@ -52,7 +52,12 @@ export function buildingArt(
 }
 
 /** Los edificios del protocolo con imágenes. */
-const BUILDING_IMAGE: Readonly<Record<string, (typeof IMAGE_BUILDINGS)[number]>> = { HOUSE: 'house', MARKET: 'market' };
+const BUILDING_IMAGE: Readonly<Record<string, (typeof IMAGE_BUILDINGS)[number]>> = {
+  HOUSE: 'house',
+  MARKET: 'market',
+  CASTLE: 'castle',
+  WORKSHOP: 'workshop',
+};
 
 /** El tipo de imágenes de un edificio; `null` si va siempre por código. */
 export function buildingImageKind(type: string): ImageKind | null {

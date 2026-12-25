@@ -9,6 +9,7 @@ import { layout, paintAtlas, type Layout } from './atlas';
 import type { DecorPick, MeshData, Sheet } from './chunkMesh';
 import { ImageCatalog, type Crop } from './imageAtlas';
 import type { ImageKind } from './imageNames';
+import { imagePlace, type ImagePlace } from '../buildingPlace';
 import type { ArrivedAtlas, ImageLoadDeps } from './imageLoad';
 
 /** Píxeles del atlas por píxel de escena: nítido en pantallas de densidad 2. */
@@ -98,6 +99,8 @@ export interface ImageArt {
   readonly mask: Texture | null;
   readonly shadow: Texture | null;
   readonly shadowFlip: Texture | null;
+  /** Lo más alto que llega y dónde lleva la enseña, en píxeles de escena. */
+  readonly place: ImagePlace;
 }
 
 /**
@@ -125,6 +128,7 @@ export class ImageTextures {
         mask: f.mask ? cut(f.mask) : null,
         shadow: f.shadow ? cut(f.shadow) : null,
         shadowFlip: f.shadowFlip ? cut(f.shadowFlip) : null,
+        place: imagePlace(f, res),
       });
     }
     return this.catalog.add(entry.id, atlas);

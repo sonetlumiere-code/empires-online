@@ -100,10 +100,10 @@ describe('los nombres de las imágenes (SPEC-WORLD-SPRITES §4.6, §4.7, §4.9)'
   });
 
   it('cada tipo con su lista entera: la casa, 6 estados; árbol y tocón, 4', () => {
-    expect([...IMAGE_KINDS.keys()].filter((k) => !k.startsWith('unit.')).sort()).toEqual(['building.city', 'building.house', 'building.market', 'decor.stump', 'decor.tree']);
+    expect([...IMAGE_KINDS.keys()].filter((k) => !k.startsWith('unit.')).sort()).toEqual(['building.castle', 'building.city', 'building.house', 'building.market', 'building.workshop', 'decor.stump', 'decor.tree']);
     expect(namesOf(VILLAGER)).toHaveLength(5 * 47);
     expect(namesOf(VILLAGER)).toContain('img.unit.VILLAGER.nw.die.5');
-    for (const b of ['house', 'market']) {
+    for (const b of ['house', 'market', 'castle', 'workshop']) { // RN-LOOK-020
       expect(namesOf(`building.${b}`)).toEqual(['site', 'site2', 'site3', 'ok', 'worn', 'ruin'].map((s) => `img.building.${b}.${s}`));
     }
     expect(namesOf('building.city'), 'el centro urbano no se construye ni se daña').toEqual(['img.building.city.ok']);
@@ -174,13 +174,14 @@ describe('el catálogo con dos fuentes (RN-LOOK-007, RN-LOOK-008)', () => {
     expect(c.pick(buildingImage(market, T)!)).toBeNull();
   });
 
-  it('cada estado de la casa y del mercado pide un nombre de su tipo; el taller, el castillo y la muralla van por código', () => {
-    for (const type of ['HOUSE', 'MARKET']) {
+  it('RN-LOOK-020: cada tramo de obra y cada vida de la casa, el mercado, el castillo y el taller pide un nombre de su tipo; la muralla va por código', () => {
+    for (const [type, kind] of [['HOUSE', 'house'], ['MARKET', 'market'], ['CASTLE', 'castle'], ['WORKSHOP', 'workshop']] as const) {
       const at = (status: string, hpRatio: number, left = 0) => buildingImage({ type, status, hpRatio, completesAtMs: T + left }, T);
-      const got = [at('UNDER_CONSTRUCTION', 1, 60_000), at('UNDER_CONSTRUCTION', 1, BUILD_MS[type]! / 2), at('UNDER_CONSTRUCTION', 1), at('COMPLETE', 1), at('COMPLETE', 0.5), at('COMPLETE', 0.1)];
-      expect(got).toEqual(namesOf(buildingImageKind(type)!));
+      const got = [at('UNDER_CONSTRUCTION', 1, BUILD_MS[type]!), at('UNDER_CONSTRUCTION', 1, BUILD_MS[type]! / 2), at('UNDER_CONSTRUCTION', 1), at('COMPLETE', 1), at('COMPLETE', 0.5), at('COMPLETE', 0.1)];
+      expect(buildingImageKind(type)).toBe(`building.${kind}`);
+      expect(got).toEqual(['site', 'site2', 'site3', 'ok', 'worn', 'ruin'].map((s) => `img.building.${kind}.${s}`));
     }
-    for (const type of ['WORKSHOP', 'CASTLE', 'WALL', 'LIGHTHOUSE']) {
+    for (const type of ['WALL', 'LIGHTHOUSE']) {
       expect(buildingImageKind(type)).toBeNull();
       expect(buildingImage({ type, status: 'COMPLETE', hpRatio: 1, completesAtMs: T }, T)).toBeNull();
     }
@@ -223,6 +224,22 @@ describe('la validación de un atlas', () => {
     const two = { version: 1, image: 'a.png', width: 256, height: 256, resolution: 2, frames: { 'img.decor.tree.0': ok, 'img.decor.tree.1': { ...ok, x: 40 } } };
     expect(parseAtlas(two).ok).toBe(true);
     expect(errorsOf(parseAtlas({ ...two, frames: { ...two.frames, 'img.decor.tree.1': { ...ok, x: 39 } } }))).toEqual(['img.decor.tree.0 y img.decor.tree.1 se solapan']);
+  });
+
+  it('el punto de la enseña: los dos campos o ninguno, enteros, dentro del recorte y sólo en un edificio', () => {
+    const house = (extra: Record<string, unknown>, name = 'img.building.castle.ok') =>
+      parseAtlas({ version: 1, image: 'a.png', width: 256, height: 256, resolution: 2, frames: { [name]: { ...ok, ...extra } } });
+    const flag = (p: ReturnType<typeof house>) => (p.ok ? p.value.frames.get('img.building.castle.ok')!.flag : p.errors);
+    expect(flag(house({}))).toBeNull();
+    expect(flag(house({ fx: 12, fy: 0 }))).toEqual({ x: 12, y: 0 });
+    expect(flag(house({ fx: 39, fy: 59 }))).toEqual({ x: 39, y: 59 });
+    for (const bad of [{ fx: 12 }, { fy: 3 }, { fx: 1.5, fy: 3 }, { fx: 12, fy: null }]) {
+      expect(errorsOf(house(bad)), JSON.stringify(bad)).toEqual(['img.building.castle.ok: punto de enseña incompleto o que no es entero']);
+    }
+    for (const bad of [{ fx: 40, fy: 3 }, { fx: 12, fy: 60 }, { fx: -1, fy: 3 }, { fx: 12, fy: -1 }]) {
+      expect(errorsOf(house(bad)), JSON.stringify(bad)).toEqual(['img.building.castle.ok: punto de enseña fuera de su recorte']);
+    }
+    expect(errorsOf(house({ fx: 12, fy: 3 }, 'img.decor.tree.0'))).toEqual(['img.decor.tree.0: punto de enseña fuera de un edificio']);
   });
 
   it('rechaza lo que no es del contrato: tamaño, versión, nombres, enteros, rutas, sombra en espejo fuera de una unidad', () => {

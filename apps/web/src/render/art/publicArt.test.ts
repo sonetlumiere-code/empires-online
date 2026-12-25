@@ -70,6 +70,24 @@ describe('los atlas de imagen del repo (RN-LOOK-013)', () => {
     }
   });
 
+  it('el punto de la enseña de cada edificio que lo trae cae dentro de su recorte (SPEC-BUILDING-SPRITES §4.4)', () => {
+    if (!index.ok) return;
+    for (const a of index.value.atlases) {
+      const raw = (read(a.json) as { frames: Record<string, { w: number; h: number; fx?: number; fy?: number }> }).frames;
+      const p = parseAtlas(read(a.json));
+      if (!p.ok) continue; // ya lo dice el test de arriba
+      for (const [name, { w, h, fx, fy }] of Object.entries(raw)) {
+        const flag = p.value.frames.get(name)?.flag ?? null;
+        if (fx === undefined && fy === undefined) {
+          expect(flag, name).toBeNull();
+          continue;
+        }
+        expect(flag, name).toEqual({ x: fx, y: fy });
+        expect(name.startsWith('img.building.') && fx! >= 0 && fx! < w && fy! >= 0 && fy! < h, name).toBe(true);
+      }
+    }
+  });
+
   it('cada unidad del índice trae todos sus nombres entre sus atlas, sin repetir (RN-LOOK-008, RN-LOOK-015)', () => {
     if (!index.ok) return;
     const types = new Set(index.value.atlases.flatMap((a) => a.unitType ?? []));

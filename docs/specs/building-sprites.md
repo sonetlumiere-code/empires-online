@@ -160,6 +160,18 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
 | Unit (Vitest, `apps/web/src/render/art`) | Cada JSON de atlas del repo, como hoy, y los dos topes de peso. |
 | En vivo | La ciudad propia y una ajena con los seis edificios y la muralla, encendido y apagado; levantar cada uno por sus tramos; la muralla golpeada por un ariete hasta abrirse; el edificio del hueco del fondo y su clic con la muralla delante; la enseña propia y la ajena; y la medida de los fps de una ciudad, que la Q5 necesita. La generación no corre en la CI: se repasa con las hojas de contactos. |
 
+### 9.1 Precisiones de la implementación (2026-12-25)
+
+**El cliente.**
+
+- **La enseña** mide 14 píxeles de vuelo. Un fotograma de edificio puede llevar en su JSON `fx` y `fy`, la punta de su
+  mástil en píxeles del recorte (el mismo sistema que el ancla): el paño cuelga de ahí y el cliente no pinta asta. Sin
+  ellos lleva un asta propia, centrada sobre lo más alto de la imagen. La geometría está en `buildingPlace.ts`.
+- **La barra de vida, el nombre de la ciudad y la cuenta atrás** van por encima de la imagen y de la enseña.
+- **La enseña del centro urbano** se pintaba detrás de su imagen; ahora cuelga sobre ella y va delante.
+- **El disparo del castillo** sale a dos tercios de lo alto de su imagen, la corona de la torre, y baja con ella cuando
+  el castillo está dañado.
+
 ## 10. Decisiones de producto (2026-12-25)
 
 La persona usuaria vio las muestras (`tools/art/out/samples-e50/`, fuera del repo) y aceptó el 2026-12-25 las ocho
