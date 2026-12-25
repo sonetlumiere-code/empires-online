@@ -4257,5 +4257,19 @@ resto del arte de edificios, el suelo, mirar al objetivo, los proyectiles y ence
    la unidad de civilización que más pesa (Q5: 4 MB). **Visto en el navegador** (2026-12-25): el ariete recién entrenado,
    con su imagen y su peana grande. **Sin comprobar en el navegador:** el catafracto y el arquero a caballo (ninguno a la
    vista en el mundo de desarrollo).
-5. **PENDIENTE** — Docs (spec §9.1, `frontend.md`), `pnpm run verify:full`, la prueba en vivo de cada tipo y la medida de
-   los fps con una pelea de 200 unidades a la vista.
+5. **A MEDIAS** — Docs (spec §9.1, `frontend.md`, `tools/art/README.md`, la precisión de
+   [SPEC-WORLD-SPRITES](../specs/world-sprites.md) §9.1), hechas; `pnpm run verify:full` pasa entero el 2026-12-25; el humo
+   con `--incursion` pasa contra el servidor y la web vivos (27 comprobaciones). **Visto en el navegador** (2026-12-25, con
+   las imágenes encendidas, además de lo de cada entrega): las unidades ajenas en rojo; la caída de un guerrero enemigo
+   fotograma a fotograma y sus restos con el escudo al lado; la barra de vida sobre la cabeza del guerrero y no sobre la
+   punta de la lanza; y los atlas pedidos uno a uno, sólo los de los tipos a la vista. El panel del navegador estuvo
+   oculto todo el rato: cada captura fuerza un fotograma, así que se vieron poses y no el movimiento. **Sin comprobar en
+   el navegador:** las animaciones en movimiento (el paso, el golpe a su ritmo, si las piezas finas parpadean); el pico
+   y el capazo de piedra (las colinas quedan a 160 tiles); el berserker, la caravana, el catafracto y el arquero a
+   caballo, con sus peanas grandes; los restos del ariete y de los jinetes; el fardo del botín sobre una imagen; el fallo
+   de un atlas y `prefers-reduced-motion`. **Pendientes:** la medida de los fps (spec §9), que necesita el panel a la
+   vista, como la de E47; y el juicio de la persona usuaria con todo en movimiento. **Lo flojo del arte**, para ese
+   juicio: de frente y de espaldas los golpes se leen poco (la lanza y la espada salen cortas o de canto) y el caballo
+   es una figura estrecha; el tiro del arquero a caballo se nota poco; al andar, los pies y los cascos resbalan algo; en
+   el segundo fotograma de la caída, de espaldas, el cuerpo parece flotar un instante; y las caras no se distinguen a
+   tamaño de pantalla.

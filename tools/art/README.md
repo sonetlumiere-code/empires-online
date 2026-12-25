@@ -8,6 +8,7 @@ blender -b -P tools/art/render.py -- --calibrate            # comprueba el rombo
 blender -b -P tools/art/render.py -- --only house           # o decor; sin --only, los dos (el piloto de E47)
 blender -b -P tools/art/render.py -- --unit villager warrior   # los atlas de unidades (E49); sin nombres, los ocho
 blender -b -P tools/art/render.py -- --unit warrior --dirs s --anims walk   # prueba rápida, no escribe el atlas
+blender -b -P tools/art/render.py -- --palette warrior      # pasa a paleta un atlas ya generado, sin regenerarlo
 ```
 
 - `scene.py`: la escena fija (cámara ortográfica 30°/45°, 1 unidad = 1 tile, densidad 2; sol desde la izquierda,
@@ -24,7 +25,9 @@ blender -b -P tools/art/render.py -- --unit warrior --dirs s --anims walk   # pr
   `models/unit_foot.py`, `unit_mounted.py` y `unit_engines.py` las animan y dan los fotogramas de cada tipo. `--unit`
   lee de `render.py` qué módulo hace cada tipo (`UNITS`) y qué fotogramas debe traer (`UNIT_FRAMES`, los mismos que
   `IMAGE_UNIT_FRAMES` del cliente), reparte el tipo en varios atlas si no cabe en 2048² y escribe su fila del índice
-  con `unitType`: el cliente pide esos atlas cuando hacen falta. Sus hojas van a `tools/art/out/contact-e49/`.
+  con `unitType`: el cliente pide esos atlas cuando hacen falta. Los escribe con paleta de 256 colores
+  (`pack.quantize`: corte por la mediana y k-medias, determinista), un tercio del peso. Sus hojas, que se componen antes
+  de la paleta, van a `tools/art/out/contact-e49/`.
   `models/villager.py` es el aldeano del piloto de E47: ya no se genera, sólo lo usan las muestras.
 - `sample_figures.py`, `sample_mounts.py` y `sample_units.py`: las muestras con las que se decidió la spec; cada uno se
   lanza con `blender -b -P tools/art/<script>.py` y escribe sus hojas en `tools/art/out/samples-e49/`.

@@ -255,6 +255,9 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
 - **Los tests de los ficheros reales** (`publicArt.test.ts`) piden además que la fuente de la procedencia exista en el repo
   y que el total no pase de 3 MB (Q6). El empaquetado se hace en el script de Blender, no en Node: no tiene tests
   propios, y lo que genera lo validan éstos.
+- **Precisión (2026-12-25).** Con [SPEC-UNIT-SPRITES](unit-sprites.md) el aldeano necesita 235 nombres y hay siete
+  tipos de unidad más; los atlas de unidades llevan `unitType` en el índice, se piden cuando hacen falta y van con
+  paleta de 256 colores; y el tope ya no son 3 MB sino los dos de su Q5 (su §9.1).
 
 **El color, la sombra y las direcciones.**
 
