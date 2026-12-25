@@ -2,6 +2,18 @@
   "version": 1,
   "atlases": [
     {
+      "id": "city",
+      "json": "city.json",
+      "image": "city.png",
+      "provenance": {
+        "source": "tools/art/models/town.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-24",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
       "id": "decor",
       "json": "decor.json",
       "image": "decor.png",
@@ -18,9 +30,21 @@
       "json": "house.json",
       "image": "house.png",
       "provenance": {
-        "source": "tools/art/models/house.py",
+        "source": "tools/art/models/town.py",
         "tool": "Blender 5.3.1",
-        "generatedAt": "2026-12-23",
+        "generatedAt": "2026-12-24",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "market",
+      "json": "market.json",
+      "image": "market.png",
+      "provenance": {
+        "source": "tools/art/models/town.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-24",
         "license": "Propio (Empires Online)",
         "thirdParty": []
       }

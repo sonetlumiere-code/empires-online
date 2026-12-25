@@ -37,7 +37,13 @@ export const IMAGE_UNIT_FRAMES: Readonly<Record<string, Readonly<Record<ImageAni
 /** Los estados de un edificio con imágenes: los mismos que el dibujo por código. */
 export const IMAGE_BUILDING_STATES = ['site', 'site2', 'site3', 'ok', 'worn', 'ruin'] as const;
 /** Los edificios con imágenes (sus nombres del catálogo por código). */
-export const IMAGE_BUILDINGS = ['house'] as const;
+export const IMAGE_BUILDINGS = ['house', 'market', 'city'] as const;
+/** Los estados que necesita cada uno: el centro urbano no se construye ni se daña (SPEC-CITY-SCALE Q6). */
+const STATES_OF: Readonly<Record<(typeof IMAGE_BUILDINGS)[number], readonly string[]>> = {
+  house: IMAGE_BUILDING_STATES,
+  market: IMAGE_BUILDING_STATES,
+  city: ['ok'],
+};
 /** Los adornos con imágenes, cada uno con sus cuatro variantes. */
 export const IMAGE_DECOR = ['tree', 'stump'] as const;
 export const IMAGE_DECOR_VARIANTS = 4;
@@ -59,7 +65,7 @@ function build(): ReadonlyMap<ImageKind, readonly string[]> {
     for (const dir of IMAGE_DIRS) for (const anim of IMAGE_ANIMS) for (let i = 0; i < frames[anim]; i++) names.push(imageUnitName(type, dir, anim, i));
     out.set(unitKind(type), names);
   }
-  for (const b of IMAGE_BUILDINGS) out.set(buildingKind(b), IMAGE_BUILDING_STATES.map((s) => imageBuildingName(b, s)));
+  for (const b of IMAGE_BUILDINGS) out.set(buildingKind(b), STATES_OF[b].map((s) => imageBuildingName(b, s)));
   for (const d of IMAGE_DECOR) out.set(decorKind(d), Array.from({ length: IMAGE_DECOR_VARIANTS }, (_, v) => imageDecorName(d, v)));
   return out;
 }

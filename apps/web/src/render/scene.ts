@@ -26,7 +26,16 @@ import {
   visibleWorldRect,
   type Rect,
 } from './culling';
-import { CODE_SCALE, buildingArt, cityArt, codeScaleOf, stateOf } from './art/buildingArt';
+import {
+  CITY_IMAGE,
+  CITY_IMAGE_KIND,
+  CODE_SCALE,
+  buildingArt,
+  buildingImage,
+  buildingImageKind,
+  cityArt,
+  codeScaleOf,
+} from './art/buildingArt';
 import { cityDepth, urbanTiles } from './cityGeometry';
 import { CODE_SHEET, decorMesh, decorMeshes, planFrame, terrainMesh, waveMesh, type MeshData, type Sheet } from './art/chunkMesh';
 import {
@@ -52,7 +61,7 @@ import {
   unitImage,
 } from './art/imageFrames';
 import { startImageArt, type ArrivedAtlas } from './art/imageLoad';
-import { IMAGE_DECOR, buildingKind, decorKind, imageBuildingName, unitKind, type Dir8, type ImageKind } from './art/imageNames';
+import { IMAGE_DECOR, decorKind, unitKind, type Dir8, type ImageKind } from './art/imageNames';
 import { ArtTextures, ImageTextures, browserImageDeps, type ImageArt } from './art/textures';
 import { LOAD_NAME, standardName, unitName } from './art/units';
 import { RenderReconciler } from './reconciler';
@@ -98,10 +107,11 @@ const TERRAIN_COLORS = [
 ] as const;
 
 /**
- * Holgura del recorte de entidades, en píxeles de escena: cuatro tiles de ancho,
- * más que media muralla (3,5 tiles y su torre), lo más ancho que cuelga de un punto.
+ * Holgura del recorte de entidades, en píxeles de escena: más que media
+ * muralla (3,5 tiles y su torre) y que el centro urbano de imagen con su enseña y su
+ * nombre encima, lo que más se aleja de su punto.
  */
-const ENTITY_CULL_MARGIN_PX = 4 * TILE_W;
+const ENTITY_CULL_MARGIN_PX = 4.5 * TILE_W;
 
 export interface SceneCallbacks {
   /** El jugador hizo clic sobre un tile del mundo. */
@@ -177,13 +187,17 @@ interface CityEntry {
   readonly art: Sprite | null;
   /** El texto que enseña la cuenta atrás: sólo se reescribe cuando cambia. */
   shown: string;
+  /** Su imagen, si ha llegado (SPEC-CITY-SCALE §4.8); se crea la primera vez. */
+  img: ImageSprites | null;
+  /** Lo alto de lo pintado sobre el centro: encima van la cuenta atrás y el nombre. */
+  top: number;
   city: SceneCity;
 }
 
 /** Los tonos de las marcas del asalto (SPEC-ASSAULT-MAP §4.3): el rojo de `--danger`, el dorado de lo propio, el naranja de la disputa. */
 const TONE_COLORS: Readonly<Record<MarkTone, number>> = { loss: 0xff6b6b, own: 0xffd23f, other: 0xe0a030 };
 
-/** Lo alto del centro urbano sobre su centro, con su enseña: encima van el nombre y la cuenta atrás. */
+/** Lo alto del centro urbano dibujado por código sobre su centro, con su enseña. */
 const CITY_TOP_PX = 48 * CODE_SCALE.city;
 
 /** Lo que tarda en desvanecerse una ciudad que cae a la vista (SPEC-ASSAULT-MAP Q5). */
@@ -385,8 +399,14 @@ export class IsoScene {
       this.paintUnit(entry, entry.unit);
     }
     for (const entry of this.buildings.values()) {
-      const kind = BUILDING_IMAGE[entry.building.type];
-      if (kind && kinds.has(buildingKind(kind))) this.paintBuilding(entry, entry.building);
+      const kind = buildingImageKind(entry.building.type);
+      if (kind && kinds.has(kind)) this.paintBuilding(entry, entry.building);
+    }
+    if (kinds.has(CITY_IMAGE_KIND)) {
+      for (const entry of this.cities.values()) {
+        this.paintCity(entry, entry.city);
+        this.paintAssault(entry, entry.city);
+      }
     }
     if (IMAGE_DECOR.some((d) => kinds.has(decorKind(d)))) this.rebuildDecor(new Set(this.chunks.keys()));
   }
@@ -967,6 +987,7 @@ export class IsoScene {
     }
     for (const entry of this.cities.values()) {
       entry.sprite.visible = this.isVisible(entry.sprite.position.x, entry.sprite.position.y);
+      if (entry.img) this.followShadow(entry.img, entry.sprite);
     }
     for (const entry of this.buildings.values()) {
       entry.sprite.visible = this.isVisible(entry.sprite.position.x, entry.sprite.position.y);
@@ -1121,7 +1142,8 @@ export class IsoScene {
     entry.label.scale.set(k);
     entry.countdown.scale.set(k);
     // Con cuenta atrás, el nombre sube una línea: una línea de pantalla.
-    entry.label.position.set(0, -CITY_TOP_PX - 2 - (entry.countdown.visible ? 13 * k : 0));
+    entry.countdown.position.set(0, -entry.top - 2);
+    entry.label.position.set(0, -entry.top - 2 - (entry.countdown.visible ? 13 * k : 0));
   }
 
   private upsertCity(city: SceneCity): void {
@@ -1144,12 +1166,10 @@ export class IsoScene {
       sprite.addChild(outline);
       const countdown = new Text({ text: '', style: { fontSize: 11, fill: 0xffffff, fontFamily: 'monospace', fontWeight: 'bold' } });
       countdown.anchor.set(0.5, 1);
-      countdown.position.set(0, -CITY_TOP_PX - 2);
       countdown.visible = false;
       sprite.addChild(countdown);
 
-      entry = { sprite, body, label, outline, countdown, art, shown: '', city };
-      this.scaleLabels(entry);
+      entry = { sprite, body, label, outline, countdown, art, shown: '', img: null, top: CITY_TOP_PX, city };
       this.paintCity(entry, city);
       this.paintAssault(entry, city);
       this.cities.set(city.id, entry);
@@ -1174,12 +1194,29 @@ export class IsoScene {
     this.setDepth(entry.sprite, cityDepth({ x: city.centerX, y: city.centerY }));
     // Una ciudad protegida se distingue de un vistazo.
     entry.sprite.alpha = city.presenceState === 'PROTECTED' ? 0.65 : 1;
+    if (entry.img) {
+      this.followShadow(entry.img, entry.sprite);
+      entry.img.shadow.alpha = entry.sprite.alpha;
+    }
   }
 
-  /** La ciudad con su dibujo o, sin él, con su silueta (RN-LOOK-001). */
+  /** La ciudad con su imagen (SPEC-CITY-SCALE §4.8), con su dibujo o con su silueta (RN-LOOK-001). */
   private paintCity(entry: CityEntry, city: SceneCity): void {
-    const texture = entry.art ? (this.art?.get(cityArt(city)) ?? null) : null;
     entry.body.clear();
+    entry.body.scale.set(1);
+    const image = entry.art ? (this.images?.get(CITY_IMAGE) ?? null) : null;
+    if (image) entry.img ??= this.imageSprites(entry.sprite, entry.label);
+    if (image && entry.img) {
+      if (entry.art) entry.art.visible = false;
+      this.dressImage(entry.img, image, false, entry.sprite.visible);
+      entry.img.mask.tint = ownerTint(city.isOwn);
+      const top = topOf(image);
+      paintPennant(entry.body, top + 1, city.isOwn);
+      entry.top = PENNANT_PX - top;
+      return;
+    }
+    entry.top = CITY_TOP_PX;
+    const texture = entry.art ? (this.art?.get(cityArt(city)) ?? null) : null;
     if (entry.art && texture) {
       ArtTextures.dress(entry.art, texture);
       entry.art.scale.set(CODE_SCALE.city);
@@ -1191,9 +1228,8 @@ export class IsoScene {
 
   /** El dibujo de imagen de un edificio, si su tipo lo tiene completo (RN-LOOK-008); si no, `null`. */
   private buildingImage(building: SceneBuilding, now: number): ImageArt | null {
-    const kind = BUILDING_IMAGE[building.type];
-    if (!kind || !this.images?.catalog.uses(buildingKind(kind))) return null;
-    return this.images.get(imageBuildingName(kind, stateOf(building, now)));
+    const name = buildingImage(building, now);
+    return name === null ? null : (this.images?.get(name) ?? null);
   }
 
   /** El edificio con su dibujo y su barra de vida o, sin él, con su silueta (RN-LOOK-001). */
@@ -1213,10 +1249,10 @@ export class IsoScene {
         if (entry.art) entry.art.visible = false;
         this.dressImage(entry.img, image, false, entry.sprite.visible);
         entry.img.mask.tint = ownerTint(building.isOwn);
-        const top = -image.body.frame.height * (image.body.defaultAnchor?.y ?? 1);
+        const top = topOf(image);
         entry.body.clear();
-        paintPennant(entry.body, top - 3, building.isOwn);
-        if (building.hpRatio < 1) paintHpBar(entry.body, building.hpRatio, top - 18, 36);
+        paintPennant(entry.body, top + 1, building.isOwn);
+        if (building.hpRatio < 1) paintHpBar(entry.body, building.hpRatio, top - PENNANT_PX - 5, 36);
         return;
       }
     }
@@ -1310,7 +1346,7 @@ export class IsoScene {
     }
     const color = TONE_COLORS[a.tone];
     entry.outline
-      .rect(-TILE_W * 1.5 - 2, -CITY_TOP_PX, TILE_W * 3 + 4, CITY_TOP_PX + TILE_H * 1.5 + 2)
+      .rect(-TILE_W * 1.5 - 2, -entry.top, TILE_W * 3 + 4, entry.top + TILE_H * 1.5 + 2)
       .stroke({ color, width: 3 });
     entry.countdown.style.fill = color;
     entry.countdown.visible = true;
@@ -1328,6 +1364,7 @@ export class IsoScene {
     this.cities.delete(id);
     this.assaulted.delete(id);
     this.clearUrban(entry.city, false);
+    entry.img?.shadow.destroy();
     if (fell && entry.sprite.visible) {
       entry.countdown.visible = false;
       this.fading.push({ sprite: entry.sprite, elapsedMs: 0, totalMs: FALL_FADE_MS });
@@ -1568,8 +1605,11 @@ function paintUnitBody(
   }
 }
 
-/** Los edificios con imágenes: el tipo del protocolo → su nombre (`imageBuildingName`). */
-const BUILDING_IMAGE: Readonly<Record<string, string>> = { HOUSE: 'house' };
+/** Lo más alto de una imagen, en píxeles de escena desde su ancla: negativo, hacia arriba. */
+const topOf = (image: ImageArt): number => -image.body.frame.height * (image.body.defaultAnchor?.y ?? 1);
+
+/** Lo que sube la enseña por encima de la imagen. */
+const PENNANT_PX = 9;
 
 /**
  * La peana de una unidad con imágenes, como la del dibujo por código: redonda la propia, en
@@ -1584,11 +1624,12 @@ function paintPeana(g: Graphics, isOwn: boolean): void {
 
 /**
  * La enseña sobre un edificio con imágenes, con la forma del dibujo por código: cola de
- * golondrina la propia, triángulo la ajena (RN-LOOK-004). `top` es su pie.
+ * golondrina la propia, triángulo la ajena (RN-LOOK-004). `top` es su pie: lo alto de la
+ * imagen, para no tapar nada y prolongar el mástil de las que ya llevan uno en el centro.
  */
 function paintPennant(g: Graphics, top: number, isOwn: boolean): void {
   const x = 0;
-  const t = top - 9;
+  const t = top - PENNANT_PX;
   g.moveTo(x, top).lineTo(x, t).stroke({ color: 0x4d3826, width: 1 });
   const flag = isOwn ? [x, t, x + 8, t, x + 5.6, t + 2.4, x + 8, t + 4.8, x, t + 4.8] : [x, t, x + 8, t + 2.4, x, t + 4.8];
   g.poly(flag).fill({ color: ownerTint(isOwn) }).stroke({ color: 0x000000, width: 0.6, alpha: 0.5 });

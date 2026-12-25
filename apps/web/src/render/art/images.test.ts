@@ -3,8 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ActiveMovement } from '../../state/interpolation';
 import { worldToIso } from '../iso';
 import { layout } from './atlas';
+import { CITY_IMAGE, buildingImage, buildingImageKind } from './buildingArt';
 import { CODE_SHEET, decorMesh, decorMeshes, decorOf, planFrame, type Sheet } from './chunkMesh';
 import { PALETTE } from './draw';
+import { BUILD_MS } from './frames';
 import { ImageCatalog, MAX_ATLAS_SIZE, parseAtlas, parseIndex, type ImageAtlas } from './imageAtlas';
 import {
   CORPSE_FADE_MS,
@@ -71,11 +73,14 @@ const VILLAGER = unitKind('VILLAGER');
 
 describe('los nombres de las imágenes (SPEC-WORLD-SPRITES §4.6, §4.7, §4.9)', () => {
   it('cada tipo con su lista entera: el aldeano, 5 direcciones × 31 fotogramas; la casa, 6 estados; árbol y tocón, 4', () => {
-    expect([...IMAGE_KINDS.keys()].sort()).toEqual(['building.house', 'decor.stump', 'decor.tree', 'unit.VILLAGER']);
+    expect([...IMAGE_KINDS.keys()].sort()).toEqual(['building.city', 'building.house', 'building.market', 'decor.stump', 'decor.tree', 'unit.VILLAGER']);
     expect(IMAGE_UNIT_FRAMES.VILLAGER).toEqual({ idle: 1, walk: 8, carry: 8, work: 8, die: 6 });
     expect(namesOf(VILLAGER)).toHaveLength(5 * 31);
     expect(namesOf(VILLAGER)).toContain('img.unit.VILLAGER.nw.die.5');
-    expect(namesOf('building.house')).toEqual(['site', 'site2', 'site3', 'ok', 'worn', 'ruin'].map((s) => `img.building.house.${s}`));
+    for (const b of ['house', 'market']) {
+      expect(namesOf(`building.${b}`)).toEqual(['site', 'site2', 'site3', 'ok', 'worn', 'ruin'].map((s) => `img.building.${b}.${s}`));
+    }
+    expect(namesOf('building.city'), 'el centro urbano no se construye ni se daña').toEqual(['img.building.city.ok']);
     expect(namesOf('decor.tree')).toEqual([0, 1, 2, 3].map((v) => `img.decor.tree.${v}`));
     expect(namesOf('decor.stump')).toEqual([0, 1, 2, 3].map((v) => `img.decor.stump.${v}`));
     const all = [...IMAGE_KINDS.values()].flat();
@@ -125,6 +130,33 @@ describe('el catálogo con dos fuentes (RN-LOOK-007, RN-LOOK-008)', () => {
     expect(c.add('resto', parsed(atlasJson(['img.unit.VILLAGER.n.carry.7'])))).toEqual([VILLAGER]);
     expect(c.pick('img.unit.VILLAGER.s.idle.0')?.atlas).toBe('villager');
     expect(c.pick('img.unit.VILLAGER.n.carry.7')?.atlas).toBe('resto');
+  });
+
+  it('SPEC-CITY-SCALE Q6: sin el atlas del mercado o el del centro urbano, ése va por código y los demás con imagen', () => {
+    const market = { type: 'MARKET', status: 'COMPLETE', hpRatio: 1, completesAtMs: T };
+    for (const missing of ['market', 'city']) {
+      const c = new ImageCatalog();
+      for (const b of ['house', 'market', 'city'].filter((x) => x !== missing)) c.add(b, parsed(atlasJson(namesOf(`building.${b}`))));
+      expect(c.pick(CITY_IMAGE) === null).toBe(missing === 'city');
+      expect(c.pick(buildingImage(market, T)!) === null).toBe(missing === 'market');
+      expect(c.uses('building.house')).toBe(true);
+    }
+    // Un mercado a medias tampoco: al que le falta la ruina no se le ve ni el entero (RN-LOOK-008).
+    const c = new ImageCatalog();
+    c.add('market', parsed(atlasJson(namesOf('building.market').filter((n) => !n.endsWith('.ruin')))));
+    expect(c.pick(buildingImage(market, T)!)).toBeNull();
+  });
+
+  it('cada estado de la casa y del mercado pide un nombre de su tipo; el taller, el castillo y la muralla van por código', () => {
+    for (const type of ['HOUSE', 'MARKET']) {
+      const at = (status: string, hpRatio: number, left = 0) => buildingImage({ type, status, hpRatio, completesAtMs: T + left }, T);
+      const got = [at('UNDER_CONSTRUCTION', 1, 60_000), at('UNDER_CONSTRUCTION', 1, BUILD_MS[type]! / 2), at('UNDER_CONSTRUCTION', 1), at('COMPLETE', 1), at('COMPLETE', 0.5), at('COMPLETE', 0.1)];
+      expect(got).toEqual(namesOf(buildingImageKind(type)!));
+    }
+    for (const type of ['WORKSHOP', 'CASTLE', 'WALL', 'LIGHTHOUSE']) {
+      expect(buildingImageKind(type)).toBeNull();
+      expect(buildingImage({ type, status: 'COMPLETE', hpRatio: 1, completesAtMs: T }, T)).toBeNull();
+    }
   });
 
   it('el árbol puede ir con imagen y la roca o el tocón incompleto, por código', () => {

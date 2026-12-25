@@ -4,6 +4,7 @@ import { v1 } from '@empires-online/protocol';
 import type { SceneBuilding, SceneCity } from '../sceneData';
 import { buildingName, type BuildingArt, type BuildingState } from './catalog';
 import { siteStage } from './frames';
+import { buildingKind, imageBuildingName, type IMAGE_BUILDINGS, type ImageKind } from './imageNames';
 
 /** El tipo del protocolo → su dibujo. La muralla son dos: detrás y delante de la ciudad. */
 export const BUILDING_ART: Readonly<Record<string, BuildingArt>> = {
@@ -49,5 +50,24 @@ export function buildingArt(
   const state = stateOf(building, nowMs);
   return { name: buildingName(kind, owner, state), front: kind === 'wallBack' ? buildingName('wallFront', owner, state) : null };
 }
+
+/** Los edificios del protocolo con imágenes. */
+const BUILDING_IMAGE: Readonly<Record<string, (typeof IMAGE_BUILDINGS)[number]>> = { HOUSE: 'house', MARKET: 'market' };
+
+/** El tipo de imágenes de un edificio; `null` si va siempre por código. */
+export function buildingImageKind(type: string): ImageKind | null {
+  const kind = BUILDING_IMAGE[type];
+  return kind === undefined ? null : buildingKind(kind);
+}
+
+/** La imagen que toca a un edificio ahora; la escena la usa sólo si su tipo está completo (RN-LOOK-008). */
+export function buildingImage(building: Parameters<typeof stateOf>[0], nowMs: number): string | null {
+  const kind = BUILDING_IMAGE[building.type];
+  return kind === undefined ? null : imageBuildingName(kind, stateOf(building, nowMs));
+}
+
+/** El centro urbano: una imagen para todos, con el dueño en la máscara (RN-LOOK-009). */
+export const CITY_IMAGE_KIND = buildingKind('city');
+export const CITY_IMAGE = imageBuildingName('city', 'ok');
 
 export const cityArt = (city: Pick<SceneCity, 'isOwn'>): string => buildingName('city', city.isOwn ? 'own' : 'other', 'ok');

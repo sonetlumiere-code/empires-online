@@ -1387,9 +1387,9 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 > y lo que necesita cada tipo (`art/imageNames.ts`), la validación del índice y de cada JSON y el catálogo de lo que
 > llegó (`art/imageAtlas.ts`), y la dirección de ocho, la animación, el tinte y el cadáver (`art/imageFrames.ts`).
 > `ImageTextures` (`art/textures.ts`) sube cada atlas que llega y valida; uno que falla se avisa una vez y sus nombres
-> siguen por código. Un tipo pasa a imágenes sólo cuando tiene todos sus nombres (el aldeano, la casa, el árbol y el
-> tocón); al llegar, lo que ya se ve de ese tipo se repinta. Con imagen, el color del dueño es una máscara en gris
-> teñida con `tint` encima del cuerpo, sin filtros por sprite; la peana de la unidad y una enseña sobre la casa dicen
+> siguen por código. Un tipo pasa a imágenes sólo cuando tiene todos sus nombres (el aldeano, el árbol, el tocón y,
+> desde E48, la casa, el mercado y el centro urbano); al llegar, lo que ya se ve de ese tipo se repinta. Con imagen, el color del dueño es una máscara en gris
+> teñida con `tint` encima del cuerpo, sin filtros por sprite; la peana de la unidad y una enseña sobre el edificio dicen
 > el dueño sin el color. Las sombras de las imágenes van en `shadowLayer`, entre el territorio y los adornos: se pintan
 > opacas y la capa entera lleva un único `AlphaFilter` (su `filterArea`, el viewport), para que dos sombras que se cruzan
 > no oscurezcan el doble; los dibujos por código conservan su sombra horneada. Los adornos de un chunk son una malla
@@ -1404,7 +1404,10 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 > Pixi: `SceneBuilding.x, y` son ese centro, en tiles continuos, y `depth`, su orden. El hueco depende del
 > centro de la ciudad: sin ella a la vista, el edificio va en su tile.
 > El dibujo por código se amplía al pintarlo (`CODE_SCALE`, `art/buildingArt.ts`): ×2 la casa, el taller y el mercado,
-> ×1,45 el castillo, ×2,25 el centro urbano y ×7/3 la muralla. Las imágenes van a su tamaño, sin ampliar.
+> ×1,45 el castillo, ×2,25 el centro urbano y ×7/3 la muralla. Las imágenes van a su tamaño, sin ampliar:
+> la casa y el mercado con sus seis estados y el centro urbano (`paintCity`) con uno, porque ni se construye ni se daña.
+> El nombre, la cuenta atrás y el contorno del asalto se colocan según lo alto de lo pintado (`CityEntry.top`). La torre
+> del centro urbano tapa en parte los huecos del fondo; el clic sale del tile y no del dibujo, así que siguen pulsándose.
 
 > **El tamaño del lienzo (2026-12-01).** La escena mide el hueco que le deja la página (`watchSize`,
 > `src/render/stageSize.ts`, con `ResizeObserver`), no el lienzo ni la ventana: `autoDensity` le fija al lienzo su
@@ -1525,7 +1528,7 @@ unidad activa y frame; no se ha medido que importe.
 > (`visibleWorldRect`: la caja envolvente del rombo visible, que lo dobla) y **sólo si cambió** —la cámara
 > cruzó un tile, cambió el zoom o el tamaño— o llegó terreno, crea los chunks de terreno que entran en esa caja,
 > retira los que quedan a más de un chunk de ella y decide `visible` de unidades y ciudades por su anclaje
-> contra el viewport en píxeles de escena con 256 px de holgura (`visibleIsoRect`, exacto; 128 hasta E48); una unidad activa
+> contra el viewport en píxeles de escena con 288 px de holgura (`visibleIsoRect`, exacto; 128 hasta E48); una unidad activa
 > lo reevalúa al moverse. Diferencias con lo que sigue: los chunks fuera se destruyen y se reconstruyen en
 > lugar de marcarse `renderable = false` (son `Graphics`, no sprites con textura, y construir uno cuesta una
 > vez por entrada en vista); el margen de entidades es en píxeles, no en tiles; y los territorios no se
