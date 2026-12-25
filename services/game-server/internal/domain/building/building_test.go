@@ -104,16 +104,19 @@ func TestLaHuellaDeUnEdificioEsSuHueco(t *testing.T) {
 	assert.Equal(t, world.RectAround(fuera.Tile(), 0), fuera.Footprint(c), "una fila sin ancla ocupa su tile")
 }
 
-// RN-SCALE-007: desde cualquier hueco, el castillo alcanza todo el anillo de su
-// ciudad; con uno menos no llegaría al lado contrario.
-func TestElCastilloAlcanzaTodoElAnilloDesdeCualquierHueco(t *testing.T) {
+// RN-SCALE-007 (SPEC-CITY-SCALE Q9): desde cualquier hueco, el castillo alcanza a
+// quien asedia su ciudad desde tres tiles, el alcance del arquero a caballo, por
+// cualquier lado: todo lo que queda a tres tiles o menos del bloque. Con uno
+// menos no llegaría al lado contrario.
+func TestElCastilloAlcanzaAQuienAsediaDesdeTresPorCualquierLado(t *testing.T) {
+	const alcanceDelArqueroACaballo = 3
 	def, err := Lookup(TypeCastle)
 	require.NoError(t, err)
 	c := ciudad()
 	for _, s := range c.Slots() {
 		castillo := Building{Type: TypeCastle, X: s.Anchor.X, Y: s.Anchor.Y}
 		lejos := int32(0)
-		for _, x := range c.UrbanRect().Grow(1).Tiles() {
+		for _, x := range c.UrbanRect().Grow(alcanceDelArqueroACaballo).Tiles() {
 			lejos = max(lejos, castillo.Footprint(c).DistanceTo(x))
 		}
 		assert.Equal(t, def.AttackRange, lejos, "castillo en %s", s.Anchor)
@@ -270,7 +273,7 @@ func TestElCastilloTieneLosValoresDelCatalogo(t *testing.T) {
 	assert.True(t, def.CanShoot())
 	assert.Equal(t, int32(10), def.AttackDamage)
 	assert.Equal(t, int64(2_000), def.AttackIntervalMs)
-	assert.Equal(t, int32(6), def.AttackRange, "SPEC-CITY-SCALE Q4")
+	assert.Equal(t, int32(8), def.AttackRange, "SPEC-CITY-SCALE Q9")
 	for _, t2 := range []Type{TypeHouse, TypeWorkshop} {
 		d, err := Lookup(t2)
 		require.NoError(t, err)

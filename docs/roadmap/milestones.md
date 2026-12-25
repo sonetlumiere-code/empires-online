@@ -4210,7 +4210,8 @@ edificios nuevos, el resto del arte de edificios y la medida de los fps de E47.
    con las imágenes encendidas (el centro urbano con su torre, el mercado, las casas y el castillo por código al lado) a
    zoom 1 y 1,5; una casa encargada con el botón, que se levanta en un hueco libre por sus tres tramos de obra y sube el
    límite de población de 165 a 170; y la misma ciudad con las imágenes apagadas, con el dibujo por código ampliado.
-   **Pendientes:** las dos decisiones de equilibrio que abrió la implementación (la correa de los guardias y el castillo
-   frente al arquero a caballo, spec §9.1), que son de la persona usuaria. **Sin comprobar en el navegador:** la muralla
+   Las dos decisiones de equilibrio que abrió la implementación las tomó la persona usuaria el 2026-12-25 (spec Q8 y Q9):
+   la correa de los guardias sube de 8 a 10 y el alcance del castillo de 6 a 8, cada una con un test que fallaba antes.
+   **Sin comprobar en el navegador:** la muralla
    ampliada, el edificio del hueco del fondo y su clic, el daño y las ruinas de las imágenes nuevas, una ciudad ajena y
    una protegida, el contorno del asalto, la caída de una ciudad y fundar una ciudad nueva.

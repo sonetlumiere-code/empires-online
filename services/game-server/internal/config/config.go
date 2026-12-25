@@ -255,7 +255,7 @@ func Load() (Config, error) {
 		CombatRepathTicks:           v.intRange("EO_COMBAT_REPATH_TICKS", 5, 1, 1000),
 		CombatMaxChaseTiles:         int32(v.intRange("EO_COMBAT_MAX_CHASE_TILES", 32, 1, 1024)),
 		CombatGuardRadiusTiles:      int32(v.intRange("EO_COMBAT_GUARD_RADIUS_TILES", 6, 1, 64)),
-		CombatLeashTiles:            int32(v.intRange("EO_COMBAT_LEASH_TILES", 8, 1, 1024)),
+		CombatLeashTiles:            int32(v.intRange("EO_COMBAT_LEASH_TILES", 10, 1, 1024)),
 		PillageWoodPerHit:           int32(v.intRange("EO_PILLAGE_WOOD_PER_HIT", 5, 1, 1000)),
 		PillageStockFloor:           int64(v.intRange("EO_PILLAGE_STOCK_FLOOR", 50, 1, 1_000_000)),
 		SiegeDamageReset:            time.Duration(v.intRange("EO_SIEGE_DAMAGE_RESET_SECONDS", 300, 1, 24*3600)) * time.Second,

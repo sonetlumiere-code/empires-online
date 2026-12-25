@@ -225,8 +225,8 @@ func TestElCastilloSoloGolpeaAQuienAtacaASuDueno(t *testing.T) {
 		h.conectar()
 		enemigo, ciudad := conEnemigo(h)
 		conCastillo(h, ciudad, castilloID, tileCastillo)
-		ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 30, Y: 41}, 60) // a 7 de su hueco
-		ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 31, Y: 41}, 40)
+		ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 32, Y: 41}, 60) // a 9 de su hueco
+		ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 33, Y: 41}, 40)
 		h.atacar(guerreroID, enemigoID)
 		require.Empty(t, h.codigos())
 		quieto(t, h, guerreroID)
@@ -508,18 +508,18 @@ func TestElCastilloDisparaAlSaqueador(t *testing.T) {
 	assert.Equal(t, ciudad.ID, cid)
 }
 
-// SPEC-CASTLE-AGE §4.3 y §9: el arquero a caballo, que asedia desde tres tiles
-// del hueco de la casa, recibe el disparo del castillo si queda a 6 o menos del
-// suyo. Desde E48 eso ya no pasa por todos los lados: RN-SCALE-007 cubre el anillo
-// de la ciudad, y un arquero que llega por el lado contrario al castillo se planta
-// dos tiles más allá.
+// SPEC-CASTLE-AGE §4.3 y §9, RN-SCALE-007: el arquero a caballo, que asedia desde
+// tres tiles del hueco de la casa, recibe el disparo del castillo también cuando
+// llega por el lado contrario. La casa está en el lado norte y el castillo en la
+// esquina sureste: el arquero se planta a 8 del hueco del castillo, que es su
+// alcance desde SPEC-CITY-SCALE Q9.
 func TestElCastilloAlcanzaAlArqueroQueAsediaDesdeTres(t *testing.T) {
 	h := newHarness(t)
 	h.conectar()
 	_, c := conEnemigo(h)
 	conCasa(h, c, casaID, tileCasa, true)
 	conCastillo(h, c, castilloID, tileCastillo)
-	a := ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeHorseArcher, world.Tile{X: 30, Y: 44}, 60)
+	a := ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeHorseArcher, world.Tile{X: 20, Y: 30}, 60)
 
 	h.derribar(guerreroID, casaID)
 	require.Empty(t, h.codigos())
@@ -529,7 +529,7 @@ func TestElCastilloAlcanzaAlArqueroQueAsediaDesdeTres(t *testing.T) {
 	assert.Equal(t, int32(3), huecoCasa.DistanceTo(pos), "asedia desde tres tiles")
 	castillo, ok := h.state.Building(castilloID)
 	require.True(t, ok)
-	assert.LessOrEqual(t, castillo.Footprint(c).DistanceTo(pos), int32(6))
+	assert.Equal(t, int32(8), castillo.Footprint(c).DistanceTo(pos), "por el lado contrario al castillo")
 }
 
 // INV-ECON-005 (SPEC-CASTLE-AGE §9, recovery): una obra de castillo a medias

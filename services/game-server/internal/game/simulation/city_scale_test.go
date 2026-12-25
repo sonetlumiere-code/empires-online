@@ -168,9 +168,28 @@ func TestLosGuardiasRespondenATresTilesDelBorde(t *testing.T) {
 	}
 }
 
+// RN-SCALE-006 y la correa (SPEC-CITY-SCALE Q8): un guardia dentro del radio de
+// respuesta responde también cuando el ataque llega por el lado contrario de la
+// ciudad. El peor caso son esquinas opuestas: el guardia a 6 del centro y el
+// saqueador en el anillo, a 10 de su puesto.
+func TestUnGuardiaRespondeAlAtaquePorElLadoContrario(t *testing.T) {
+	for _, caso := range []struct{ saqueador, guardia world.Tile }{
+		{world.Tile{X: 16, Y: 40}, world.Tile{X: 26, Y: 40}},
+		{world.Tile{X: 16, Y: 36}, world.Tile{X: 26, Y: 46}},
+	} {
+		h := newHarness(t)
+		enemigo, ciudad, _ := conSaqueo(h, 200, caso.saqueador)
+		ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeWarrior, caso.guardia, 60)
+		h.saquear(guerreroID, ciudad.ID)
+		require.True(t, h.tickHasta(50, func() bool { return len(h.combat.pillages) > 0 }))
+		_, responde := h.state.Engaged(enemigoID)
+		assert.True(t, responde, "saqueador en %s, guardia en %s", caso.saqueador, caso.guardia)
+	}
+}
+
 // RN-SCALE-007: esté en el hueco que esté, el castillo dispara a quien saquea su
-// ciudad desde el lado contrario; al que ataca a su dueño un tile más allá del
-// anillo por ese lado, a 7 de su hueco, no.
+// ciudad desde el lado contrario; al que ataca a su dueño tres tiles más allá del
+// anillo por ese lado, a 9 de su hueco, no.
 func TestElCastilloCubreElLadoContrarioDesdeCadaHueco(t *testing.T) {
 	for _, ancla := range anclasDe(centroEnemigo) {
 		signo := func(v int32) int32 { return max(min(v, 1), -1) }
@@ -187,7 +206,7 @@ func TestElCastilloCubreElLadoContrarioDesdeCadaHueco(t *testing.T) {
 		assert.Equal(t, guerreroID, objetivo)
 		assert.Equal(t, int32(50), g.HP)
 
-		lejos := world.Tile{X: enfrente.X + sx, Y: enfrente.Y + sy}
+		lejos := world.Tile{X: enfrente.X + 3*sx, Y: enfrente.Y + 3*sy}
 		h = newHarness(t)
 		h.conectar()
 		enemigo, ciudad := conEnemigo(h)

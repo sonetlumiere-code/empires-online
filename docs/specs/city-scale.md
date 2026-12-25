@@ -100,6 +100,10 @@ guarnición ya miden hasta el borde del bloque y no cambian.
   ese margen: `EO_COMBAT_GUARD_RADIUS_TILES`, que se sigue midiendo al centro, pasa de 4 a 6 por defecto.
 - **El castillo** dispara hoy a 5 tiles de su tile, y desde cualquier hueco cubre toda su ciudad. Con el bloque de 7 × 7
   ya no llegaría al lado contrario. Se mide desde su hueco y su alcance sube lo justo para volver a cubrirla (Q4).
+  **Precisión (2026-12-25, Q9):** el alcance es 8, no 6: cubre también a quien asedia desde tres tiles por el lado
+  contrario, como el arquero a caballo.
+- **La correa** (Q8, 2026-12-25): `EO_COMBAT_LEASH_TILES` pasa de 8 a 10 por defecto, para que un guardia dentro del radio
+  de respuesta alcance cualquier tile del anillo de su ciudad, también el del lado contrario.
 
 ### 4.5 Fundar
 
@@ -154,8 +158,8 @@ con ella `RN-COMBAT-037`), [castle-age.md](castle-age.md) (el alcance), [bots-de
 | `RN-SCALE-003` | El `x, y` de un edificio es el ancla de su hueco. Encargar en un tile que no es un ancla libre se rechaza. |
 | `RN-SCALE-004` | La distancia a un edificio se mide hasta su hueco; a la muralla, hasta el bloque. |
 | `RN-SCALE-005` | El anillo de nacimiento y de depósito está a 4 tiles del centro, en el orden de siempre. |
-| `RN-SCALE-006` | Los guardias responden desde tres tiles o menos del borde del bloque, el margen de hoy. |
-| `RN-SCALE-007` | El castillo mide desde su hueco y alcanza a quien ataca a su ciudad desde cualquier lado. |
+| `RN-SCALE-006` | Los guardias responden desde tres tiles o menos del borde del bloque, el margen de hoy. **Precisión (2026-12-25, Q8):** y la correa pasa de 8 a 10, lo que separa un puesto a 6 del centro del tile más lejano del anillo. |
+| `RN-SCALE-007` | El castillo mide desde su hueco y alcanza a quien ataca a su ciudad desde cualquier lado. **Precisión (2026-12-25, Q9):** con alcance 8, que cubre todo lo que queda a tres tiles o menos del bloque. |
 | `RN-SCALE-008` | Fundar pide despejados el bloque y su anillo. |
 | `RN-SCALE-009` | Migrar no mueve el centro de ninguna ciudad: cada ancla pasa al doble de distancia del centro, en su dirección. |
 | `RN-SCALE-010` | La huella de un hueco sale de una sola tabla, la misma en el servidor y en el cliente. |
@@ -270,21 +274,22 @@ Ningún evento ni mensaje nuevo. La precisión de `x, y` (§4.7) se anota en
 - **Lo flojo:** la casa dañada conserva la silueta de la entera; el tejado caído del mercado en ruinas parece una pila de
   maderas; la casa de paja existe como modelo y no como atlas.
 
-**Dos decisiones de equilibrio abiertas.** Las encontró la implementación; no se ha cambiado ningún valor.
+**Dos decisiones de equilibrio que abrió la implementación** (Q8 y Q9, decididas el 2026-12-25).
 
-- **La correa.** Un guardia sólo responde si el atacante está a `EO_COMBAT_LEASH_TILES` (8) o menos de su puesto. Con el
-  bloque de 7 × 7, un guardia a 6 del centro y un atacante en el anillo contrario están a 10: ese guardia no responde, y
-  `RN-SCALE-006` deja de cumplirse por ese lado.
-- **El castillo y el arquero a caballo.** Con alcance 6 el castillo cubre todo el anillo, pero no al arquero a caballo que
-  asedia desde tres tiles por el lado contrario: queda a 8. [castle-age.md](castle-age.md) §4.3 garantizaba que siempre
-  estaba a tiro.
+- **La correa.** Un guardia sólo responde si el atacante está a `EO_COMBAT_LEASH_TILES` o menos de su puesto. Con 8 y el
+  bloque de 7 × 7, un guardia a 6 del centro no respondía a un ataque en el anillo contrario, a 10 de él, y
+  `RN-SCALE-006` dejaba de cumplirse por ese lado. Pasa a 10: el radio de respuesta más el del anillo.
+- **El castillo y el arquero a caballo.** Con alcance 6 el castillo cubría todo el anillo, pero no al arquero a caballo que
+  asedia desde tres tiles por el lado contrario, a 8 de su hueco. [castle-age.md](castle-age.md) §4.3 garantizaba que
+  siempre estaba a tiro. Pasa a 8. [ADR-055](../decisions/ADR-055-city-footprint-and-slots.md) §4 dice 6: esta precisión
+  lo corrige sin tocarlo.
 
 ## 10. Decisiones de producto (2026-12-24)
 
 La persona usuaria vio el 2026-12-24 las cinco maquetas de la Q1 (se regeneran con
 `blender -b -P tools/art/render.py -- --samples`) y aceptó las siete recomendaciones del agente. Cada fila deja la
 decisión (en negrita) y las alternativas que se descartaron. Son decisiones de producto, no de ingeniería: cambiarlas es
-cambiar la spec.
+cambiar la spec. Las dos últimas las abrió la implementación y se decidieron el 2026-12-25.
 
 | # | Pregunta | Decisión |
 |---|---|---|
@@ -295,6 +300,8 @@ cambiar la spec.
 | Q5 | ¿Qué pasa con las ciudades que ya existen? | **Se migran en su sitio, con un informe previo.** Las que el informe marque se listan y decide la persona: borrarlas o resembrarlas. Descartada: borrar el mundo de desarrollo y sembrarlo de nuevo. |
 | Q6 | ¿Qué edificios estrenan imagen? | **La casa, el centro urbano y el mercado.** El taller, el castillo y la muralla siguen con su dibujo por código, ampliado, hasta el slice siguiente. Descartadas: los seis de una vez; ninguno todavía. |
 | Q7 | ¿En cuántas entregas? | **Dos: primero la escala, con el dibujo por código ampliado; después, las imágenes.** Descartada: una sola. |
+| Q8 | ¿Los guardias responden a un ataque por el lado contrario de la ciudad? (2026-12-25) | **Sí: la correa sube de 8 a 10.** La defensa queda como antes de agrandar la ciudad. Descartada: dejarla en 8 y que cada guardia sólo defienda su lado. |
+| Q9 | ¿El castillo alcanza al arquero a caballo que asedia por el lado contrario? (2026-12-25) | **Sí: el alcance sube de 6 a 8.** Recupera la garantía de [castle-age.md](castle-age.md) §4.3; el castillo sólo dispara a quien ataca a su dueño. Cambia el número de la Q4. Descartada: dejarlo en 6 y aceptar ese hueco. |
 
 ## 11. Documentos relacionados
 

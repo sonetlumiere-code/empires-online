@@ -116,9 +116,10 @@ var catalog = map[Type]Definition{
 		UniquePerCity: true,
 	},
 	// SPEC-CASTLE-AGE Q4 y Q5: pide Castillos, es único, no da población,
-	// aguanta 1 000 y golpea 10 cada 2 s. Su alcance es 6 desde E48
-	// (SPEC-CITY-SCALE Q4): lo justo para cubrir desde cualquier hueco el anillo
-	// entero de su ciudad.
+	// aguanta 1 000 y golpea 10 cada 2 s. Su alcance es 8 desde E48
+	// (SPEC-CITY-SCALE Q4 y Q9): lo justo para cubrir desde cualquier hueco a quien
+	// asedia su ciudad desde tres tiles, el alcance del arquero a caballo, por el
+	// lado contrario.
 	TypeCastle: {
 		Type: TypeCastle,
 		Costs: economy.Costs{
@@ -131,7 +132,7 @@ var catalog = map[Type]Definition{
 		UniquePerCity:    true,
 		AttackDamage:     10,
 		AttackIntervalMs: 2_000,
-		AttackRange:      6,
+		AttackRange:      8,
 	},
 	// SPEC-MARKETS Q3: pide Bronce, es único, no da población y aguanta 200,
 	// como el taller.
