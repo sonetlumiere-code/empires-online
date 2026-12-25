@@ -7,13 +7,13 @@ pintarlas.
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-UNIT-SPRITES` |
-| Estado | Draft (2026-12-25). Espera las decisiones de producto de §10; nada se implementa hasta entonces. |
-| Milestone | E49 Las unidades con imágenes (se abre al aceptarla) |
+| Estado | Accepted (2026-12-25). Propuesta en `Draft` el mismo día; la persona usuaria vio las muestras y aceptó las ocho recomendaciones de §10. |
+| Milestone | E49 Las unidades con imágenes |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [world-sprites.md](world-sprites.md), [city-scale.md](city-scale.md) (la escala de los edificios), [world-look.md](world-look.md) |
 | Decisiones | [ADR-054](../decisions/ADR-054-art-asset-pipeline.md) sigue valiendo: Blender por script, modelos por código, atlas versionados. No pide ADR nuevo. No cambia el servidor, ni el protocolo, ni la base. |
-| Reemplaza a | — (si se acepta, precisa [world-sprites.md](world-sprites.md): el tope de peso de su Q6, que era del piloto, y la lista de animaciones de su §4.7) |
-| Invariantes | No asigna invariantes. Reglas nuevas propuestas: `RN-LOOK-015` a `RN-LOOK-019` (§4.8), que continúan la familia de [world-look.md](world-look.md). Cita [INV-SEC-001](../invariants/security.md#inv-sec-001) (§8). |
+| Reemplaza a | — (precisa [world-sprites.md](world-sprites.md): el tope de peso de su Q6, que era del piloto, y la lista de animaciones de su §4.7; y la Q7 de [civilization-units.md](civilization-units.md): el hacha del berserker) |
+| Invariantes | No asigna invariantes. Reglas nuevas: `RN-LOOK-015` a `RN-LOOK-019` (§4.8), que continúan la familia de [world-look.md](world-look.md). Cita [INV-SEC-001](../invariants/security.md#inv-sec-001) (§8). |
 
 ## 1. Objetivo
 
@@ -28,13 +28,13 @@ Ese juicio llegó en dos partes:
 
 Este slice rehace el aldeano y pasa a imagen las otras siete unidades. La manera de producirlas es la de
 [ADR-054](../decisions/ADR-054-art-asset-pipeline.md) (Q1 y Q2 de [SPEC-WORLD-SPRITES](world-sprites.md)): no se vuelve
-a decidir, salvo que las muestras de §10 digan que las figuras hechas por código no dan la talla.
+a decidir: las muestras de §10 dicen que las figuras, el caballo y las máquinas hechos por código dan la talla.
 
 ## 2. Scope
 
 **Entra** (en `tools/art` y en `apps/web`; sólo el cliente):
 
-- un juego de piezas para figuras humanas, con su proporción decidida con muestras (§4.1, Q1), una montura y dos
+- un juego de piezas para figuras humanas, con la proporción que se eligió con muestras (§4.1, Q1), una montura y dos
   máquinas;
 - los ocho tipos de unidad con imágenes: ocho direcciones, color del jugador por máscara, sombra y cadáver (§4.2);
 - las animaciones que faltaban en las imágenes: golpear, y lo que el aldeano hace y lleva según el recurso (§4.3);
@@ -75,8 +75,8 @@ del suyo:
   fotograma, como el del piloto.
 - **La ropa por capas** (túnica con faldón, cinturón, capa, calzas) y **los tocados** (sombrero, capucha, cascos).
 - **El equipo:** hacha, pico, espada, lanza, dos escudos, arco y aljaba, hacha de guerra.
-- **La proporción** es un parámetro del juego de piezas y se decide con muestras (Q1): robusta, de cabeza grande, o
-  esbelta, de proporción más real.
+- **La proporción** es un parámetro del juego de piezas. Se eligió con muestras la esbelta (Q1): unas 5,6 cabezas y
+  0,86 tiles de alto, con el torso algo más ancho de perfil que en la muestra.
 - **Una sola luz** para figuras, monturas y máquinas: la de los edificios de [SPEC-CITY-SCALE](city-scale.md), no la
   del piloto.
 - **La zona del color del jugador** es grande en todas: la túnica o la sobreveste, el escudo, el penacho, la manta de la
@@ -95,7 +95,7 @@ Cada tipo conserva los rasgos por los que hoy se le reconoce en el dibujo por c�
 | `VILLAGER` | Aldeano | Ropa de trabajo, sin armas; la herramienta y la carga de §4.3 | Túnica |
 | `WARRIOR` | Guerrero, de todas las civilizaciones | Lanza y escudo redondo, casco cónico, cota de malla | Túnica y escudo |
 | `LEGIONARY` | Legionario romano | Escudo rectangular curvo, casco con cimera, armadura de placas, espada corta | Escudo, cimera y una capa corta (Q8) |
-| `BERSERKER` | Berserker nórdico | Hacha (Q8), pieles sobre los hombros, sin casco ni escudo | Faldón |
+| `BERSERKER` | Berserker nórdico | Hacha grande a dos manos (Q8), pieles sobre los hombros, sin casco ni escudo | Faldón |
 | `CATAPHRACT` | Catafracto bizantino | Jinete y caballo acorazados, lanza larga | Manta y penacho |
 | `HORSE_ARCHER` | Arquero a caballo persa | Caballo ligero, arco y aljaba, sin armadura | Túnica y manta |
 | `RAM` | Ariete | Bastidor con ruedas y cubierta de pieles a dos aguas, el tronco con cabeza de hierro | Los paños de la cubierta y un banderín |
@@ -163,7 +163,8 @@ las unidades, alrededor de media hora. El tope de 3 MB de la Q6 de [SPEC-WORLD-S
 ### 4.7 El encendido
 
 Las imágenes siguen apagadas mientras nadie las encienda (`RN-LOOK-014`). Con este slice todas las unidades tienen
-imagen, pero el castillo, el taller, la muralla y el suelo no (Q6).
+imagen, pero el castillo, el taller, la muralla y el suelo no: el interruptor se queda hasta que los tres edificios
+la tengan (Q6).
 
 ### 4.8 Reglas
 
@@ -209,21 +210,22 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
 | Unit (Vitest, `apps/web/src/render`) | El clic y el orden de dibujo de una unidad cuya imagen se sale de su casilla (`RN-LOOK-018`); el tamaño de la peana y del anillo por tipo. |
 | En vivo | Cada tipo en el navegador, encendido y apagado: andar en las ocho direcciones, golpear, morir y sus restos; un aldeano en el bosque y en la colina; una pelea con las dos caballerías; la medida de los fps con una pelea de 200 unidades a la vista. La generación no corre en la CI: se repasa con las hojas de contactos. |
 
-## 10. Preguntas de producto (pendientes)
+## 10. Decisiones de producto (2026-12-25)
 
-La persona usuaria decide; cada fila lleva la recomendación del agente (en negrita) y las alternativas. Las muestras
-están renderizadas en `tools/art/out/samples-e49/` (fuera del repo).
+La persona usuaria vio las muestras (`tools/art/out/samples-e49/`, fuera del repo) y aceptó el 2026-12-25 las ocho
+recomendaciones del agente. Cada fila deja la decisión (en negrita) y las alternativas que se descartaron. Son
+decisiones de producto, no de ingeniería: cambiarlas es cambiar la spec.
 
-| # | Pregunta | Recomendación |
+| # | Pregunta | Decisión |
 |---|---|---|
-| Q1 | ¿Qué figura? | **La C, esbelta (unas 5,6 cabezas y 0,86 tiles de alto), con el torso algo más ancho de perfil.** Sus proporciones casan con unos edificios de detalle realista y las piernas largas hacen más legibles el paso y el golpe; a tamaño de pantalla el casco, el escudo y el arma se siguen distinguiendo. Muestras: `aldeano-variantes`, `infanteria`, `escala` y `familia-B` / `familia-C`. Alternativas: la B, robusta (4 cabezas: la cabeza y el tocado se leen mejor y tiene más masa de color; es más de muñeco); quedarse con el piloto (A). Cambiar de una a otra es un parámetro: no condiciona el resto. |
-| Q2 | ¿Qué unidades entran, y en cuántas entregas? | **Las ocho, en tres entregas que se pueden mirar en el navegador:** (1) el aldeano y el guerrero, con lo que cambia en el cliente (el golpe, la herramienta y la carga, los atlas pedidos cuando hacen falta, los topes); (2) el legionario, el berserker y la caravana; (3) el catafracto, el arquero a caballo y el ariete. Las muestras de `monturas` y `maquinas` dicen que el caballo, el ariete y la caravana hechos por código se leen; lo más flojo es el caballo de frente y de espaldas, que es una figura estrecha, y el catafracto, muy gris: de frente enseña poco color del dueño. La figura definitiva ya se ha probado sentada en el caballo (`jinetes`). Alternativas: sólo las de a pie (la caballería y las máquinas seguirían por código, y se vería la mezcla); todo en una entrega (más tiempo sin nada que mirar). |
-| Q3 | ¿Qué animaciones lleva cada tipo? | **Las de §4.3.** El aldeano gana el pico y el capazo de piedra; todos los que golpean, su golpe de 8 fotogramas, y todos, su caída y sus restos. Alternativas: andar con 6 fotogramas en vez de 8 (un cuarto menos de peso en lo que más pesa; el paso se ve algo más seco); el aldeano sólo con hacha y tronco, como el piloto (80 fotogramas menos). |
-| Q4 | ¿Las unidades miran a quien golpean? | **No en este slice.** El protocolo no dice a quién se golpea: hace falta un campo nuevo, con su contrato, su e2e y su versión, y es mejor hacerlo junto con los proyectiles en un slice de «combate legible». Mientras, miran hacia donde venían, que casi siempre es hacia el enemigo; lo que peor queda es el arquero a caballo, que golpea a tres tiles. Alternativas: añadir ya el campo al protocolo (este slice dejaría de ser sólo del cliente); que el cliente lo adivine mirando al enemigo más cercano (a veces se equivocaría de objetivo). |
-| Q5 | ¿Qué peso se admite? | **12 MB como mucho en el repo para todo el arte de imagen, y 4 MB como mucho de descarga con una ciudad propia en pantalla** (§4.6: los atlas de unidades se piden cuando hacen falta). Si no se llega, se anota y decide la persona. Alternativas: mantener los 3 MB (no caben ni tres tipos; habría que bajar a densidad 1 y se vería borroso al acercar); otro formato de imagen con pérdida (la mitad de peso o menos, pero cambia lo que fijó ADR-054 y pide otro ADR). |
-| Q6 | ¿Se encienden las imágenes al terminar? | **No: siguen tras `?arte=imagen` hasta que el castillo, el taller y la muralla tengan imagen.** Es lo que hoy desentona, y un jugador no debería encontrarse la mezcla. Alternativa: encenderlas al cerrar este slice (el mundo ya se vería casi entero con volumen, con tres edificios y el suelo por código). |
-| Q7 | ¿Un solo aspecto de aldeano? | **Sí, uno por ahora.** Un segundo aspecto (aldeana y aldeano, como es costumbre en el género) dobla el atlas que más pesa, unos 1,3 MB, y pide decidir cómo se reparte sin que el servidor lo diga (por el identificador de la unidad). Queda apuntado para después. Alternativa: dos aspectos ya, repartidos por el identificador. |
-| Q8 | Dos detalles de las muestras que cambian lo que hay hoy | **El legionario, con una capa corta del color del dueño y sin la ropa roja de hoy; el berserker, con un hacha grande a dos manos.** De espaldas, sin la capa, el legionario apenas dice de quién es, y su rojo fijo se confunde con el color del enemigo. El hacha grande es la del dibujo por código de hoy y se lee bien en pequeño; la Q7 de [SPEC-CIVILIZATION-UNITS](civilization-units.md) hablaba de «dos hachas», y aceptarla así sería una precisión de aquella. Alternativas: el legionario sin capa (más fiel a la figura histórica; el dueño se sabría por el escudo, la cimera y la peana); el berserker con dos hachas de mano (no hay muestra todavía). |
+| Q1 | ¿Qué figura? | **La C, esbelta (unas 5,6 cabezas y 0,86 tiles de alto), con el torso algo más ancho de perfil.** Descartadas: la B, robusta (4 cabezas: la cabeza y el tocado se leen mejor; es más de muñeco); quedarse con el piloto (A). |
+| Q2 | ¿Qué unidades entran, y en cuántas entregas? | **Las ocho, en tres entregas que se pueden mirar en el navegador:** (1) el aldeano y el guerrero, con lo que cambia en el cliente; (2) el legionario, el berserker y la caravana; (3) el catafracto, el arquero a caballo y el ariete. Descartadas: sólo las de a pie; todo en una entrega. |
+| Q3 | ¿Qué animaciones lleva cada tipo? | **Las de §4.3.** Descartadas: andar con 6 fotogramas en vez de 8; el aldeano sólo con hacha y tronco, como el piloto. |
+| Q4 | ¿Las unidades miran a quien golpean? | **No en este slice:** miran hacia donde venían. Pide un campo nuevo en el protocolo y va mejor junto con los proyectiles, en otro slice. Descartadas: añadir ya el campo; que el cliente lo adivine mirando al enemigo más cercano. |
+| Q5 | ¿Qué peso se admite? | **12 MB como mucho en el repo para todo el arte de imagen, y 4 MB como mucho de descarga con una ciudad propia en pantalla** (§4.6). Si no se llega, se anota y decide la persona. Descartadas: mantener los 3 MB del piloto; otro formato de imagen con pérdida (pediría otro ADR). |
+| Q6 | ¿Se encienden las imágenes al terminar? | **No: siguen tras `?arte=imagen` hasta que el castillo, el taller y la muralla tengan imagen.** Descartada: encenderlas al cerrar este slice. |
+| Q7 | ¿Un solo aspecto de aldeano? | **Sí, uno por ahora.** Un segundo aspecto queda apuntado para después. Descartada: dos aspectos ya, repartidos por el identificador. |
+| Q8 | Dos detalles de las muestras que cambian lo que hay hoy | **El legionario, con una capa corta del color del dueño y sin la ropa roja de hoy; el berserker, con un hacha grande a dos manos.** Precisa la Q7 de [SPEC-CIVILIZATION-UNITS](civilization-units.md), que hablaba de «dos hachas». Descartadas: el legionario sin capa; el berserker con dos hachas de mano. |
 
 ## 11. Documentos relacionados
 

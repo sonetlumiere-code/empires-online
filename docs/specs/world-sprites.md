@@ -146,6 +146,9 @@ El fotograma sigue saliendo del reloj del servidor (`RN-LOOK-003`). Al morir, la
 cadáver que se desvanece en 10 s. El cadáver es adorno del cliente: no es una entidad, no se selecciona, no tapa clics y
 desaparece si se sale de la vista. Con `prefers-reduced-motion` la caída se queda, porque informa (`RN-LOOK-006`).
 
+**Precisión (2026-12-25).** [SPEC-UNIT-SPRITES](unit-sprites.md) rehace el aldeano y trae las otras siete unidades que §2
+dejaba fuera: añade el golpe, el pico y la carga de piedra, y los restos de cada tipo (su §4.3 y §4.5).
+
 ### 4.8 El zoom
 
 Con la rueda, o con `+` y `−`, en pasos fijos entre 0,5 y 2, el rango que ya prevé
@@ -180,6 +183,10 @@ que costó cada tipo, lo que pesa y los fps. Y decide: seguir así con el resto 
   con 200 unidades a la vista), con el panel del navegador visible.
 - **Después:** los mismos dos casos con las imágenes encendidas, a zoom 1 y a 0,5.
 - **El peso:** cada atlas, 2048 × 2048 como mucho; lo que se descarga para el piloto, medido y con tope (Q6).
+
+**Precisión (2026-12-25).** Los 3 MB de la Q6 eran del piloto. Con las ocho unidades,
+[SPEC-UNIT-SPRITES](unit-sprites.md) (su Q5) los cambia por dos topes: 12 MB en el repo para todo el arte de imagen y
+4 MB de descarga con una ciudad propia en pantalla, con los atlas de unidades pedidos cuando hacen falta.
 
 ### 4.11 Reglas
 

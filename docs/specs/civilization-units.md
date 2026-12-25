@@ -174,7 +174,9 @@ bien (E10), y ése es el camino por el que la unidad crea comercio.
   PixiJS y sin imágenes nuevas: el cuerpo del guerrero con un escudo grande (legionario), sobre un caballo con lanza
   (catafracto), sobre un caballo con arco (arquero) y con dos hachas (berserker). El color de propio y ajeno, la
   barra de vida, la carga y el estado de ataque se dibujan como en el guerrero. Las unidades ajenas se ven igual:
-  saber que el vecino tiene berserkers es información para decidir.
+  saber que el vecino tiene berserkers es información para decidir. **Precisión (2026-12-25,
+  [unit-sprites.md](unit-sprites.md) Q8):** con imágenes, el berserker lleva un hacha grande a dos manos, como ya lo
+  pintaba el dibujo por código, y el legionario una capa corta del color del dueño, sin ropa de un rojo fijo.
 - **Selección.** Al seleccionar una, el panel dice su nombre y su civilización («Legionario · Romano»), y ofrece las
   mismas órdenes que al guerrero: atacar, saquear, derribar, plantar estandarte, guarnecer.
 - **Registro y avisos.** Las muertes nombran el tipo de la unidad que murió («Murió tu catafracto»), como hoy con el

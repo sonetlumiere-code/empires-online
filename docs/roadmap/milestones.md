@@ -4215,3 +4215,31 @@ edificios nuevos, el resto del arte de edificios y la medida de los fps de E47.
    **Sin comprobar en el navegador:** la muralla
    ampliada, el edificio del hueco del fondo y su clic, el daño y las ruinas de las imágenes nuevas, una ciudad ajena y
    una protegida, el contorno del asalto, la caída de una ciudad y fundar una ciudad nueva.
+
+## E49 — Las unidades con imágenes
+
+**Estado: EN CURSO (2026-12-25)**, en la rama `claude/slice-unidades-imagen`, abierta sobre la de E48 (que sigue sin
+fusionar, como la de E47). Contrato: [SPEC-UNIT-SPRITES](../specs/unit-sprites.md), propuesta y aceptada el 2026-12-25: la
+persona usuaria pidió «un aldeano y unas unidades a la altura de los edificios», vio las muestras (tres variantes del
+aldeano, la infantería, los jinetes, las máquinas y las ocho unidades juntas en dos proporciones) y aceptó las ocho
+decisiones con la recomendación del agente. Sin ADR ni invariantes: sólo cambian el cliente web y la herramienta de arte.
+
+**Objetivo.** Que las ocho unidades tengan imagen, con una figura humana a la altura de los edificios de E48.
+
+**Alcance.** En `tools/art`: el juego de piezas de las figuras (proporción C), el caballo y la mula, el ariete y la
+caravana, y un atlas por tipo. En `apps/web`: el golpe (`RN-LOOK-016`), la herramienta y la carga del aldeano
+(`RN-LOOK-017`), las imágenes mayores que su casilla (`RN-LOOK-018`), los atlas de unidades pedidos cuando hacen falta
+(`RN-LOOK-019`) y los dos topes de peso (Q5). **No entra** (spec §2): el servidor, el protocolo, la base, los bots, el
+resto del arte de edificios, el suelo, mirar al objetivo, los proyectiles y encender las imágenes por defecto.
+
+### Entregables
+
+1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones y `RN-LOOK-015` a `RN-LOOK-019`. Las precisiones de
+   [SPEC-WORLD-SPRITES](../specs/world-sprites.md) (el tope de peso y las animaciones) y de
+   [SPEC-CIVILIZATION-UNITS](../specs/civilization-units.md) (el hacha del berserker y la capa del legionario).
+2. **PENDIENTE** — Primera entrega: el aldeano y el guerrero, y lo que cambia en el cliente (el golpe, la herramienta y la
+   carga, los atlas pedidos cuando hacen falta, la peana por tipo y los topes), con sus tests.
+3. **PENDIENTE** — Segunda entrega: el legionario, el berserker y la caravana.
+4. **PENDIENTE** — Tercera entrega: el catafracto, el arquero a caballo y el ariete.
+5. **PENDIENTE** — Docs (spec §9.1, `frontend.md`), `pnpm run verify:full`, la prueba en vivo de cada tipo y la medida de
+   los fps con una pelea de 200 unidades a la vista.
