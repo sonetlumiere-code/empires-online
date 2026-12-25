@@ -162,6 +162,31 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
 
 ### 9.1 Precisiones de la implementación (2026-12-25)
 
+**El arte.**
+
+- **Los atlas** salen con `blender -b -P tools/art/render.py -- --building`: uno por edificio, con paleta de 256 colores, y
+  la muralla repartida en cuatro (`wall` a `wall-4`), porque sus doce fotogramas no caben en 2048 × 2048. Qué nombres
+  trae cada uno vive en dos tablas que deben decir lo mismo: `BUILDING_NAMES` en la herramienta e `imageNames.ts` en el
+  cliente.
+- **El peso:** el castillo, 173 KB; el taller, 138 KB; la muralla, 1,02 MB; el centro urbano, el mercado y la casa bajan
+  de 1,19 MB a 0,37 MB. Todo el arte de imagen, 5,4 MB (tope 12), y la descarga con una ciudad propia, 3,5 MB (tope 4).
+  Con la paleta no se ven bandas en la piedra, la teja ni el enlucido; el borde de tierra queda algo granulado al
+  ampliarlo a × 3 y algún dorado vira a cobrizo.
+- **El castillo se separa de la muralla** con una piedra parda y más oscura, el chapitel de pizarra, un recinto más bajo
+  (0,5 tiles) y machones cuadrados en vez de torrecillas almenadas en sus esquinas.
+- **El taller** lleva la prensa de viga en la boca del cobertizo, tinajas y una cuba de tinte, y una lona del color del
+  dueño sobre el cobertizo; la lumbre queda sólo en la fragua. Su asta para la enseña es corta, en el hastial.
+- **La muralla no lleva cubos en el frente:** el que había en medio del lado derecho se empastaba con el castillo cuando
+  caía en ese hueco. Quedan las cuatro torres de las esquinas, la puerta y los dos cubos del fondo. Una mitad sola acaba
+  en un corte que sólo tapa la otra: por eso nunca se pinta una sin la otra.
+- **El punto de la enseña** va en todos los estados del centro urbano, el mercado, el castillo, el taller y la mitad del
+  frente de la muralla, también en obras y en ruinas, donde cuelga de un palo clavado en la obra o entre los escombros.
+  La casa no lo lleva: es simétrica y su enseña va sobre la cumbrera, con el asta del cliente.
+- **Lo flojo:** las ruinas del taller son lo más confuso a tamaño de pantalla; las enseñas colgadas del castillo quedan
+  en su cara de sombra, oscuras en rojo; en obras ningún edificio lleva más color del dueño que su enseña; la enseña de
+  la muralla queda baja, sobre la fachada de la casa de detrás; y el centro urbano tapa media figura de lo que haya en
+  el hueco del fondo, sea el castillo o una casa.
+
 **El cliente.**
 
 - **La enseña** mide 14 píxeles de vuelo. Un fotograma de edificio puede llevar en su JSON `fx` y `fy`, la punta de su

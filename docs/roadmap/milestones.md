@@ -4309,5 +4309,17 @@ del castillo, rehacer el daño de la casa y del mercado, y encender las imágene
    con las imágenes aún apagadas por defecto (`IMAGES_BY_DEFAULT`). Todo el arte de imagen pesa 5,4 MB (tope 12) y la
    descarga con una ciudad propia, 3,5 MB (tope 4). Dos fallos anteriores que encontró la implementación, corregidos
    (spec §9.1): el contorno del asalto, que medía 3 × 3 tiles desde E48, y la sombra de una imagen que llegaba tarde.
-4. **PENDIENTE** — Docs (spec §9.1, `frontend.md`), `pnpm run verify:full`, la prueba en vivo y la medida de los fps, de
-   la que depende encender las imágenes para todos (Q5).
+4. **A MEDIAS** — Docs (spec §9.1, `frontend.md`, `tools/art/README.md`, las precisiones de
+   [SPEC-CITY-SCALE](../specs/city-scale.md) y [SPEC-UNIT-SPRITES](../specs/unit-sprites.md) §9.1), hechas;
+   `pnpm run verify:full` pasa entero el 2026-12-25. **Visto en el navegador** (2026-12-25, con las imágenes encendidas):
+   la ciudad propia con el castillo y el taller nuevos junto a los demás edificios y cada uno con una sola enseña,
+   colgada de su mástil; la muralla encargada con su botón, levantándose por sus tramos en las dos mitades (la del fondo
+   detrás de los edificios y la del frente delante) y terminada, con su puerta y su enseña; un ariete pegado por fuera,
+   pintado delante del pretil; y el interruptor: con `?arte=codigo` y sin parámetro no se pide ninguna imagen y la ciudad
+   sale con el dibujo por código. El panel del navegador estuvo oculto: se vieron fotogramas sueltos. **Sin comprobar en
+   el navegador:** los estados con daño y en ruinas de los tres edificios y de la muralla (un ariete golpeándola hasta
+   abrirla); el disparo del castillo desde su torre; una ciudad ajena amurallada, en rojo; el edificio del hueco del
+   fondo y su clic con la muralla delante; una unidad en las dos esquinas laterales; el contorno del asalto ya
+   corregido; y la sombra de un atlas que llega tarde. **Pendiente:** la medida de los fps con una ciudad a la vista,
+   que necesita el panel visible; de ella depende encender las imágenes para todos (Q5), que es cambiar
+   `IMAGES_BY_DEFAULT` y su test. Hasta entonces siguen tras `?arte=imagen`.

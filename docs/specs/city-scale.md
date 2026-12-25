@@ -267,7 +267,9 @@ Ningún evento ni mensaje nuevo. La precisión de `x, y` (§4.7) se anota en
 - **Tres atlas** en `apps/web/public/art`: la casa (sustituye a la del piloto de [world-sprites.md](world-sprites.md)) y el
   mercado, con seis estados a huella de 2 × 2, y el centro urbano, a 3 × 3; 1,19 MB entre los tres y unos 2 MB con los
   demás. Se regeneran con `blender -b -P tools/art/render.py -- --e48 --out apps/web/public/art`; sin `--e48`, el script
-  volvería a generar la casa del piloto.
+  volvería a generar la casa del piloto. **Precisión (2026-12-25).** Desde
+  [SPEC-BUILDING-SPRITES](building-sprites.md) se generan con `--building`, con paleta de 256 colores (0,37 MB entre los
+  tres) y con el centro urbano y el mercado sin el paño de su mástil; la casa del piloto ya no se puede generar.
 - **El centro urbano se encogió un 10 %** respecto a la maqueta: sus gradas se salían del 3 × 3. El script mide ahora lo que
   toca el suelo y avisa si se sale de la huella.
 - **El mercado** lleva cubierta de tablilla y un pabellón de lona, para no confundirse con la casa.
