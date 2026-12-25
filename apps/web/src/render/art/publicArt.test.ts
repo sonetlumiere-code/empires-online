@@ -7,8 +7,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import { parseAtlas, parseIndex, type ImageAtlas } from './imageAtlas';
-import { IMAGE_KINDS, kindOfImage } from './imageNames';
+import { parseAtlas, parseIndex, type ImageAtlas, type IndexEntry } from './imageAtlas';
+import { IMAGE_KINDS, kindOfImage, unitKind } from './imageNames';
 import { buildingAt } from '../../state/economy';
 import { screenToTile, worldToIso, worldToScreen, type Camera } from '../iso';
 import { ZOOM_STEPS } from '../zoom';
@@ -16,8 +16,12 @@ import { v1 } from '@empires-online/protocol';
 
 const DIR = fileURLToPath(new URL('../../../public/art/', import.meta.url));
 const REPO = fileURLToPath(new URL('../../../../../', import.meta.url));
-/** Lo que se descarga para el piloto, como mucho (Q6). */
-const MAX_DOWNLOAD_BYTES = 3 * 1024 * 1024;
+/** Los topes de peso (SPEC-UNIT-SPRITES Q5): todo lo que hay en el directorio… */
+const MAX_REPO_BYTES = 12 * 1024 * 1024;
+/** …y lo que se descarga con una ciudad propia en pantalla. */
+const MAX_DOWNLOAD_BYTES = 4 * 1024 * 1024;
+/** Las unidades propias de cada civilización: de las cuatro, una ciudad entrena una. */
+const CIVILIZATION_UNITS = ['LEGIONARY', 'CATAPHRACT', 'HORSE_ARCHER', 'BERSERKER'];
 
 const read = (file: string): unknown => JSON.parse(readFileSync(DIR + file, 'utf8'));
 
@@ -52,19 +56,49 @@ describe('los atlas de imagen del repo (RN-LOOK-013)', () => {
       expect(atlas.image, a.id).toBe(a.image);
       expect(pngSize(a.image), a.id).toEqual({ width: atlas.width, height: atlas.height });
       const kinds = new Set([...atlas.frames.keys()].map(kindOfImage));
+      if (a.unitType !== undefined) {
+        // Un atlas de unidad lleva sólo la suya; si está entera se mira abajo, con todos los suyos.
+        expect([...kinds], a.id).toEqual([unitKind(a.unitType)]);
+        continue;
+      }
       for (const kind of kinds) {
+        // Sin `unitType` se descargaría al encender, esté o no a la vista (RN-LOOK-019).
+        expect(kind?.startsWith('unit.'), `${a.id}: un atlas de unidad sin su unitType`).toBe(false);
         const missing = (IMAGE_KINDS.get(kind ?? '') ?? []).filter((n) => !atlas.frames.has(n));
         expect(missing, `${a.id}: a ${kind} le faltan nombres`).toEqual([]);
       }
     }
   });
 
-  it('todo PNG y JSON del directorio está en el índice, y lo que se descarga no pasa de 3 MB', () => {
+  it('cada unidad del índice trae todos sus nombres entre sus atlas, sin repetir (RN-LOOK-008, RN-LOOK-015)', () => {
+    if (!index.ok) return;
+    const types = new Set(index.value.atlases.flatMap((a) => a.unitType ?? []));
+    for (const type of types) {
+      const names = index.value.atlases.filter((a) => a.unitType === type).flatMap((a) => {
+        const p = parseAtlas(read(a.json));
+        return p.ok ? [...p.value.frames.keys()] : [];
+      });
+      expect(names.sort(), type).toEqual([...(IMAGE_KINDS.get(unitKind(type)) ?? [])].sort());
+    }
+  });
+
+  it('todo PNG y JSON del directorio está en el índice, y no pasa de 12 MB (SPEC-UNIT-SPRITES Q5)', () => {
     if (!index.ok) return;
     const listed = new Set(index.value.atlases.flatMap((a) => [a.json, a.image]));
     const files = readdirSync(DIR).filter((f) => /\.(png|json)$/.test(f) && f !== 'index.json');
     expect(files.filter((f) => !listed.has(f))).toEqual([]);
-    const bytes = [...listed].reduce((sum, f) => sum + statSync(DIR + f).size, statSync(`${DIR}index.json`).size);
+    expect(readdirSync(DIR).reduce((sum, f) => sum + statSync(DIR + f).size, 0)).toBeLessThanOrEqual(MAX_REPO_BYTES);
+  });
+
+  it('con una ciudad propia en pantalla no se descargan más de 4 MB (SPEC-UNIT-SPRITES Q5)', () => {
+    if (!index.ok) return;
+    const atlases = index.value.atlases;
+    const weigh = (of: (a: IndexEntry) => boolean): number =>
+      atlases.filter(of).reduce((sum, a) => sum + statSync(DIR + a.json).size + statSync(DIR + a.image).size, 0);
+    const unit = (type: string): number => weigh((a) => a.unitType === type);
+    // Lo que se pide al encender, el aldeano, el guerrero y la unidad propia que más pese.
+    const bytes = statSync(`${DIR}index.json`).size + weigh((a) => a.unitType === undefined)
+      + unit('VILLAGER') + unit('WARRIOR') + Math.max(...CIVILIZATION_UNITS.map(unit));
     expect(bytes).toBeLessThanOrEqual(MAX_DOWNLOAD_BYTES);
   });
 });

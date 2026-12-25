@@ -252,6 +252,36 @@ describe('economía en la escena (SPEC-ECON-WOOD)', () => {
     expect(state().caravans).toEqual([]);
   });
 
+  it('SPEC-UNIT-SPRITES §4.5: una caravana capturada cambia de dueño sin dejar restos (RN-LOOK-011)', () => {
+    const caravana = unitView({ id: 77, unitType: 'CARAVAN', playerId: OTHER, hp: 0, maxHp: 80, status: 'MOVING' });
+    state().applySnapshot(snapshot({ units: [caravana] }));
+    // Como la manda el servidor: se retira y vuelve a entrar, entera y con su dueño nuevo.
+    state().applyServerMessage(server('entity.despawn', 2, { id: 77, reason: 'REMOVED' }));
+    expect([projectLast().removedUnits, projectLast().deadUnits]).toEqual([[77], []]);
+    state().applyServerMessage(server('entity.spawn', 3, { unit: { ...caravana, playerId: PLAYER, hp: 80 } }));
+    expect(projectLast().units.map((u) => [u.id, u.isOwn, u.hpRatio])).toEqual([[77, true, 1]]);
+  });
+
+  it('RN-LOOK-017: qué recoge quien trabaja sale del terreno de su tile, y la carga, de carryingResource', () => {
+    // Un chunk de 2 × 2: hierba, bosque, colina y montaña.
+    useWorldStore.setState({ world: { width: 64, height: 64, chunkSize: 2 } });
+    const terrain = [{ cx: 0, cy: 0, size: 2, terrain: Buffer.from([0, 1, 2, 3]).toString('base64') }];
+    const at = (id: number, x: number, y: number, status = 'WORKING') => unitView({ id, x, y, status: status as never });
+    state().applySnapshot(snapshot({
+      terrain,
+      units: [at(1, 0, 0), at(2, 1, 0), at(3, 0, 1), at(4, 0, 1, 'IDLE'), at(5, 9, 9)],
+    }));
+    expect(projectLast().units.map((u) => [u.id, u.workResource])).toEqual([[1, null], [2, 'WOOD'], [3, 'STONE'], [4, null], [5, null]]);
+
+    // De la colina al bosque: el store guarda la piedra del viaje anterior y la herramienta no le hace caso.
+    state().applyServerMessage(server('entity.update', 2, { id: 3, carrying: 10, carryingResource: 'STONE' }));
+    expect(projectLast().units.map((u) => [u.carrying, u.carryingResource])).toEqual([[10, 'STONE']]);
+    state().applyServerMessage(server('entity.update', 3, { id: 3, carrying: 0 }));
+    state().applyServerMessage(server('unit.movement.completed', 4, { unitId: 3, movementId: 1, finalPosition: { x: 1, y: 0 } }));
+    state().applyServerMessage(server('entity.update', 5, { id: 3, status: 'WORKING' }));
+    expect(projectLast().units.map((u) => [u.carryingResource, u.workResource])).toEqual([['STONE', 'WOOD']]);
+  });
+
   it('una casa asediada lleva su vida a la escena, y la derribada sale (SPEC-COMBAT-SIEGE)', () => {
     state().applySnapshot(snapshot({ buildings: [casa({ status: 'COMPLETE', hp: 150, maxHp: 150 })] }));
     expect(projectLast().buildings.map((b) => b.hpRatio)).toEqual([1]);

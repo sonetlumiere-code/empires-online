@@ -53,6 +53,93 @@ def write_png(path, rgba):
         f.write(png)
 
 
+# ── La paleta (SPEC-UNIT-SPRITES Q5: el peso) ──
+
+def quantize(rgba, colors=256, rounds=8):
+    """Reduce un RGBA de 8 bits a una paleta de `colors` entradas. Devuelve (índices, paleta).
+
+    Determinista: corte por la mediana ponderada en el espacio premultiplicado (un color casi
+    transparente pesa poco) y unas vueltas de k-medias. La entrada 0 es el transparente.
+    """
+    rgba = np.ascontiguousarray(rgba, dtype=np.uint8)
+    h, w, _ = rgba.shape
+    packed = rgba.reshape(-1, 4).view(np.uint32).ravel()
+    uniq, inverse, counts = np.unique(packed, return_inverse=True, return_counts=True)
+    cols = uniq.view(np.uint8).reshape(-1, 4).astype(np.float64)
+    solid = cols[:, 3] > 0
+    index_of = np.zeros(len(uniq), dtype=np.int64)
+    pts = cols[solid]
+    wts = counts[solid].astype(np.float64)
+    alpha = pts[:, 3:4] / 255.0
+    space = np.concatenate([pts[:, :3] * alpha, pts[:, 3:4]], axis=1)  # premultiplicado
+    n = colors - 1
+    if len(pts) <= n:
+        palette = np.zeros((colors, 4), dtype=np.uint8)
+        palette[1:len(pts) + 1] = pts.astype(np.uint8)
+        index_of[solid] = np.arange(1, len(pts) + 1)
+        return index_of[inverse].reshape(h, w).astype(np.uint8), palette
+
+    # Corte por la mediana: se parte la caja con más error (peso × rango²) por su canal más ancho.
+    boxes = [np.arange(len(pts))]
+    while len(boxes) < n:
+        best, score = None, 0.0
+        for i, b in enumerate(boxes):
+            if len(b) < 2:
+                continue
+            rng = space[b].max(axis=0) - space[b].min(axis=0)
+            s = wts[b].sum() * float(rng.max()) ** 2
+            if s > score:
+                best, score = i, s
+        if best is None:
+            break
+        b = boxes.pop(best)
+        ch = int((space[b].max(axis=0) - space[b].min(axis=0)).argmax())
+        order = b[np.argsort(space[b, ch], kind='stable')]
+        acc = np.cumsum(wts[order])
+        cut = int(np.searchsorted(acc, acc[-1] / 2.0))
+        cut = min(max(cut, 1), len(order) - 1)
+        boxes += [order[:cut], order[cut:]]
+    centers = np.stack([(space[b] * wts[b, None]).sum(axis=0) / wts[b].sum() for b in boxes])
+
+    def nearest(c):
+        out = np.empty(len(space), dtype=np.int64)
+        for i in range(0, len(space), 16384):
+            d = ((space[i:i + 16384, None, :] - c[None, :, :]) ** 2).sum(axis=2)
+            out[i:i + 16384] = d.argmin(axis=1)
+        return out
+
+    for _ in range(rounds):
+        near = nearest(centers)
+        tot = np.bincount(near, weights=wts, minlength=len(centers))
+        for ch in range(4):
+            s = np.bincount(near, weights=space[:, ch] * wts, minlength=len(centers))
+            centers[:, ch] = np.where(tot > 0, s / np.maximum(tot, 1e-9), centers[:, ch])
+    near = nearest(centers)
+    a = np.clip(np.round(centers[:, 3]), 1, 255)
+    rgb = np.clip(np.round(centers[:, :3] * 255.0 / a[:, None]), 0, 255)
+    palette = np.zeros((colors, 4), dtype=np.uint8)
+    palette[1:len(centers) + 1] = np.concatenate([rgb, a[:, None]], axis=1).astype(np.uint8)
+    index_of[solid] = near + 1
+    return index_of[inverse].reshape(h, w).astype(np.uint8), palette
+
+
+def write_png_indexed(path, indices, palette):
+    """Un PNG de paleta (8 bits por píxel, con su transparencia en tRNS), sin filtro."""
+    indices = np.ascontiguousarray(indices, dtype=np.uint8)
+    h, w = indices.shape
+    raw = np.zeros((h, w + 1), dtype=np.uint8)
+    raw[:, 1:] = indices
+
+    def chunk(kind, data):
+        return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data) & 0xFFFFFFFF)
+
+    png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 3, 0, 0, 0))
+    png += chunk(b'PLTE', palette[:, :3].tobytes()) + chunk(b'tRNS', palette[:, 3].tobytes())
+    png += chunk(b'IDAT', zlib.compress(raw.tobytes(), 9)) + chunk(b'IEND', b'')
+    with open(path, 'wb') as f:
+        f.write(png)
+
+
 # ── Recortes ──
 
 def bbox(alpha):
@@ -137,8 +224,12 @@ def pack(frames, image_name, max_size=2048):
     return atlas, meta
 
 
-def write_atlas(out_dir, atlas_id, atlas, meta):
-    write_png(os.path.join(out_dir, f'{atlas_id}.png'), atlas)
+def write_atlas(out_dir, atlas_id, atlas, meta, palette=False):
+    """`palette`: escribe el PNG con una paleta de 256 colores (los atlas de unidades)."""
+    if palette:
+        write_png_indexed(os.path.join(out_dir, f'{atlas_id}.png'), *quantize(atlas))
+    else:
+        write_png(os.path.join(out_dir, f'{atlas_id}.png'), atlas)
     lines = [f'    {json.dumps(n)}: {json.dumps(v, separators=(",", ":"))}' for n, v in meta['frames'].items()]
     head = {k: v for k, v in meta.items() if k != 'frames'}
     text = json.dumps(head, indent=2)[:-2] + ',\n  "frames": {\n' + ',\n'.join(lines) + '\n  }\n}\n'
@@ -146,16 +237,49 @@ def write_atlas(out_dir, atlas_id, atlas, meta):
         f.write(text)
 
 
-def write_index(out_dir, entries):
-    """`entries`: {id: provenance}. Conserva los atlas que ya estaban y no se regeneraron."""
+def pack_split(frames, atlas_id, group, max_size=2048):
+    """Como `pack`, pero si no cabe en un atlas lo reparte en varios (`<id>`, `<id>-2`…).
+
+    `group(nombre)` da la clave que no se parte entre atlas (la dirección de una unidad): los
+    grupos se reparten en orden, a partes iguales. Devuelve [(id, rgba, json_dict)].
+    """
+    keys = []
+    for f in frames:
+        k = group(f.name)
+        if k not in keys:
+            keys.append(k)
+    for parts in range(1, len(keys) + 1):
+        size = -(-len(keys) // parts)
+        chunks = [keys[i:i + size] for i in range(0, len(keys), size)]
+        try:
+            out = []
+            for n, chunk in enumerate(chunks):
+                part_id = atlas_id if n == 0 else f'{atlas_id}-{n + 1}'
+                atlas, meta = pack([f for f in frames if group(f.name) in chunk], f'{part_id}.png', max_size)
+                out.append((part_id, atlas, meta))
+            return out
+        except RuntimeError:
+            continue
+    raise RuntimeError(f'{atlas_id}: un solo grupo no cabe en {max_size}×{max_size}')
+
+
+def write_index(out_dir, entries, extra=None, drop=()):
+    """`entries`: {id: provenance}. Conserva los atlas que ya estaban y no se regeneraron.
+
+    `extra`: {id: campos de más de su fila} (el `unitType` de un atlas de unidad, SPEC-UNIT-SPRITES
+    §4.6). `drop`: ids que se retiran del índice (partes que un tipo ya no necesita).
+    """
     path = os.path.join(out_dir, 'index.json')
     old = {}
     if os.path.exists(path):
         with open(path) as f:
             for a in json.load(f).get('atlases', []):
                 old[a['id']] = a
+    for atlas_id in drop:
+        old.pop(atlas_id, None)
     for atlas_id, prov in entries.items():
-        old[atlas_id] = {'id': atlas_id, 'json': f'{atlas_id}.json', 'image': f'{atlas_id}.png', 'provenance': prov}
+        old[atlas_id] = {'id': atlas_id, 'json': f'{atlas_id}.json', 'image': f'{atlas_id}.png', **(extra or {}).get(atlas_id, {}),
+                         'provenance': prov}
     data = {'version': 1, 'atlases': [old[k] for k in sorted(old)]}
     with open(path, 'w') as f:
         f.write(json.dumps(data, indent=2, ensure_ascii=False) + '\n')

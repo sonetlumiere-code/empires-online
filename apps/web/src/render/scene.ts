@@ -15,7 +15,7 @@
  */
 import { AlphaFilter, Application, Container, Graphics, Rectangle, Text, type Sprite } from 'pixi.js';
 
-import { TILE_H, TILE_W, depthOf, rootTransform, screenToTile, worldToIso, type Camera, type Point, type Tile } from './iso';
+import { TILE_H, TILE_W, rootTransform, screenToTile, worldToIso, type Camera, type Point, type Tile } from './iso';
 import type { CameraController } from './camera';
 import {
   chunkRectOf,
@@ -57,10 +57,12 @@ import {
   facing8Of,
   imageAnimOf,
   imageFrameOf,
+  leavesCorpse,
+  loadApart,
   ownerTint,
   unitImage,
 } from './art/imageFrames';
-import { startImageArt, type ArrivedAtlas } from './art/imageLoad';
+import { startImageArt, type ArrivedAtlas, type ImageArtLoader } from './art/imageLoad';
 import { IMAGE_DECOR, decorKind, unitKind, type Dir8, type ImageKind } from './art/imageNames';
 import { ArtTextures, ImageTextures, browserImageDeps, type ImageArt } from './art/textures';
 import { LOAD_NAME, standardName, unitName } from './art/units';
@@ -74,6 +76,7 @@ import type {
   SceneUpdate,
   TerrainSource,
 } from './sceneData';
+import { standardLift, unitAtTile, unitDepth, unitFootprint, unitTop } from './unitPlace';
 import { assaultCountdownText, type MarkTone } from '../state/cityFall';
 import type { ChunkTerrain } from '../state/world';
 
@@ -246,6 +249,8 @@ export class IsoScene {
   private art: ArtTextures | null = null;
   /** Los atlas de imagen que han llegado (SPEC-WORLD-SPRITES); `null` con el interruptor apagado. */
   private images: ImageTextures | null = null;
+  /** Quien pide los atlas: los de un tipo de unidad, cuando entra la primera (RN-LOOK-019). */
+  private imageLoader: ImageArtLoader<ImageBitmap> | null = null;
   /** Las sombras de las imágenes, bajo los adornos y las entidades, con la opacidad en la capa (§4.5). */
   private readonly shadowLayer = new Container();
   private readonly corpses = new Corpses<Corpse>();
@@ -352,7 +357,7 @@ export class IsoScene {
       this.root.addChild(this.shadowLayer);
       const images = new ImageTextures();
       this.images = images;
-      void startImageArt(true, browserImageDeps, (a) => this.onImageAtlas(images, a));
+      this.imageLoader = startImageArt(true, browserImageDeps, (a) => this.onImageAtlas(images, a));
     }
     this.root.addChild(this.decorLayer);
     this.root.addChild(this.entityLayer);
@@ -420,6 +425,7 @@ export class IsoScene {
     this.corpses.clear();
     this.images?.destroy();
     this.images = null;
+    this.imageLoader = null;
     this.remaining.clear();
     this.urban.clear();
     this.forestsLeft = [];
@@ -626,7 +632,7 @@ export class IsoScene {
       entry.sprite.position.set(iso.x, iso.y);
       entry.sprite.visible = this.isVisible(iso.x, iso.y);
       if (entry.img) this.followShadow(entry.img, entry.sprite);
-      this.setDepth(entry.sprite, depthOf(pos.x, pos.y) + 0.5); // por delante del terreno y de la ciudad
+      this.setDepth(entry.sprite, unitDepth(pos));
       // Quieta y sin desfase que corregir: hasta el próximo delta no hay nada que hacer.
       if (unit.movement === null && pos.x === unit.x && pos.y === unit.y) this.active.delete(id);
     }
@@ -693,6 +699,8 @@ export class IsoScene {
         const art = this.images?.get(name);
         if (art) this.dressImage(entry.img, art, mirror, entry.sprite.visible);
       }
+      // El botín, a la espalda, como en el dibujo por código.
+      if (loadApart(unit)) entry.art.load.position.set(entry.dir8.includes('w') ? 6 : -6, -20);
       if (unit.standard !== null) {
         const flag = this.art.get(standardName(unit.standard, ambientFrame(now, less)));
         if (flag) ArtTextures.dress(entry.art.standard, flag);
@@ -769,22 +777,30 @@ export class IsoScene {
 
   /**
    * La unidad con imágenes: la peana, que dice el dueño sin el color (RN-LOOK-004), la
-   * máscara teñida (RN-LOOK-009), su sombra, el anillo de la selección y la barra.
+   * máscara teñida (RN-LOOK-009), su sombra, el anillo de la selección, la barra y el
+   * estandarte. La peana y el anillo son del tamaño de su tipo, y la barra y el estandarte
+   * van según lo alto que es (RN-LOOK-018).
    */
   private paintUnitImage(entry: UnitEntry & { art: NonNullable<UnitEntry['art']> }, unit: SceneUnit): void {
-    entry.img ??= this.imageSprites(entry.sprite, entry.standard);
+    entry.img ??= this.imageSprites(entry.sprite, entry.art.load);
     const img = entry.img;
-    if (!img) return;
+    if (!img || !this.images) return;
     entry.art.body.visible = false;
-    entry.art.load.visible = false; // el fardo va en la imagen de andar con carga
-    entry.art.standard.visible = unit.standard !== null;
+    // El aldeano lleva la carga en su imagen; el botín de las demás, con el fardo por código.
+    const load = loadApart(unit) ? (this.art?.get(LOAD_NAME) ?? null) : null;
+    entry.art.load.visible = load !== null;
+    if (load) ArtTextures.dress(entry.art.load, load);
     entry.body.clear();
     entry.standard.clear();
-    paintPeana(entry.body, unit.isOwn);
-    if (unit.isSelected) entry.body.ellipse(0, 0, 15, 7.5).stroke({ color: 0xfff2c0, width: 2, alpha: 0.95 });
+    const { base, ring } = unitFootprint(unit.unitType);
+    paintPeana(entry.body, unit.isOwn, base[0] / 2, base[1] / 2);
+    if (unit.isSelected) entry.body.ellipse(0, 0, ring[0] / 2, ring[1] / 2).stroke({ color: 0xfff2c0, width: 2, alpha: 0.95 });
+    const top = unitTop(this.images.catalog, unit.unitType);
+    entry.art.standard.visible = unit.standard !== null;
+    entry.art.standard.position.set(0, -standardLift(top));
     img.mask.tint = ownerTint(unit.isOwn);
     this.dressUnit(entry, this.serverTimeMs());
-    if (unit.hpRatio < 1) paintHpBar(entry.standard, unit.hpRatio, -img.body.texture.frame.height * img.body.anchor.y - 2, 18);
+    if (unit.hpRatio < 1) paintHpBar(entry.standard, unit.hpRatio, -top - 2, 18);
   }
 
   /** La unidad con su dibujo, su carga y su barra; sin dibujo, con su silueta (RN-LOOK-001). */
@@ -806,6 +822,7 @@ export class IsoScene {
     if (load && unit.carrying > 0) ArtTextures.dress(entry.art.load, load);
     entry.art.load.visible = unit.carrying > 0;
     entry.art.standard.visible = unit.standard !== null;
+    entry.art.standard.position.set(0, 0);
     if (unit.isSelected) entry.body.ellipse(0, 0, 15, 7.5).stroke({ color: 0xfff2c0, width: 2, alpha: 0.95 });
     this.dressUnit(entry, this.serverTimeMs());
     // La barra, encima de todo: la altura la da el dibujo que se acaba de poner.
@@ -1042,11 +1059,7 @@ export class IsoScene {
 
   /** La unidad que se DIBUJA en ese tile, si la hay: la posición que el jugador ve, no la autoritativa. */
   private unitAt(tile: Tile): number | null {
-    for (const [id, entry] of this.units) {
-      const pos = this.reconciler.drawn(id) ?? { x: entry.unit.x, y: entry.unit.y };
-      if (Math.round(pos.x) === tile.x && Math.round(pos.y) === tile.y) return id;
-    }
-    return null;
+    return unitAtTile(this.units, tile, (id, entry) => this.reconciler.drawn(id) ?? entry.unit);
   }
 
   private pruneAbsent<T>(map: Map<number, T>, present: readonly { readonly id: number }[], remove: (id: number) => void): void {
@@ -1058,6 +1071,8 @@ export class IsoScene {
   }
 
   private upsertUnit(unit: SceneUnit): void {
+    // RN-LOOK-019: la primera de su tipo pide sus imágenes; hasta que llegan, va por código.
+    void this.imageLoader?.needUnit(unit.unitType);
     let entry = this.units.get(unit.id);
     if (!entry) {
       const sprite = new Container();
@@ -1086,7 +1101,9 @@ export class IsoScene {
         before.isOwn !== unit.isOwn ||
         before.isSelected !== unit.isSelected ||
         before.working !== unit.working ||
+        before.workResource !== unit.workResource ||
         (before.carrying > 0) !== (unit.carrying > 0) ||
+        before.carryingResource !== unit.carryingResource ||
         before.unitType !== unit.unitType ||
         before.attacking !== unit.attacking ||
         before.hpRatio !== unit.hpRatio ||
@@ -1114,14 +1131,13 @@ export class IsoScene {
     this.active.delete(id);
     this.animated.delete(id);
     const img = entry.img;
-    if (dead && entry.sprite.visible && img?.body.visible) {
-      entry.body.clear(); // sin peana, anillo ni barra: ya no es de nadie
+    if (dead && entry.sprite.visible && img?.body.visible && leavesCorpse(entry.unit.unitType)) {
+      entry.body.clear(); // sin peana, anillo, barra ni botín: ya no es de nadie
       entry.standard.clear();
-      if (entry.art) entry.art.standard.visible = false;
+      if (entry.art) entry.art.standard.visible = entry.art.load.visible = false;
       entry.sprite.alpha = 1;
       this.corpses.add({ sprite: entry.sprite, img, unitType: entry.unit.unitType, dir: entry.dir8, shown: '' }, entry.unit.unitType);
     } else if (dead && entry.sprite.visible) {
-      this.hideImage(img);
       img?.shadow.destroy();
       this.fading.push({ sprite: entry.sprite, elapsedMs: 0, totalMs: DEATH_MS });
     } else {
@@ -1615,9 +1631,7 @@ const PENNANT_PX = 9;
  * La peana de una unidad con imágenes, como la del dibujo por código: redonda la propia, en
  * rombo la ajena (RN-LOOK-004). La sombra ya la trae la imagen.
  */
-function paintPeana(g: Graphics, isOwn: boolean): void {
-  const rx = 8;
-  const ry = 3.4;
+function paintPeana(g: Graphics, isOwn: boolean, rx: number, ry: number): void {
   if (isOwn) g.ellipse(0, 0, rx, ry).fill({ color: ownerTint(true), alpha: 0.45 });
   else g.poly([-rx * 1.1, 0, 0, -ry * 1.15, rx * 1.1, 0, 0, ry * 1.15]).fill({ color: ownerTint(false), alpha: 0.5 });
 }

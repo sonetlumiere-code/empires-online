@@ -5,8 +5,9 @@ Genera los atlas de imagen de `apps/web/public/art/` con Blender sin interfaz. T
 
 ```sh
 blender -b -P tools/art/render.py -- --calibrate            # comprueba el rombo de 128 × 64
-blender -b -P tools/art/render.py -- --only house           # o decor, o villager; sin --only, los tres
-blender -b -P tools/art/render.py -- --only villager --dirs s --anims walk   # prueba rápida, no escribe el atlas
+blender -b -P tools/art/render.py -- --only house           # o decor; sin --only, los dos (el piloto de E47)
+blender -b -P tools/art/render.py -- --unit villager warrior   # los atlas de unidades (E49); sin nombres, los ocho
+blender -b -P tools/art/render.py -- --unit warrior --dirs s --anims walk   # prueba rápida, no escribe el atlas
 ```
 
 - `scene.py`: la escena fija (cámara ortográfica 30°/45°, 1 unidad = 1 tile, densidad 2; sol desde la izquierda,
@@ -18,10 +19,15 @@ blender -b -P tools/art/render.py -- --only villager --dirs s --anims walk   # p
   las hojas, siempre en `tools/art/out/atlas-e48/contact/`. El ancla es el centro de la huella.
   `samples.py` compone las maquetas de tamaño. Se generan con `--samples` (o `--samples detail D`, por ejemplo) en
   `tools/art/out/samples/`, sin tocar los atlas.
-- `models/figure.py` (figuras humanas, paramétricas en la proporción), `models/mount.py` (caballo y mula, con su
-  asiento) y `models/engine.py` (ariete y caravana): las muestras de las unidades de SPEC-UNIT-SPRITES, aún en `Draft`.
-  No generan atlas: `sample_figures.py`, `sample_mounts.py` y `sample_units.py` se lanzan cada uno con
-  `blender -b -P tools/art/<script>.py` y escriben sus hojas en `tools/art/out/samples-e49/`.
+- Las unidades (SPEC-UNIT-SPRITES): `models/figure.py` (figuras humanas, paramétricas en la proporción),
+  `models/mount.py` (caballo y mula, con su asiento) y `models/engine.py` (ariete y caravana) son las piezas;
+  `models/unit_foot.py`, `unit_mounted.py` y `unit_engines.py` las animan y dan los fotogramas de cada tipo. `--unit`
+  lee de `render.py` qué módulo hace cada tipo (`UNITS`) y qué fotogramas debe traer (`UNIT_FRAMES`, los mismos que
+  `IMAGE_UNIT_FRAMES` del cliente), reparte el tipo en varios atlas si no cabe en 2048² y escribe su fila del índice
+  con `unitType`: el cliente pide esos atlas cuando hacen falta. Sus hojas van a `tools/art/out/contact-e49/`.
+  `models/villager.py` es el aldeano del piloto de E47: ya no se genera, sólo lo usan las muestras.
+- `sample_figures.py`, `sample_mounts.py` y `sample_units.py`: las muestras con las que se decidió la spec; cada uno se
+  lanza con `blender -b -P tools/art/<script>.py` y escribe sus hojas en `tools/art/out/samples-e49/`.
 - `pack.py`: recorte, reparto en estantes determinista (2 px entre recortes), PNG escrito a mano y hojas de contactos.
 - Las hojas de contactos van a `tools/art/out/contact/` (sin versionar): `<tipo>.x1.png` (tamaño de imagen),
   `.x3.png` (ampliada, con el ancla en magenta), `.half.png` (lo que ve una pantalla de densidad 1) y

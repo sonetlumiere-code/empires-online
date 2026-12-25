@@ -33,11 +33,24 @@ from models import common as C
 
 TAU = 2 * math.pi
 
-# total: alto sin tocado, en tiles; heads: cuántas cabezas; leg: la cadera, en fracción del alto; bulk: el grosor.
+# total: alto sin tocado, en tiles; heads: cuántas cabezas; leg: la cadera, en fracción del alto; bulk: el grosor;
+# deep: cuánto más ancho es el tronco (y lo que lo viste) de perfil.
 PROPORTIONS = {
     'B': dict(total=0.80, heads=4.1, leg=0.405, bulk=1.0, shoulder=0.118, arm=0.285, neck=0.0),
-    'C': dict(total=0.86, heads=5.6, leg=0.475, bulk=0.86, shoulder=0.107, arm=0.31, neck=0.02),
+    'C': dict(total=0.86, heads=5.6, leg=0.475, bulk=0.86, shoulder=0.107, arm=0.31, neck=0.02, deep=1.16),
 }
+
+
+# ── La luz ──
+
+def stage(width, height, ox, oy, samples=48):
+    """La escena de las unidades, vacía y con la luz de los edificios (la de `town.py`): una sola para todas."""
+    S.reset()
+    scene = S.setup(width, height, ox, oy, samples=samples)
+    sun = bpy.data.objects['sun'].data
+    sun.energy, sun.color = 4.6, (1.0, 0.93, 0.8)
+    bpy.data.objects['fill'].data.energy = 0.5
+    return scene
 
 
 # ── Materiales ──
@@ -95,6 +108,10 @@ _SPECS = {
     'leather': ('#3d2818', '#6f4b2d', 60, 0.25, 0.7, 0.25),
     'hide': ('#6b4526', '#a47345', 40, 0.3, 0.8, 0.15),
     'boot': ('#2f2015', '#553923', 60, 0.25, 0.7, 0.2),
+    'bark': ('#3f2c1c', '#775638', 45, 0.4),
+    'cut': ('#8f6a3c', '#e0bd84', 60, 0.1),
+    'wicker': ('#6e4c24', '#c39550', 80, 0.2),
+    'rock': ('#7f7d78', '#d2cec4', 35, 0.2),
     'trim': ('#7d5c2a', '#c79d52', 60, 0.15),
     'straw': ('#a97f35', '#ecc977', 70, 0.2),
     'iron': ('#565d64', '#b9c0c5', 40, 0.15, 0.38, 0.6),
@@ -238,6 +255,7 @@ class Figure:
         p = PROPORTIONS[prop] if isinstance(prop, str) else prop
         self.hh = p['total'] / p['heads']           # el alto de la cabeza
         self.total, self.b = p['total'], p['bulk']
+        self.deep = p.get('deep', 1.0)
         self.hip_z = p['total'] * p['leg']
         self.top = p['total'] - self.hh * 0.97 - p['neck']  # la línea de los hombros
         self.neck_len = p['neck']
@@ -257,11 +275,14 @@ class Figure:
         self.bow = None
         self.drawn = 0.0
         self.style = 'plain'
+        self.cross = 0.3    # cuánto cruza el golpe a dos manos hacia la izquierda: de frente y de espaldas pide más
         self.rnd = random.Random(7)
         self.root = C.empty('root')
-        names = ['pelvis', 'chest', 'head', 'cape', 'heldR', 'heldL']
+        # `frame` es lo que se vuelca al caer; `hat`, un tocado que puede soltarse de la cabeza.
+        self.frame = C.empty('frame', parent=self.root)
+        names = ['pelvis', 'chest', 'head', 'hat', 'cape', 'heldR', 'heldL']
         names += [n + k for n in ('upper', 'fore', 'hand', 'thigh', 'shin', 'foot') for k in 'LR']
-        self.bone = {n: C.empty(n, parent=self.root) for n in names}
+        self.bone = {n: C.empty(n, parent=self.frame) for n in names}
         for o in self.bone.values():
             o.rotation_mode = 'QUATERNION'
         self._body(skin)
@@ -273,6 +294,9 @@ class Figure:
 
     def add(self, name, part, mat, bone, smooth=True, skin=False):
         o = _mesh(name, *part, self.m(mat), self.bone[bone], smooth)
+        if self.deep != 1 and bone in ('chest', 'pelvis', 'cape'):
+            for v in o.data.vertices:
+                v.co.y *= self.deep
         if skin:
             self.skinned.append((o, [v.co.copy() for v in o.data.vertices]))
         return o
@@ -365,7 +389,7 @@ class Figure:
             return (top - (L + top) * t, r, r * 0.88, 0, 0.05 * t, tone)
         self.add('skirt', _loft([ring(t) for t in (0, 0.2, 0.4, 0.6, 0.8, 1.0)] + [(ring(1)[0] + 0.012, 0.03, 0.03, 0, 0, 0.0)], 40, folds, 0.3), mat, 'pelvis', skin=True)
         if trim:
-            self.add('hem', _loft([ring(0.885, 0.001), ring(0.89, 0.005), ring(1.0, 0.005), ring(1.01, 0.0)], 40, folds, 0.3, tint=0.8), trim, 'pelvis', skin=True)
+            self.add('hem', _loft([ring(0.885, 0.001), ring(0.89, 0.005), ring(1.0, 0.005), ring(1.01, 0.0)], 40, folds, 0.3, caps=False, tint=0.8), trim, 'pelvis', skin=True)
 
     def sleeve(self, k, mat, length=0.62, trim=None, loose=1.0):
         b, a = self.b, self.ua
@@ -489,7 +513,7 @@ class Figure:
                 out.append(_bar(p, q, 0.019 * size, 0.004, 5, rnd.uniform(0.1, 1.0)))
         return _join(out)
 
-    def pelt(self, mat='fur', length=0.40):
+    def pelt(self, mat='fur', length=0.27):
         """La piel sobre los hombros, que cae por la espalda."""
         b, T, x = self.b, self.trunk, self.sx
         rows = [(T * 0.74, x * 1.16, 0.098 * b, 0.006, 0, TAU), (T * 0.86, x * 1.14, 0.094 * b, 0.006, 0, TAU), (T * 0.97, x * 0.95, 0.08 * b, 0.006, 0, TAU), (T * 1.06, x * 0.66, 0.064 * b, 0.006, 0, TAU)]
@@ -592,8 +616,9 @@ class Figure:
         brim = [(-0.045, 0.80, 0.80), (-0.055, 0.78, 0.78), (-0.02, 0.70, 0.70), (0.0, 0.61, 0.61), (0.015, 0.52, 0.52), (0.03, 0.45, 0.46)]
         crown = [(0.12, 0.435, 0.45), (0.21, 0.42, 0.435), (0.30, 0.38, 0.39), (0.38, 0.29, 0.30), (0.42, 0.16, 0.17), (0.43, 0.03, 0.03)]
         rings = [(-0.02 * h, 0.3 * h, 0.3 * h, 0, 0, 0.0)] + [(z * h, rx * h, ry * h, 0, 0.012, tones(i)) for i, (z, rx, ry) in enumerate(brim + crown)]
-        self.add('hat', _moved(_loft(rings, 30, 9), M), 'straw', 'head')
-        self.add('hatband', _moved(_loft([(0.03 * h, 0.45 * h, 0.46 * h), (0.035 * h, 0.475 * h, 0.485 * h), (0.115 * h, 0.46 * h, 0.475 * h), (0.12 * h, 0.42 * h, 0.44 * h)], 24, tint=0.4), M), 'leather', 'head')
+        self.add('hat', _moved(_loft(rings, 30, 9), M), 'straw', 'hat')
+        self.add('hatband', _moved(_loft([(0.03 * h, 0.45 * h, 0.46 * h), (0.035 * h, 0.475 * h, 0.485 * h), (0.115 * h, 0.46 * h, 0.475 * h), (0.12 * h, 0.42 * h, 0.44 * h)], 24, tint=0.4), M), 'leather', 'hat')
+        self.hat_mid = M
 
     def helm_conical(self, mat='iron', trim='brass'):
         """El casco cónico de gajos con nasal y cubrenuca de malla."""
@@ -710,8 +735,11 @@ class Figure:
         self.add('shield', (vs, light, [0.95] * len(vs)), mat, 'heldL')
         self.add('shield2', (vs, dark, [0.30] * len(vs)), mat, 'heldL')
         self.add('back', (vs, [(0 * n + k, 3 * n + k, 3 * n + (k + 1) % n, (k + 1) % n) for k in range(n)] + [tuple(range(n))], 0.4), 'wood', 'heldL').location.y = 0.012
-        ring = [(math.sin(TAU * k / 28) * r, -0.018, math.cos(TAU * k / 28) * r) for k in range(28)]
-        self.add('rim', _join([_bar(ring[k], ring[(k + 1) % 28], 0.0105, segs=6, tint=0.7) for k in range(28)]), rim, 'heldL')
+        # El aro, de una pieza: a trozos centelleaba.
+        m, e = 40, 0.0115
+        vs = [(math.sin(TAU * k / m) * (r + e * math.cos(TAU * q / 6)), -0.018 + e * math.sin(TAU * q / 6), math.cos(TAU * k / m) * (r + e * math.cos(TAU * q / 6))) for k in range(m) for q in range(6)]
+        fs = [(k * 6 + q, k * 6 + (q + 1) % 6, (k + 1) % m * 6 + (q + 1) % 6, (k + 1) % m * 6 + q) for k in range(m) for q in range(6)]
+        self.add('rim', (vs, fs, [0.6] * len(vs)), rim, 'heldL')
         self.add('boss', _orb(r * 0.27, (0, -0.052, 0), (1, 0.7, 1), 14, 8, 0.85), 'brass', 'heldL')
         self.add('rivets', _join([_orb(0.010, (math.sin(a) * r * 0.76, -0.040, math.cos(a) * r * 0.76), segs=6, rows=4, tint=1.0) for a in [TAU * k / 8 + TAU / 16 for k in range(8)]]), 'brass', 'heldL')
 
@@ -770,6 +798,34 @@ class Figure:
         self.add('shafts', _join(out), 'wood', 'chest')
         self.add('fletchings', _join(fl), 'feather', 'chest')
 
+    # ── Las cargas, al hombro izquierdo: el que queda del lado del espectador en las direcciones generadas ──
+
+    def log(self):
+        x, z = self.sx * 1.12, self.trunk + 0.052
+        a, b = Vector((x + 0.012, -0.27, z - 0.012)), Vector((x - 0.012, 0.27, z + 0.035))
+        d = (b - a).normalized()
+        n = [self.add('log', _join([_bar(a, b, 0.046, 0.042, 10, 0.45), _bar(a + d * 0.17, a + d * 0.17 + Vector((0.035, -0.02, 0.05)), 0.016, 0.012, 7, 0.7)]), 'bark', 'chest'),
+             self.add('logcut', _join([_bar(a - d * 0.004, a, 0.039, tint=0.9, segs=10), _bar(b, b + d * 0.004, 0.036, tint=0.9, segs=10),
+                                       _bar(a - d * 0.006, a, 0.017, tint=0.2, segs=8), _bar(b, b + d * 0.006, 0.016, tint=0.2, segs=8)]), 'cut', 'chest')]
+        return n
+
+    def basket(self):
+        """El capazo de mimbre, colmado de piedra."""
+        x, z = self.sx * 1.32, self.trunk + 0.012
+        rings = [(0.0, 0.066, 0.066, 0, 0, 0.2)]
+        for i in range(6):
+            r = 0.072 + 0.0065 * i
+            rings += [(0.016 * i + 0.002, r, r, 0, 0.02, 0.9 if i % 2 else 0.35), (0.016 * i + 0.014, r + 0.004, r + 0.004, 0, 0.02, 0.9 if i % 2 else 0.35)]
+        rings += [(0.098, 0.112, 0.112, 0, 0, 1.0), (0.108, 0.108, 0.108, 0, 0, 0.8), (0.092, 0.09, 0.09, 0, 0, 0.1)]
+        M = Matrix.Translation((x, 0.045, z))
+        rnd = random.Random(4)
+        rocks = []
+        for i, (px, py, pz, r) in enumerate([(0, 0, .118, .056), (.055, .02, .105, .045), (-.055, .015, .105, .044), (.01, -.06, .103, .046), (-.005, .062, .105, .044), (.05, -.045, .10, .036), (-.045, -.048, .10, .036), (.0, -.015, .158, .038)]):
+            v, fc, t = _orb(r, segs=7, rows=4, tint=rnd.uniform(.3, 1))
+            v = [Vector(q) * rnd.uniform(.86, 1.12) + Vector((px, py, pz)) for q in v]
+            rocks.append(_moved((v, fc, t), M))
+        return [self.add('basket', _moved(_loft(rings, 22, 11), M), 'wicker', 'chest'), self.add('rocks', _join(rocks), 'rock', 'chest', False)]
+
     # ── La pose ──
 
     def show(self, bone, visible):
@@ -804,12 +860,14 @@ class Figure:
         return a + u * x + p * h, a + u * n
 
     def pose(self, name, t=0.0):
-        p = POSES[name](self, t)
+        """`name`: una de POSES, o el dict que devuelven (para fundir dos con `blend`)."""
+        p = name if isinstance(name, dict) else POSES[name](self, t)
+        self.frame.matrix_basis = Matrix.Identity(4)
         riding = self.girth is not None
         rx = lambda q: Quaternion((1, 0, 0), q)
         rz = lambda q: Quaternion((0, 0, 1), q)
         ry = lambda q: Quaternion((0, 1, 0), q)
-        hip = Vector((0, p.get('shift', 0) * self.leg, 0 if riding else self.hip_z - p.get('drop', 0) * self.leg))
+        hip = Vector((p.get('sway', 0) * self.leg, p.get('shift', 0) * self.leg, 0 if riding else self.hip_z - p.get('drop', 0) * self.leg))
         qp = rz(p.get('turn', 0))
         self._put('pelvis', hip, qp)
         qc = rz(p.get('twist', 0)) @ ry(p.get('side', 0)) @ rx(-p.get('lean', 0))
@@ -818,6 +876,7 @@ class Figure:
         neck = waist + qc @ Vector((0, 0, self.trunk))
         nod, look = p.get('head', (0, 0))
         self._put('head', neck, rz(look) @ rx(-nod))
+        self._put('hat', neck, rz(look) @ rx(-nod))
         self._put('cape', neck + qc @ Vector((0, 0.0, -0.012)), rz(p.get('twist', 0)) @ rx(p.get('blow', 0.04)))
         # Los brazos y lo que llevan.
         aim = {k: p.get('aim' + k) for k in 'RL'}
@@ -854,13 +913,43 @@ class Figure:
             self._put('shin' + k, e, _basis(e - w, (0, -1, 0)))
             self._put('foot' + k, w, rz(yaw) @ rx(-pitch))
             thighs[s] = (qp.inverted() @ (e - a)).normalized()
-        self._skin(thighs)
+        self._skin(thighs, p.get('flat', 0.0))
         if self.bow:
             self._string(hands, p.get('draw', False))
+        if 'fall' in p:
+            self._tumble(p)
         bpy.context.view_layer.update()
 
-    def _skin(self, thighs):
-        """La falda sigue a los muslos: cada vértice gira con el suyo, más cuanto más abajo."""
+    def _tumble(self, p):
+        """Vuelca la figura hacia atrás `fall` radianes, la apoya en el suelo y deja caer lo que llevaba.
+
+        `slide`: adónde van los pies (en Y). `lay`: {hueso: (sitio, eje Z, frente, cuánto ha caído de 0 a 1)}, en el
+        sistema de `root`."""
+        R = Matrix.Rotation(-p['fall'], 4, 'X')
+        self.frame.matrix_basis = Matrix.Translation((0, p.get('slide', 0), 0)) @ R
+        low = 1.0
+        for name, o in self.bone.items():
+            if name in ('head', 'hat', 'cape', 'heldR', 'heldL'):
+                continue
+            M = R @ Matrix.LocRotScale(o.location, o.rotation_quaternion, None)
+            for c in o.children:
+                if not c.hide_render:
+                    low = min(low, min((M @ v.co).z for v in c.data.vertices))
+        F = Matrix.Translation((0, p.get('slide', 0), -low)) @ R
+        self.frame.matrix_basis = F
+        for name, (loc, z, front, q) in p.get('lay', {}).items():
+            o = self.bone[name]
+            a = F @ Matrix.LocRotScale(o.location, o.rotation_quaternion, None)
+            b = Matrix.Translation(loc) @ _basis(z, front).to_4x4()
+            if name == 'hat':
+                b = Matrix.Translation(loc) @ self.hat_mid.inverted()
+            rot = a.to_quaternion().slerp(b.to_quaternion(), q)
+            M = F.inverted() @ Matrix.LocRotScale(a.translation.lerp(b.translation, q), rot, None)
+            o.location, o.rotation_quaternion = M.translation, M.to_quaternion()
+
+    def _skin(self, thighs, flat=0.0):
+        """La falda sigue a los muslos: cada vértice gira con el suyo, más cuanto más abajo. `flat`: cuánto se
+        aplasta sobre las piernas, tendida."""
         down = Vector((0, 0, -1))
         q = {s: down.rotation_difference(d) for s, d in thighs.items()}
         for o, rest in self.skinned:
@@ -872,6 +961,7 @@ class Figure:
                     h = Vector((s * self.hx, 0, 0))
                     out[s] = r.lerp(h + q[s] @ (r - h), w)
                 v.co = out[-1].lerp(out[1], k)
+                v.co.y *= 1 - 0.32 * flat * w
             o.data.update()
 
     def _string(self, hands, draw):
@@ -909,32 +999,104 @@ def _idle(f, t):
 
 def _walk(f, t):
     """Un ciclo de t = 0 a 1; el pie apoyado va de delante atrás y el otro vuelve por el aire."""
-    p = dict(lean=0.09, drop=0.05 + 0.025 * math.cos(2 * TAU * t), turn=0.12 * math.cos(TAU * t), twist=-0.14 * math.cos(TAU * t), blow=0.22, toe=0.08)
+    c, n = math.cos(TAU * t), math.sin(TAU * t)
+    p = dict(lean=0.10, drop=0.085 + 0.04 * math.cos(2 * TAU * t), sway=0.07 * n, side=-0.05 * n, turn=0.20 * c, twist=-0.24 * c, blow=0.22, toe=0.08)
     for k, s, u in (('L', 1, t), ('R', -1, (t + 0.5) % 1)):
-        reach = 0.42
+        reach = 0.52
         if u < 0.5:
             q = u * 2
-            y, z, pitch = -reach + 2 * reach * q, 0.10 * _smooth((q - 0.6) / 0.4), 0.30 * (1 - _smooth(q * 4)) - 0.55 * _smooth((q - 0.6) / 0.4)
+            y, z, pitch = -reach + 2 * reach * q, 0.11 * _smooth((q - 0.6) / 0.4), 0.32 * (1 - _smooth(q * 4)) - 0.60 * _smooth((q - 0.6) / 0.4)
         else:
             q = u * 2 - 1
-            y, z, pitch = reach - 2 * reach * _smooth(q), 0.10 + 0.14 * math.sin(math.pi * q) - 0.10 * q, -0.55 + 0.85 * _smooth(q)
-        p['foot' + k] = (s * 0.14, y, z, pitch)
-        # El brazo, al revés que su pierna.
+            y, z, pitch = reach - 2 * reach * _smooth(q), 0.11 * (1 - q) + 0.11 * math.sin(math.pi * q), -0.60 + 0.92 * _smooth(q)
+        p['foot' + k] = (s * 0.13, y, z, pitch)
+        # El brazo, al revés que su pierna: delante sube y se dobla, detrás se abre.
         sw = math.cos(TAU * u)
-        p[k] = (s * 0.18, 0.48 * sw - 0.06, -0.86 + 0.10 * abs(sw))
+        p[k] = (s * (0.20 - 0.10 * sw * -1), 0.62 * sw - 0.08, -0.80 + 0.16 * sw * -1)
     if f.style != 'plain':
+        # El arma, en vilo y con el vaivén del paso.
         _hold(f, p)
+        for k, s in (('R', 1), ('L', -1)):
+            x, y, z = p[k]
+            p[k] = (x, y + 0.10 * c * s, z + (0.10 if f.style == 'spear' and k == 'R' else 0.03) + 0.03 * math.cos(2 * TAU * t))
+        if f.style == 'spear':
+            p['aimR'] = ((0.02, -0.16 + 0.05 * c, 1), (0, -1, 0))
+    return p
+
+
+def _shoulder(f, t, z, x):
+    """Andar con algo al hombro izquierdo: la mano izquierda lo sujeta y el tronco va más tieso."""
+    p = _walk(f, t)
+    p.update(L=(x, -0.40, z), elbowL=(0.5, -0.6, -0.6), lean=0.07, twist=-0.10 * math.cos(TAU * t), side=-0.07 - 0.03 * math.sin(TAU * t))
+    return p
+
+
+def _carry(f, t):
+    return _shoulder(f, t, 0.40, 0.06)
+
+
+def _carry_stone(f, t):
+    p = _shoulder(f, t, 0.36, 0.22)
+    p['L'] = (0.22, -0.26, 0.36)
     return p
 
 
 def _work(f, t):
-    """El hachazo: 0, arriba; 1, abajo."""
+    """El hachazo, cruzado del hombro derecho a la izquierda, para que se vea de frente y de espaldas: 0, arriba; 1, abajo."""
     q = _smooth(t)
     a = 2.15 - 2.45 * q  # el ángulo del mango: 0 adelante, π/2 arriba
     ha = 1.0 - 1.45 * q
-    return dict(R=(0.22 + 0.12 * q, -math.cos(ha) * 0.80, math.sin(ha) * 0.72), aimR=((0.10 * (1 - q), -math.cos(a), math.sin(a)), (0, -math.sin(a), -math.cos(a))), two=-0.075,
+    return dict(R=(0.10 + 0.34 * q, -math.cos(ha) * 0.80, math.sin(ha) * 0.72), aimR=((-0.30 * (1 - q * q) + f.cross * q * q, -math.cos(a), math.sin(a)), (0, -math.sin(a), -math.cos(a))), two=-0.075,
                 elbowL=(0.9, 0.0, -0.3), elbowR=(-0.9, 0.0, -0.3), lean=-0.10 + 0.50 * q, twist=0.10, drop=0.06 + 0.10 * q, shift=-0.04,
                 footL=(0.24, -0.34, 0, 0), footR=(-0.26, 0.30, 0.03, -0.18), head=(0.05 + 0.15 * q, 0))
+
+
+def _pick(f, t):
+    """El golpe de pico, al suelo: 0, arriba; 1, clavado."""
+    q = _smooth(t)
+    p = _work(f, t)
+    a, ha = 2.25 - 2.75 * q, 1.0 - 1.65 * q
+    p.update(R=(0.12 + 0.30 * q, -math.cos(ha) * 0.80, math.sin(ha) * 0.76), aimR=((-0.26 * (1 - q * q) + f.cross * q * q, -math.cos(a), math.sin(a)), (0, -math.sin(a), -math.cos(a))),
+             lean=-0.12 + 0.66 * q, drop=0.06 + 0.14 * q)
+    return p
+
+
+def _die(f, t):
+    """La caída, de 0 (el golpe) a 1 (el cadáver, tendido boca arriba y centrado en su casilla)."""
+    keys = (0, .2, .4, .6, .8, 1)
+    def at(*v):
+        for (a, b), (x, y) in zip(zip(keys, keys[1:]), zip(v, v[1:])):
+            if t <= b + 1e-6:
+                return x + (y - x) * (t - a) / (b - a)
+    fall = at(.10, .36, .80, 1.26, 1.60, math.pi / 2)
+    up = at(0, .3, .7, 1, 1, 1)
+    gone = at(0, .10, .45, .85, 1, 1)
+    p = dict(_hold(f, {}), fall=fall, flat=at(0, 0, .3, .7, 1, 1), slide=at(0, .02, -.08, -.25, -.39, -.42), drop=at(.05, .16, .16, .08, .0, .0), blow=0.0,
+             lean=at(-.12, -.18, .10, .12, .0, .0), head=(at(-.15, .10, .25, .15, -.05, -.05), at(0, .1, .2, .3, .45, .45)),
+             footL=(.24, at(-.12, -.25, -.10, 0, 0, 0), at(0, .02, .10, .08, .0, .0), .1), footR=(-.28, at(.10, .02, -.18, -.16, -.06, -.06), at(0, .05, .20, .18, .10, .10), 0),
+             L=(at(.45, .75, .85, .80, .72, .72), at(-.45, -.45, -.25, -.05, .16, .16), at(-.45, .0, .30, .25, .15, .15)),
+             R=(at(-.45, -.75, -.80, -.80, -.66, -.66), at(-.35, -.45, -.25, -.05, .16, .16), at(-.55, -.25, -.10, -.35, -.55, -.55)), elbowL=(.6, .3, -.6), elbowR=(-.6, .3, .4))
+    p.pop('two', None)
+    # Lo que llevaba: el arma a la derecha del cuerpo, el escudo a la izquierda y boca arriba, el sombrero rodando.
+    grip = {'spear': -.10, 'sword': -.05, 'great': -.02}.get(f.style, -.12)
+    p['lay'] = {'heldR': ((-.27, grip, .016), (-.10, 1, 0), (-1, 0, .05), gone), 'heldL': ((.30, -.08, .02), (.25, 1, 0), (0, 0, 1), gone)}
+    p.setdefault('aimR', ((0, -.5, .8), (0, -1, 0)))
+    if any(o.name.startswith('hat') for o in f.bone['hat'].children):
+        p['lay']['hat'] = ((.25, .36, .035), (0, 0, 1), (0, -1, 0), at(0, 0, .42, .85, 1, 1))
+    return p
+
+
+def blend(f, a, b, q):
+    """La pose a medio camino entre dos dicts de pose (los de POSES)."""
+    base = {'elbowR': (-0.7, 0.6, -0.5), 'elbowL': (0.7, 0.6, -0.5), 'head': (0.0, 0.0)}
+
+    def mix(x, y):
+        return tuple(mix(i, j) for i, j in zip(x, y)) if isinstance(x, tuple) else x + (y - x) * q
+    out = {}
+    for k in {**a, **b}:
+        x, y = (d.get(k, base.get(k, 0.0 if isinstance({**a, **b}[k], (int, float)) and k not in ('two', 'draw') else None)) for d in (a, b))
+        out[k] = (y if x is None else x) if x is None or y is None or isinstance(x, bool) else mix(x, y)
+    return out
 
 
 def _attack(f, t):
@@ -943,13 +1105,22 @@ def _attack(f, t):
     mix = lambda a, b: tuple(x + (y - x) * q for x, y in zip(a, b))
     p = dict(footL=(0.24, -0.22 - 0.30 * q, 0, 0), footR=(-0.24, 0.40, 0.05 * q, -0.25 * q), drop=0.06 + 0.10 * q, shift=-0.12 * q, lean=0.02 + 0.22 * q, blow=0.15 + 0.15 * q)
     if f.style == 'spear':
-        p.update(R=mix((-0.35, 0.35, -0.42), (-0.12, -0.80, -0.30)), aimR=((0.04, -1, -0.03), (0, 0, -1)), L=(0.12, -0.55, -0.42), aimL=((0, -0.1, 1), (0.75, -0.9, 0)), twist=-0.35 + 0.65 * q)
+        p.update(R=mix((-0.35, 0.35, -0.42), (-0.12, -0.80, -0.30)), aimR=((-0.16, -1, -0.10), (0, 0, -1)), L=(0.12, -0.55, -0.42), aimL=((0, -0.1, 1), (0.75, -0.9, 0)), twist=-0.35 + 0.65 * q)
     elif f.style == 'sword':
-        p.update(R=mix((-0.45, 0.30, 0.10), (-0.05, -0.96, -0.12)), aimR=(mix((-0.15, -0.2, 0.95), (0.05, -1, 0.10)), mix((0, -1, 0), (0, 0, -1))), L=(0.10, -0.58, -0.45), aimL=((0, -0.08, 1), (0.7, -0.9, 0)), twist=-0.35 + 0.70 * q)
+        # El tajo: de encima del hombro derecho a la cadera izquierda, cruzando por delante del escudo.
+        # De espaldas (`cross` alto) el cuerpo lo taparía y acaba por fuera, a la derecha; de lado (`cross` bajo) lo
+        # taparía el escudo y acaba al frente.
+        if f.cross > 0.9:
+            hand, tip = (-0.46, -0.78, -0.12), (-0.75, -0.80, -0.10)
+        elif f.cross > 0.2:
+            hand, tip = (0.34, -0.84, -0.30), (0.50, -0.85, -0.42)
+        else:
+            hand, tip = (-0.02, -0.95, -0.20), (-0.12, -1.0, -0.38)
+        p.update(R=mix((-0.42, 0.10, 0.58), hand), aimR=(mix((-0.35, 0.45, 0.85), tip), mix((0.1, -0.9, 0.4), (0.3, -0.2, -1))), L=(0.10, -0.58, -0.45), aimL=((0, -0.08, 1), (0.7, -0.9, 0)), twist=-0.35 + 0.70 * q)
     elif f.style == 'great':
-        a = 2.3 - 2.15 * q
+        a = 2.3 - 2.55 * q
         ha = 1.0 - 1.2 * q
-        p.update(R=(0.26, -math.cos(ha) * 0.86, math.sin(ha) * 0.75), aimR=((-0.10, -math.cos(a), math.sin(a)), (0, -math.sin(a), -math.cos(a))), two=-0.15, elbowL=(0.9, 0.0, -0.4), elbowR=(-0.9, 0.0, -0.4), twist=0.15)
+        p.update(R=(0.26, -math.cos(ha) * 0.86, math.sin(ha) * 0.75), aimR=((-0.25 * (1 - q * q) + f.cross * q * q, -math.cos(a), math.sin(a)), (0, -math.sin(a), -math.cos(a))), two=-0.15, elbowL=(0.9, 0.0, -0.4), elbowR=(-0.9, 0.0, -0.4), twist=0.15)
     else:
         return _work(f, t)
     if f.girth is not None:
@@ -975,7 +1146,7 @@ def _shoot(f, t):
                 draw=t < 0.5, twist=-0.45, lean=-0.03, head=(0, -0.05), footL=(0.22, -0.26, 0, 0), footR=(-0.22, 0.26, 0, 0), drop=0.05)
 
 
-POSES = {'idle': _idle, 'walk': _walk, 'work': _work, 'attack': _attack, 'ride': _ride, 'shoot': _shoot}
+POSES = {'idle': _idle, 'walk': _walk, 'carry': _carry, 'carry_stone': _carry_stone, 'work': _work, 'pick': _pick, 'die': _die, 'attack': _attack, 'ride': _ride, 'shoot': _shoot}
 
 
 # ── Los trajes ──

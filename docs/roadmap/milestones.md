@@ -4237,8 +4237,14 @@ resto del arte de edificios, el suelo, mirar al objetivo, los proyectiles y ence
 1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones y `RN-LOOK-015` a `RN-LOOK-019`. Las precisiones de
    [SPEC-WORLD-SPRITES](../specs/world-sprites.md) (el tope de peso y las animaciones) y de
    [SPEC-CIVILIZATION-UNITS](../specs/civilization-units.md) (el hacha del berserker y la capa del legionario).
-2. **PENDIENTE** — Primera entrega: el aldeano y el guerrero, y lo que cambia en el cliente (el golpe, la herramienta y la
-   carga, los atlas pedidos cuando hacen falta, la peana por tipo y los topes), con sus tests.
+2. **HECHO** — Primera entrega: el juego de piezas de las figuras (`tools/art/models/figure.py`, proporción C) y los atlas
+   del aldeano (235 fotogramas, 597 KB) y del guerrero (115, 408 KB), con paleta de 256 colores (spec §9.1: sin ella
+   pesaban el triple y no cabían en los 4 MB de la Q5). En el cliente: los ocho tipos y sus animaciones
+   (`imageNames.ts`), el golpe al ritmo del servidor, la herramienta por el terreno y la carga por el recurso, los atlas
+   de unidades pedidos cuando hacen falta (`ImageArtLoader`), la peana, el anillo y la altura de la barra por tipo
+   (`unitPlace.ts`) y los dos topes de peso, con sus tests. **Visto en el navegador** (2026-12-25, con las imágenes
+   encendidas): el aldeano nuevo junto a los edificios, parado, andando y talando; el atlas del guerrero pedido al
+   entrenar el primero y pintado al llegar; el anillo de la selección; y el legionario, aún por código, a su lado.
 3. **PENDIENTE** — Segunda entrega: el legionario, el berserker y la caravana.
 4. **PENDIENTE** — Tercera entrega: el catafracto, el arquero a caballo y el ariete.
 5. **PENDIENTE** — Docs (spec §9.1, `frontend.md`), `pnpm run verify:full`, la prueba en vivo de cada tipo y la medida de

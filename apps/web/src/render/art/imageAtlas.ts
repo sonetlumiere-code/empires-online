@@ -3,7 +3,7 @@
  * cada atlas y su validación, y el catálogo de lo que ha llegado. Puro: sin Pixi ni DOM, para
  * que los tests lo prueben con objetos en memoria y con los ficheros reales.
  */
-import { completeKinds, kindOfImage, type ImageKind } from './imageNames';
+import { IMAGE_UNIT_FRAMES, completeKinds, kindOfImage, type ImageKind } from './imageNames';
 
 /** El tope de una textura de atlas (§4.10). */
 export const MAX_ATLAS_SIZE = 2048;
@@ -20,6 +20,11 @@ export interface IndexEntry {
   readonly id: string;
   readonly json: string;
   readonly image: string;
+  /**
+   * El tipo de unidad de un atlas de unidad: se pide cuando hace falta (RN-LOOK-019). Un tipo
+   * puede venir en varios; sin él (edificios y adornos), se pide al encender.
+   */
+  readonly unitType?: string;
   readonly provenance: Provenance;
 }
 
@@ -78,12 +83,14 @@ export function parseIndex(raw: unknown): Parsed<ArtIndex> {
   raw.atlases.forEach((a: unknown, i) => {
     const at = `atlas ${i}`;
     if (!isObj(a)) return void errors.push(`${at}: no es un objeto`);
-    const { id, json, image, provenance: p } = a;
+    const { id, json, image, unitType, provenance: p } = a;
     if (typeof id !== 'string' || !ID.test(id)) return void errors.push(`${at}: id no válido`);
     if (ids.has(id)) errors.push(`${id}: id repetido`);
     ids.add(id);
     if (typeof json !== 'string' || !FILE.test(json) || !json.endsWith('.json')) errors.push(`${id}: json no válido`);
     if (typeof image !== 'string' || !FILE.test(image) || !image.endsWith('.png')) errors.push(`${id}: image no válida`);
+    const isUnit = typeof unitType === 'string' && Object.hasOwn(IMAGE_UNIT_FRAMES, unitType);
+    if (unitType !== undefined && !isUnit) errors.push(`${id}: unitType que no es de una unidad con imágenes`);
     // RN-LOOK-013: sin procedencia completa, el atlas no vale.
     if (!isObj(p)) return void errors.push(`${id}: sin procedencia`);
     for (const k of ['source', 'tool', 'generatedAt', 'license'] as const) if (!isText(p[k])) errors.push(`${id}: procedencia sin ${k}`);
@@ -93,6 +100,7 @@ export function parseIndex(raw: unknown): Parsed<ArtIndex> {
       id,
       json: String(json),
       image: String(image),
+      ...(isUnit ? { unitType } : {}),
       provenance: {
         source: String(p.source),
         tool: String(p.tool),

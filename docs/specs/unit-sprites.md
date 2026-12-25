@@ -210,6 +210,49 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
 | Unit (Vitest, `apps/web/src/render`) | El clic y el orden de dibujo de una unidad cuya imagen se sale de su casilla (`RN-LOOK-018`); el tamaño de la peana y del anillo por tipo. |
 | En vivo | Cada tipo en el navegador, encendido y apagado: andar en las ocho direcciones, golpear, morir y sus restos; un aldeano en el bosque y en la colina; una pelea con las dos caballerías; la medida de los fps con una pelea de 200 unidades a la vista. La generación no corre en la CI: se repasa con las hojas de contactos. |
 
+### 9.1 Precisiones de la implementación (2026-12-25)
+
+**Los atlas.**
+
+- **Los nombres** son `img.unit.<TIPO>.<dirección>.<animación>.<n>`, con las animaciones `idle`, `walk`, `carry` (madera),
+  `carry_stone`, `work` (hacha), `work_pick`, `attack` y `die`. Lo que cada tipo necesita vive en dos tablas que deben
+  decir lo mismo: `IMAGE_UNIT_FRAMES` en el cliente (`imageNames.ts`) y `UNIT_FRAMES` en la herramienta
+  (`tools/art/render.py`), que rechaza un atlas con nombres de más o de menos.
+- **La fila de un atlas de unidad** en `index.json` lleva `unitType`. Un tipo que no quepa en 2048 × 2048 se reparte en
+  varios atlas (`<id>`, `<id>-2`…), partido por direcciones; hoy todos caben en uno.
+- **Con paleta de 256 colores.** Los atlas de unidades pesaban el doble de lo estimado en §4.6 (el aldeano, 2,05 MB; el
+  guerrero, 1,29 MB) y no cabían en los 4 MB de la Q5. Se escriben como PNG de paleta, con una paleta propia por atlas
+  que sale de un corte por la mediana y unas vueltas de k-medias, deterministas: el aldeano baja a 0,65 MB y el guerrero
+  a 0,41 MB, con un error medio de menos de dos niveles por canal que no se distingue compuesto sobre la hierba. Sigue
+  siendo PNG y el cliente no cambia; [ADR-054](../decisions/ADR-054-art-asset-pipeline.md) no fijaba la profundidad de
+  color. Los edificios y los adornos siguen en color completo.
+- **La caravana no tiene caída** (§4.3 y §4.5 le daban seis fotogramas y unos restos): el servidor nunca manda `DEAD`
+  para una caravana, que llega, se captura o se pierde, siempre con `REMOVED`
+  ([SPEC-CARAVANS](caravans.md), `RN-CARAVAN-006`). Sus restos no se verían nunca y no se generan.
+- **La sombra de las direcciones en espejo** se genera con el modelo reflejado, no sólo girado: girado, la lanza y su
+  sombra caían en lados distintos.
+- **Generar** un fotograma con sus tres pases y la segunda sombra tarda unos 2 s, no los 0,7 a 1,4 s de las muestras: el
+  aldeano, siete minutos y medio.
+
+**El cliente.**
+
+- **La herramienta** (`RN-LOOK-017`) sale del terreno del tile en que trabaja la unidad (colina, pico; bosque u otro,
+  hacha), no de `carryingResource`: el servidor no lo manda mientras trabaja y el cliente conserva el del viaje anterior.
+  La carga sí sale de `carryingResource`.
+- **El ciclo del golpe** (`RN-LOOK-016`) es el intervalo de ataque de cada tipo en el servidor: 3 000 ms el ariete
+  (`SiegeIntervalMs`) y 1 500 ms los demás (`AttackIntervalMs`), que es el mismo contra unidades, contra edificios y
+  saqueando. §4.3 hablaba de 1 500 ms para todos. Cada fotograma del golpe dura 85 ms y el resto del ciclo se queda en la
+  guardia. El dibujo por código sigue con 1 500 ms para todos.
+- **Andar** es un ciclo por tile de coste 1 a la velocidad base del tipo; el terreno, las diagonales y los rasgos de
+  civilización no lo cambian.
+- **La barra de vida y el estandarte** van según lo alto del reposo del tipo, no del fotograma puesto, para que no salten
+  con cada golpe, y sin pasar de lo alto del cuerpo: la lanza, el arco y el mástil del ariete no cuentan.
+- **El botín** de una unidad sin animación de carga se pinta con el fardo por código, encima de su imagen.
+- **Los atlas de un tipo** se entregan juntos: si falla uno no se usa ninguno, se avisa una vez y no se reintenta hasta
+  recargar la página.
+- **La peana y el anillo** de cada tipo están en una tabla (`unitPlace.ts`). El clic elige por casilla: en una figura más
+  alta que su casilla hay que pulsar a sus pies, como ya pasaba con el aldeano del piloto.
+
 ## 10. Decisiones de producto (2026-12-25)
 
 La persona usuaria vio las muestras (`tools/art/out/samples-e49/`, fuera del repo) y aceptó el 2026-12-25 las ocho

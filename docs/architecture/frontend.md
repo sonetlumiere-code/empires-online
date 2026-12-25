@@ -1382,19 +1382,19 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 > **Las imágenes (2026-12-23, [SPEC-WORLD-SPRITES](../specs/world-sprites.md), E47).** El catálogo tiene dos fuentes:
 > el dibujo por código de siempre y los atlas de imagen de `public/art/` (un PNG y un JSON por atlas, listados en
 > `index.json` con su procedencia). Están apagados: sólo con `?arte=imagen` en la dirección (`imagesEnabled`, que lee
-> `GameCanvas` y pasa a `IsoScene` como `SceneOptions.images`) la escena pide el índice y, a la vez, cada atlas
-> (`loadImageArt`, `art/imageLoad.ts`); apagado no pide nada y la escena es la de E46. Lo puro va sin Pixi: los nombres
+> `GameCanvas` y pasa a `IsoScene` como `SceneOptions.images`) la escena pide el índice y, a la vez, los atlas de
+> edificios y adornos (`ImageArtLoader`, `art/imageLoad.ts`; los de unidades, abajo, en E49); apagado no pide nada y la escena es la de E46. Lo puro va sin Pixi: los nombres
 > y lo que necesita cada tipo (`art/imageNames.ts`), la validación del índice y de cada JSON y el catálogo de lo que
 > llegó (`art/imageAtlas.ts`), y la dirección de ocho, la animación, el tinte y el cadáver (`art/imageFrames.ts`).
 > `ImageTextures` (`art/textures.ts`) sube cada atlas que llega y valida; uno que falla se avisa una vez y sus nombres
-> siguen por código. Un tipo pasa a imágenes sólo cuando tiene todos sus nombres (el aldeano, el árbol, el tocón y,
+> siguen por código. Un tipo pasa a imágenes sólo cuando tiene todos sus nombres (el árbol, el tocón, las unidades y,
 > desde E48, la casa, el mercado y el centro urbano); al llegar, lo que ya se ve de ese tipo se repinta. Con imagen, el color del dueño es una máscara en gris
 > teñida con `tint` encima del cuerpo, sin filtros por sprite; la peana de la unidad y una enseña sobre el edificio dicen
 > el dueño sin el color. Las sombras de las imágenes van en `shadowLayer`, entre el territorio y los adornos: se pintan
 > opacas y la capa entera lleva un único `AlphaFilter` (su `filterArea`, el viewport), para que dos sombras que se cruzan
 > no oscurezcan el doble; los dibujos por código conservan su sombra horneada. Los adornos de un chunk son una malla
 > por atlas (`decorMeshes`) en un contenedor de `decorLayer`, y sus sombras, otra en `shadowLayer`; el suelo sigue en
-> el atlas por código. El aldeano con imágenes mira en ocho direcciones (cinco generadas y tres en espejo) y, al morir,
+> el atlas por código. Una unidad con imágenes mira en ocho direcciones (cinco generadas y tres en espejo) y, al morir,
 > cae y deja un cadáver que se desvanece en 10 s (`Corpses`): ya no está en `units`, así que no se selecciona, y se
 > retira si sale de la vista o al destruir la escena. Lo puro tiene tests (`images.test.ts`, y `publicArt.test.ts`,
 > que lee los ficheros reales de `public/art/`); la integración en `scene.ts`, no.
@@ -1408,6 +1408,33 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 > la casa y el mercado con sus seis estados y el centro urbano (`paintCity`) con uno, porque ni se construye ni se daña.
 > El nombre, la cuenta atrás y el contorno del asalto se colocan según lo alto de lo pintado (`CityEntry.top`). La torre
 > del centro urbano tapa en parte los huecos del fondo; el clic sale del tile y no del dibujo, así que siguen pulsándose.
+
+> **Las unidades con imágenes (2026-12-25, [SPEC-UNIT-SPRITES](../specs/unit-sprites.md), E49).** Las ocho unidades
+> tienen sus nombres y sus fotogramas por dirección en `IMAGE_UNIT_FRAMES` (`art/imageNames.ts`), la misma tabla que
+> `UNIT_FRAMES` de `tools/art/render.py`; mientras un tipo no tenga todos los suyos en `public/art/`, va por código.
+> - **La animación** (`imageAnimOf`, `art/imageFrames.ts`): andar manda sobre golpear, y golpear sobre trabajar; lo que
+>   un tipo no tiene no se pide. El aldeano enseña lo que hace: con carga, el tronco o, si `carryingResource` es `STONE`,
+>   el capazo; trabajando, el hacha o el pico según `SceneUnit.workResource`. Ese campo lo saca la proyección del terreno
+>   del tile de la unidad, porque se trabaja sobre el propio recurso; `carryingResource` no sirve: el servidor no lo
+>   manda mientras trabaja y el store guarda el del viaje anterior. El botín de un guerrero, que sus imágenes no llevan,
+>   se pinta con el fardo por código.
+> - **El ritmo:** andar es un ciclo por tile a la velocidad base de cada tipo (`imageFrameMs`). El golpe se pinta una vez
+>   por intervalo de ataque del servidor (`attackCycleMs`: 1 500 ms, y 3 000 el ariete), a 85 ms por fotograma, y el resto
+>   del ciclo la unidad está en guardia; con `prefers-reduced-motion` se queda en el impacto. El dibujo por código sigue
+>   con 1 500 ms para todas (`ATTACK_CYCLE_MS`, `frames.ts`).
+> - **Los restos:** deja cadáver el tipo que tiene caída (`leavesCorpse`), todos menos la caravana, que el servidor nunca
+>   da por muerta: una capturada llega como `entity.despawn` con `REMOVED` y un `entity.spawn` con su dueño nuevo.
+> - **Los atlas a demanda:** una fila de `index.json` con `unitType` es de una unidad y no se pide al encender. La escena
+>   llama a `ImageArtLoader.needUnit(tipo)` con cada unidad que entra o cambia, y sólo la primera vez de cada tipo se
+>   piden sus atlas (pueden ser varios). Se entregan cuando han llegado todos; si falla uno, se avisa una vez, no se
+>   reintenta y el tipo sigue por código.
+> - **Lo que no cabe en una casilla** (`src/render/unitPlace.ts`, sin Pixi): el orden de dibujo (`unitDepth`) y el clic
+>   (`unitAtTile`) salen de la casilla y no saben el tipo. La peana y el anillo de selección sí (`unitFootprint`), y la
+>   barra de vida y el estandarte se colocan según lo alto del reposo del tipo (`unitTop`), no del fotograma puesto, para
+>   que no suban y bajen con cada golpe, y sin pasar del cuerpo (una tabla por tipo): no flotan sobre la punta de la lanza.
+> - **El peso** lo mide `publicArt.test.ts` sobre los ficheros reales: 12 MB como mucho en `public/art/` y 4 MB lo que se
+>   descarga con una ciudad propia a la vista (los atlas sin `unitType`, el aldeano, el guerrero y la unidad de
+>   civilización que más pese).
 
 > **El tamaño del lienzo (2026-12-01).** La escena mide el hueco que le deja la página (`watchSize`,
 > `src/render/stageSize.ts`, con `ResizeObserver`), no el lienzo ni la ventana: `autoDensity` le fija al lienzo su
