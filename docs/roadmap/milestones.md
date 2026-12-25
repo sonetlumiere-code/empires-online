@@ -4195,10 +4195,22 @@ edificios nuevos, el resto del arte de edificios y la medida de los fps de E47.
 1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones, `RN-SCALE-001` a `RN-SCALE-010`, ADR-055 e
    INV-CITY-027 registrado sin cobertura. Las precisiones de `city`, `economy-wood`, `combat-pillage`, `combat-siege`,
    `castle-age` y `bots-defense`, que valen desde la implementación.
-2. **PENDIENTE** — Primera entrega, la escala: el servidor (el bloque, los huecos, las distancias, la fundación y la
-   migración), el cliente con el dibujo por código ampliado a cada hueco, los bots y el humo, con sus tests y goldens.
-3. **PENDIENTE** — El informe de las ciudades que existen (Q5) y la migración del mundo de desarrollo.
-4. **PENDIENTE** — Segunda entrega, las imágenes: la casa, el centro urbano y el mercado a la escala de su hueco, con sus
-   estados.
-5. **PENDIENTE** — Docs, verificación completa, mutación de INV-CITY-027, la medida del viaje de recolección (Q3) y la
-   prueba en vivo.
+2. **HECHO** — Primera entrega, la escala (`a5dd9f9`): el servidor (el bloque, los huecos y sus anclas, las distancias, la
+   fundación y la migración `000034`), el cliente con el dibujo por código ampliado a cada hueco, los bots y el humo, con
+   sus tests. La tabla de huecos del protocolo (`6086213`) se contrasta con el dominio.
+3. **HECHO** — El informe de las ciudades que existen (Q5), `go run ./cmd/scalereport`: 58 en pie, ninguna con problema,
+   tres con un tile del anillo en una zona segura y 584 unidades apartadas al arrancar. El mundo de desarrollo se migró el
+   2026-12-24.
+4. **HECHO** — Segunda entrega, las imágenes (`cdef809`): la casa y el mercado con seis estados a 2 × 2 y el centro urbano
+   a 3 × 3, de un juego de modelos nuevo (`tools/art/models/kit.py`, `town.py`).
+5. **A MEDIAS** — Docs (spec §9.1, `frontend.md`, las fichas), hechas; `pnpm run verify:full` pasa entero el 2026-12-24;
+   INV-CITY-027 cubierto y verificado por tres mutaciones; el viaje de recolección, medido (spec §9.1: de media un 3 % a
+   un 9 % más largo); el humo base pasa contra el servidor y la web vivos (17 comprobaciones). **Visto en el navegador**
+   (2026-12-24): la migración aplicada al arrancar; la ciudad propia a escala
+   con las imágenes encendidas (el centro urbano con su torre, el mercado, las casas y el castillo por código al lado) a
+   zoom 1 y 1,5; una casa encargada con el botón, que se levanta en un hueco libre por sus tres tramos de obra y sube el
+   límite de población de 165 a 170; y la misma ciudad con las imágenes apagadas, con el dibujo por código ampliado.
+   **Pendientes:** las dos decisiones de equilibrio que abrió la implementación (la correa de los guardias y el castillo
+   frente al arquero a caballo, spec §9.1), que son de la persona usuaria. **Sin comprobar en el navegador:** la muralla
+   ampliada, el edificio del hueco del fondo y su clic, el daño y las ruinas de las imágenes nuevas, una ciudad ajena y
+   una protegida, el contorno del asalto, la caída de una ciudad y fundar una ciudad nueva.

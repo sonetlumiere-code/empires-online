@@ -1015,7 +1015,7 @@ una defensa que la regla no le da.
 | Aplicación | DB, DOMAIN, TEST |
 | Milestone | E48 |
 | Política ante violación | El encargo se rechaza como un sitio inválido; la base rechaza dos edificios en pie con la misma ancla |
-| Cobertura | **Sin cobertura**: registrado el 2026-12-24 con [SPEC-CITY-SCALE](../specs/city-scale.md), antes de escribir su código |
+| Cobertura | **Cubierto** por `TestDosEdificiosEnPieNoComparteNingunTile` y `TestSoloSeConstruyeEnElAnclaDeUnHueco` (dominio), `TestLosNueveHuecosParticionanElBloque` (dominio) y `TestLaMigracionDeEscalaLlevaCadaEdificioASuAncla` (integración) |
 
 **Enunciado.** Cada edificio en pie ocupa un hueco del bloque urbano de su ciudad, entero y sólo ése: dos edificios en
 pie no tienen ningún tile en común, y ningún tile de un edificio queda fuera del bloque. La muralla, que pertenece al
@@ -1031,7 +1031,14 @@ podrían dar huellas que se pisan si se aceptara cualquier tile como ancla.
   cubren el bloque (`RN-SCALE-002`).
 - `DB` — el índice único `buildings_unique_tile` sigue impidiendo dos edificios en pie con la misma ancla.
 
-**Cómo se verifica.** Pendiente de su implementación.
+**Cómo se verifica.** `TestDosEdificiosEnPieNoComparteNingunTile` (los ocho huecos llenos no comparten tile y ninguno
+sale del bloque), `TestSoloSeConstruyeEnElAnclaDeUnHueco` (el resto del hueco, el centro y el anillo se rechazan),
+`TestLosNueveHuecosParticionanElBloque` (los nueve huecos son disjuntos y cubren el 7 × 7) y, en la base,
+`TestLaMigracionDeEscalaLlevaCadaEdificioASuAncla` (dos ciudades con sus ocho huecos, ida y vuelta con el índice único
+puesto). **Verificado por mutación** (2026-12-24), tres veces: con `CanPlace` aceptando tiles del hueco central que no
+son ancla caen los dos primeros; con los huecos de los lados ensanchados hasta pisar los de las esquinas (`slotSpan`)
+caen el tercero, el primero y el contraste con la tabla del protocolo (`TestLaTablaDeHuecosEsLaDelDominio`); y sin
+`buildings_unique_tile` en la base de tests cae el de la migración.
 
 **Violación en runtime.** El encargo se rechaza y no deja estado; una fila que lo incumpliera al cargar se registra y no
 impide el arranque.

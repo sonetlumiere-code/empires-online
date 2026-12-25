@@ -12,7 +12,7 @@ primeros edificios se estrenan con imágenes de un juego de modelos nuevo.
 | Depende de | [city.md](city.md), [economy-wood.md](economy-wood.md), [combat-pillage.md](combat-pillage.md), [combat-siege.md](combat-siege.md), [siege-engines.md](siege-engines.md), [castle-age.md](castle-age.md), [city-fall.md](city-fall.md), [bots-defense.md](bots-defense.md), [bots-assault.md](bots-assault.md), [world-sprites.md](world-sprites.md) |
 | Decisiones | [ADR-055](../decisions/ADR-055-city-footprint-and-slots.md): la huella de la ciudad y de sus huecos. [ADR-048](../decisions/ADR-048-siege-engines-and-wall.md) (la muralla, en el tile del centro) y [ADR-054](../decisions/ADR-054-art-asset-pipeline.md) (cómo se hacen las imágenes) siguen valiendo. |
 | Reemplaza a | — (precisa la geometría de [city.md](city.md) y las distancias de las specs de las que depende, §4.9) |
-| Invariantes | Registra [INV-CITY-027](../invariants/city.md#inv-city-027) (§8), sin cobertura hasta la implementación. Precisa [INV-CITY-008](../invariants/city.md#inv-city-008) e [INV-SAFE-006](../invariants/territory.md#inv-safe-006). Reglas nuevas: `RN-SCALE-001` a `RN-SCALE-010` (§4.10). |
+| Invariantes | Registra [INV-CITY-027](../invariants/city.md#inv-city-027) (§8), cubierto y verificado por mutación. Precisa [INV-CITY-008](../invariants/city.md#inv-city-008) e [INV-SAFE-006](../invariants/territory.md#inv-safe-006). Reglas nuevas: `RN-SCALE-001` a `RN-SCALE-010` (§4.10). |
 
 ## 1. Objetivo
 
@@ -182,7 +182,7 @@ Ningún evento ni mensaje nuevo. La precisión de `x, y` (§4.7) se anota en
 
 - **[INV-CITY-027](../invariants/city.md#inv-city-027), nuevo:** dos edificios en pie no comparten ningún tile, y ninguno
   sale del bloque de su ciudad. Hoy lo garantiza el índice único por tile; con huecos lo garantiza que sólo se acepten
-  anclas. Registrado sin cobertura el 2026-12-24.
+  anclas. Registrado el 2026-12-24 y cubierto ese mismo día, con tres mutaciones (ficha).
 - **[INV-CITY-008](../invariants/city.md#inv-city-008)** (las zonas urbanas de dos ciudades no se solapan) sigue valiendo
   con la separación de 24: entre dos bloques quedan 17 tiles.
 - **[INV-SAFE-006](../invariants/territory.md#inv-safe-006)** (ninguna zona segura pisa una zona urbana) se comprueba contra
@@ -202,6 +202,82 @@ Ningún evento ni mensaje nuevo. La precisión de `x, y` (§4.7) se anota en
 | Bots (Vitest) | Los puestos de guardia y la escolta quedan fuera del bloque; los sitios de fundación. |
 | Humo | Sus coordenadas de ciudad salen de la misma función. |
 | En vivo | La ciudad migrada y una recién fundada, en el navegador. |
+
+### 9.1 Precisiones de la implementación (2026-12-24)
+
+**El servidor.**
+
+- **Los huecos** viven en `internal/domain/city/slots.go` y los rectángulos en `world.Rect`, con su distancia Chebyshev. Ya
+  no queda ningún `±1` escrito a mano: la huella sale siempre de la ciudad.
+- **Encargar fuera de un ancla libre** responde `INVALID_TARGET`: los tiles viejos a un paso del centro, el resto del
+  hueco, el centro (salvo la muralla) y el anillo.
+- **La migración es la `000034_city_scale`.** Mueve también las filas `DESTROYED`. Un asalto en curso guarda el tile donde
+  se plantó, en el anillo viejo: al arrancar, su unidad se aparta del bloque y el asalto termina. No tiene test.
+- **La siembra de desarrollo** (`devseed`) deja 5 tiles despejados alrededor de cada ciudad y zonas a 8 o más: el margen
+  relativo de antes.
+- **Un arreglo que no estaba pedido:** al buscar el siguiente bosque, un aldeano descarta los tiles que quedaron bajo una
+  ciudad. Con el bloque de 7 × 7 caben ahí más tiles que intentos de ruta, y la tarea terminaba con bosque al lado.
+- **El radio de respuesta de 6 vale también en campo abierto** (escoltas, golpes entre unidades, reclamaciones): es la
+  misma variable.
+- **Los tests con distancias exactas** se movieron al anillo nuevo. Donde se pudo, el bosque se desplazó dos tiles y los
+  instantes no cambian; el ariete tarda 13 784 ms en llegar, antes 15 892. En `trafico_mixto` una orden pasa del tick 200
+  al 230 para que la unidad siga llegando a la zona segura.
+
+**Las ciudades que existían (Q5).**
+
+- **El informe** es `go run ./cmd/scalereport`, desde `services/game-server`: sólo lee, y sale con 2 si alguna ciudad
+  tiene problema. Vale antes y después de migrar.
+- **El mundo de desarrollo, el 2026-12-24:** 58 ciudades en pie y ninguna con problema. Tres (`dev_nortepolis`,
+  `dev_estepolis` y `dev_oestepolis`) tienen un aviso: uno de los ocho tiles de su anillo cae en una zona segura, sembrada
+  con el margen viejo; desde ese tile no se ataca. 584 unidades estaban dentro de un bloque ampliado y el arranque las
+  apartó. Se migró ese día.
+
+**El paseo al depósito (Q3).**
+
+- En el golden de la madera el viaje **se acorta**, de 22 360 a 19 960 ms: su bosque está al este, el lado del depósito,
+  que ahora queda dos tiles más cerca.
+- **De media se alarga:** medido con rutas sobre hierba hacia todo el perímetro, un 9 % con el bosque a 6 tiles del
+  centro (de 19,5 a 21,3 s), un 5 % a 10 y un 3 % a 16. A 10 tiles, hacia el este son 2,4 s menos por viaje y hacia el
+  oeste unos 5,8 s más.
+
+**El cliente, los bots y el humo.**
+
+- **El dibujo por código se amplía a su hueco:** la casa, el taller y el mercado, × 2; el castillo, × 1,45 (a × 2 se salía
+  de su 2 × 2); el centro urbano, × 2,25; la muralla, × 7/3, con sus dos mitades en el borde del bloque. Las imágenes van a
+  su tamaño.
+- **La ciudad entera va en una franja de profundidad** alrededor de su centro. Ordenar cada edificio por su esquina
+  delantera fallaba con las unidades: una al lado del bloque quedaba detrás del edificio del este. Dentro de la ciudad sí
+  se ordena por la esquina delantera, con media muralla detrás de todo y media delante.
+- **El nombre, la cuenta atrás y el contorno del asalto** se colocan según lo alto de lo que esté pintado.
+- **Un edificio cuya ciudad no está a la vista** se pinta en el tile de su ancla: sin el centro no hay hueco.
+- **Un clic en lo alto de la torre** va al suelo de detrás, no a la ciudad (`RN-LOOK-005`).
+- **Los bots** sacan sus distancias de la tabla: el anillo pasa de 2 a 4, los puestos de guardia de 3 y 4 tiles a 5 y 6, la
+  escolta del asalto de 3 a 5 y «junto al blanco» de 3 a 5. El radio de respuesta, 6, lo llevan fijo: no se enteran si
+  `EO_COMBAT_GUARD_RADIUS_TILES` se configura distinto, como antes.
+- **El humo** lee la tabla exportada; sus puntos junto a la ciudad pasan a 7 tiles al sur y su vuelta a casa a (+5, +5).
+
+**El arte.**
+
+- **Tres atlas** en `apps/web/public/art`: la casa (sustituye a la del piloto de [world-sprites.md](world-sprites.md)) y el
+  mercado, con seis estados a huella de 2 × 2, y el centro urbano, a 3 × 3; 1,19 MB entre los tres y unos 2 MB con los
+  demás. Se regeneran con `blender -b -P tools/art/render.py -- --e48 --out apps/web/public/art`; sin `--e48`, el script
+  volvería a generar la casa del piloto.
+- **El centro urbano se encogió un 10 %** respecto a la maqueta: sus gradas se salían del 3 × 3. El script mide ahora lo que
+  toca el suelo y avisa si se sale de la huella.
+- **El mercado** lleva cubierta de tablilla y un pabellón de lona, para no confundirse con la casa.
+- **La enseña del dueño** (`RN-LOOK-004`) se pinta por código sobre lo más alto de cada imagen. El centro urbano y el
+  mercado ya traen un mástil ahí: se ven dos banderas.
+- **Lo flojo:** la casa dañada conserva la silueta de la entera; el tejado caído del mercado en ruinas parece una pila de
+  maderas; la casa de paja existe como modelo y no como atlas.
+
+**Dos decisiones de equilibrio abiertas.** Las encontró la implementación; no se ha cambiado ningún valor.
+
+- **La correa.** Un guardia sólo responde si el atacante está a `EO_COMBAT_LEASH_TILES` (8) o menos de su puesto. Con el
+  bloque de 7 × 7, un guardia a 6 del centro y un atacante en el anillo contrario están a 10: ese guardia no responde, y
+  `RN-SCALE-006` deja de cumplirse por ese lado.
+- **El castillo y el arquero a caballo.** Con alcance 6 el castillo cubre todo el anillo, pero no al arquero a caballo que
+  asedia desde tres tiles por el lado contrario: queda a 8. [castle-age.md](castle-age.md) §4.3 garantizaba que siempre
+  estaba a tiro.
 
 ## 10. Decisiones de producto (2026-12-24)
 
