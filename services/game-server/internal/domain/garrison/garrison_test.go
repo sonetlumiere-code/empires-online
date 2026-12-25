@@ -43,7 +43,7 @@ func tratadoActivoEntre(a, b uuid.UUID, flag bool) diplomacy.Treaty {
 func TestEnCiudadPropiaSeEntraSinTratado(t *testing.T) {
 	// RN-GARR-004: la ciudad propia no exige nada más.
 	dueno := uuid.New()
-	err := CanEnter(unidadDe(dueno, 12, 10), ciudadDe(dueno), dueno, nil)
+	err := CanEnter(unidadDe(dueno, 14, 10), ciudadDe(dueno), dueno, nil)
 	assert.NoError(t, err)
 }
 
@@ -53,7 +53,7 @@ func TestLaProteccionOfflineDelAnfitrionNoBloqueaLaEntrada(t *testing.T) {
 	c := ciudadDe(dueno)
 	c.PresenceState = city.PresenceProtected
 
-	assert.NoError(t, CanEnter(unidadDe(dueno, 12, 10), c, dueno, nil))
+	assert.NoError(t, CanEnter(unidadDe(dueno, 14, 10), c, dueno, nil))
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -62,7 +62,7 @@ func TestLaProteccionOfflineDelAnfitrionNoBloqueaLaEntrada(t *testing.T) {
 
 func TestEnCiudadAjenaSinTratadoSeRechaza(t *testing.T) {
 	visitante, anfitrion := uuid.New(), uuid.New()
-	err := CanEnter(unidadDe(visitante, 12, 10), ciudadDe(anfitrion), visitante, nil)
+	err := CanEnter(unidadDe(visitante, 14, 10), ciudadDe(anfitrion), visitante, nil)
 	assert.ErrorIs(t, err, ErrTreatyRequired)
 }
 
@@ -70,14 +70,14 @@ func TestEnCiudadAjenaConTratadoActivoYFlagSeEntra(t *testing.T) {
 	visitante, anfitrion := uuid.New(), uuid.New()
 	tratados := []diplomacy.Treaty{tratadoActivoEntre(visitante, anfitrion, true)}
 
-	assert.NoError(t, CanEnter(unidadDe(visitante, 12, 10), ciudadDe(anfitrion), visitante, tratados))
+	assert.NoError(t, CanEnter(unidadDe(visitante, 14, 10), ciudadDe(anfitrion), visitante, tratados))
 }
 
 func TestUnTratadoActivoSinElFlagNoAutoriza(t *testing.T) {
 	visitante, anfitrion := uuid.New(), uuid.New()
 	tratados := []diplomacy.Treaty{tratadoActivoEntre(visitante, anfitrion, false)}
 
-	err := CanEnter(unidadDe(visitante, 12, 10), ciudadDe(anfitrion), visitante, tratados)
+	err := CanEnter(unidadDe(visitante, 14, 10), ciudadDe(anfitrion), visitante, tratados)
 	assert.ErrorIs(t, err, ErrTreatyRequired)
 }
 
@@ -87,7 +87,7 @@ func TestUnTratadoPropuestoConElFlagNoAutoriza(t *testing.T) {
 	tr := tratadoActivoEntre(visitante, anfitrion, true)
 	tr.Status = diplomacy.StatusProposed
 
-	err := CanEnter(unidadDe(visitante, 12, 10), ciudadDe(anfitrion), visitante, []diplomacy.Treaty{tr})
+	err := CanEnter(unidadDe(visitante, 14, 10), ciudadDe(anfitrion), visitante, []diplomacy.Treaty{tr})
 	assert.ErrorIs(t, err, ErrTreatyRequired)
 }
 
@@ -95,7 +95,7 @@ func TestUnTratadoConOtroJugadorNoAutoriza(t *testing.T) {
 	visitante, anfitrion, tercero := uuid.New(), uuid.New(), uuid.New()
 	tratados := []diplomacy.Treaty{tratadoActivoEntre(visitante, tercero, true)}
 
-	err := CanEnter(unidadDe(visitante, 12, 10), ciudadDe(anfitrion), visitante, tratados)
+	err := CanEnter(unidadDe(visitante, 14, 10), ciudadDe(anfitrion), visitante, tratados)
 	assert.ErrorIs(t, err, ErrTreatyRequired)
 }
 
@@ -105,7 +105,7 @@ func TestUnTratadoConOtroJugadorNoAutoriza(t *testing.T) {
 
 func TestSoloElDuenoPuedeGuarnecerSuUnidad(t *testing.T) {
 	dueno, intruso := uuid.New(), uuid.New()
-	err := CanEnter(unidadDe(dueno, 12, 10), ciudadDe(dueno), intruso, nil)
+	err := CanEnter(unidadDe(dueno, 14, 10), ciudadDe(dueno), intruso, nil)
 	assert.ErrorIs(t, err, ErrNotOwned)
 }
 
@@ -115,7 +115,7 @@ func TestElOrdenDeComprobacionNoFiltraInformacionSobreTratados(t *testing.T) {
 	// terceros, que no es asunto suyo.
 	dueno, anfitrion, curioso := uuid.New(), uuid.New(), uuid.New()
 
-	err := CanEnter(unidadDe(dueno, 12, 10), ciudadDe(anfitrion), curioso, nil)
+	err := CanEnter(unidadDe(dueno, 14, 10), ciudadDe(anfitrion), curioso, nil)
 	assert.ErrorIs(t, err, ErrNotOwned)
 }
 
@@ -129,7 +129,7 @@ func TestSoloSeEntraDesdeIdle(t *testing.T) {
 	}
 	for estado, esperado := range casos {
 		t.Run(string(estado), func(t *testing.T) {
-			u := unidadDe(dueno, 12, 10)
+			u := unidadDe(dueno, 14, 10)
 			u.Status = estado
 			assert.ErrorIs(t, CanEnter(u, ciudadDe(dueno), dueno, nil), esperado)
 		})
@@ -140,7 +140,7 @@ func TestUnaUnidadSinVidaMarcadaIdleTampocoEntra(t *testing.T) {
 	// Estado y HP podrían discrepar tras una recuperación parcial. Fiarse sólo
 	// del `status` dejaría actuar a una unidad con 0 HP.
 	dueno := uuid.New()
-	u := unidadDe(dueno, 12, 10)
+	u := unidadDe(dueno, 14, 10)
 	u.HP = 0
 
 	assert.ErrorIs(t, CanEnter(u, ciudadDe(dueno), dueno, nil), ErrDead)
@@ -157,9 +157,9 @@ func TestLaAdyacenciaCubreLasOchoDirecciones(t *testing.T) {
 	c := ciudadDe(dueno)
 
 	for _, tile := range [][2]int32{
-		{8, 8}, {10, 8}, {12, 8},
-		{8, 10}, {12, 10},
-		{8, 12}, {10, 12}, {12, 12},
+		{6, 6}, {10, 6}, {14, 6},
+		{6, 10}, {14, 10},
+		{6, 14}, {10, 14}, {14, 14},
 	} {
 		t.Run("adyacente", func(t *testing.T) {
 			assert.NoError(t, CanEnter(unidadDe(dueno, tile[0], tile[1]), c, dueno, nil),
@@ -172,7 +172,7 @@ func TestUnaUnidadDemasiadoLejosNoEsAdyacente(t *testing.T) {
 	dueno := uuid.New()
 	c := ciudadDe(dueno)
 
-	for _, tile := range [][2]int32{{7, 10}, {13, 10}, {10, 7}, {10, 13}, {7, 7}} {
+	for _, tile := range [][2]int32{{5, 10}, {15, 10}, {10, 5}, {10, 15}, {5, 5}} {
 		err := CanEnter(unidadDe(dueno, tile[0], tile[1]), c, dueno, nil)
 		assert.ErrorIs(t, err, ErrNotAdjacent, "(%d,%d) está fuera del anillo", tile[0], tile[1])
 	}
@@ -188,7 +188,7 @@ func TestUnTileDentroDeLaZonaUrbanaNoCuentaComoAdyacente(t *testing.T) {
 
 func TestUnaCiudadInexistenteSeRechaza(t *testing.T) {
 	dueno := uuid.New()
-	assert.ErrorIs(t, CanEnter(unidadDe(dueno, 12, 10), nil, dueno, nil), ErrCityNotFound)
+	assert.ErrorIs(t, CanEnter(unidadDe(dueno, 14, 10), nil, dueno, nil), ErrCityNotFound)
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -197,7 +197,7 @@ func TestUnaCiudadInexistenteSeRechaza(t *testing.T) {
 
 func TestSoloElDuenoSacaSuUnidad(t *testing.T) {
 	dueno, anfitrion := uuid.New(), uuid.New()
-	u := unidadDe(dueno, 12, 10)
+	u := unidadDe(dueno, 14, 10)
 	u.Status = unit.StatusGarrisoned
 
 	assert.NoError(t, CanLeave(u, dueno))
@@ -207,7 +207,7 @@ func TestSoloElDuenoSacaSuUnidad(t *testing.T) {
 
 func TestNoSeSaleDeUnaGuarnicionEnLaQueNoSeEsta(t *testing.T) {
 	dueno := uuid.New()
-	assert.ErrorIs(t, CanLeave(unidadDe(dueno, 12, 10), dueno), ErrNotIdle)
+	assert.ErrorIs(t, CanLeave(unidadDe(dueno, 14, 10), dueno), ErrNotIdle)
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -227,13 +227,13 @@ func mundoLlano(t *testing.T) *world.World {
 
 func TestElTileDeReentradaEsElMenorEnOrdenYX(t *testing.T) {
 	// RN-GARR-011: el primer tile del anillo en orden ascendente por (y, x). Con
-	// todo libre, la esquina superior izquierda del anillo: (8,8).
+	// todo libre, la esquina superior izquierda del anillo: (6,6).
 	w := mundoLlano(t)
 	c := ciudadDe(uuid.New())
 
 	tile, err := ReentryTile(w, c, nil)
 	require.NoError(t, err)
-	assert.Equal(t, world.Tile{X: 8, Y: 8}, tile)
+	assert.Equal(t, world.Tile{X: 6, Y: 6}, tile)
 }
 
 func TestElTileDeReentradaSaltaLosOcupados(t *testing.T) {
@@ -241,11 +241,11 @@ func TestElTileDeReentradaSaltaLosOcupados(t *testing.T) {
 	c := ciudadDe(uuid.New())
 
 	// Se ocupa toda la fila superior del anillo: debe bajar a la siguiente.
-	ocupado := func(x, y int32) bool { return y == 8 }
+	ocupado := func(x, y int32) bool { return y == 6 }
 
 	tile, err := ReentryTile(w, c, ocupado)
 	require.NoError(t, err)
-	assert.Equal(t, world.Tile{X: 8, Y: 9}, tile)
+	assert.Equal(t, world.Tile{X: 6, Y: 7}, tile)
 }
 
 func TestElTileDeReentradaEsDeterminista(t *testing.T) {
@@ -278,7 +278,7 @@ func TestElAnilloNoSeSaleDelMundo(t *testing.T) {
 	// Una ciudad pegada al borde tiene menos anillo, y pedir tiles fuera del mundo
 	// no debe entrar en pánico ni devolver coordenadas imposibles.
 	w := mundoLlano(t)
-	c := &city.City{ID: 1, OwnerPlayerID: uuid.New(), CenterX: 1, CenterY: 1}
+	c := &city.City{ID: 1, OwnerPlayerID: uuid.New(), CenterX: 3, CenterY: 3}
 
 	tile, err := ReentryTile(w, c, nil)
 	require.NoError(t, err)

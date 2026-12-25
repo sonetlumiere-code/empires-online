@@ -48,7 +48,7 @@ func (e escenarioEconomico) debitos(madera, piedra, version int64) []postgres.St
 func (e escenarioEconomico) conTallerCompleto(t *testing.T, ctx context.Context) int64 {
 	t.Helper()
 	e.recursos(t, ctx, 500, 200)
-	id, err := e.economia.Build(ctx, "req-taller", e.jugador.Player.ID, taller(e.ciudad(), 21, 21), e.debitos(100, 50, 2), 1)
+	id, err := e.economia.Build(ctx, "req-taller", e.jugador.Player.ID, taller(e.ciudad(), 22, 22), e.debitos(100, 50, 2), 1)
 	require.NoError(t, err)
 	require.NoError(t, e.economia.CompleteBuilding(ctx, id, e.ciudad(), e.jugador.Player.ID, 0, 2))
 	return id
@@ -66,13 +66,13 @@ func Test_INV_ECON_010_UnTallerEnPiePorCiudad(t *testing.T) {
 	e := nuevaEconomia(t, ctx, store)
 	e.recursos(t, ctx, 500, 200)
 
-	id, err := e.economia.Build(ctx, "req-1", e.jugador.Player.ID, taller(e.ciudad(), 21, 21), e.debitos(100, 50, 2), 1)
+	id, err := e.economia.Build(ctx, "req-1", e.jugador.Player.ID, taller(e.ciudad(), 22, 22), e.debitos(100, 50, 2), 1)
 	require.NoError(t, err)
 	madera, _ := stockDe(t, ctx, store, e.ciudad(), economy.ResourceWood)
 	piedra, _ := stockDe(t, ctx, store, e.ciudad(), economy.ResourceStone)
 	assert.Equal(t, [2]int64{400, 150}, [2]int64{madera, piedra})
 
-	_, err = e.economia.Build(ctx, "req-2", e.jugador.Player.ID, taller(e.ciudad(), 19, 19), e.debitos(100, 50, 3), 1)
+	_, err = e.economia.Build(ctx, "req-2", e.jugador.Player.ID, taller(e.ciudad(), 18, 18), e.debitos(100, 50, 3), 1)
 	assert.ErrorIs(t, err, building.ErrInvalidSite)
 	madera, _ = stockDe(t, ctx, store, e.ciudad(), economy.ResourceWood)
 	assert.Equal(t, int64(400), madera, "el rechazo no debita")
@@ -81,7 +81,7 @@ func Test_INV_ECON_010_UnTallerEnPiePorCiudad(t *testing.T) {
 		BuildingID: id, CityID: e.ciudad(), VictimPlayer: e.jugador.Player.ID, AttackerPlayer: e.jugador.Player.ID,
 		Type: building.TypeWorkshop, Tick: 2,
 	}))
-	_, err = e.economia.Build(ctx, "req-3", e.jugador.Player.ID, taller(e.ciudad(), 19, 19), e.debitos(100, 50, 4), 3)
+	_, err = e.economia.Build(ctx, "req-3", e.jugador.Player.ID, taller(e.ciudad(), 18, 18), e.debitos(100, 50, 4), 3)
 	assert.NoError(t, err, "con el anterior derribado, otro taller")
 }
 
@@ -97,7 +97,7 @@ func TestLaElaboracionSeEncargaEnUnaTransaccion(t *testing.T) {
 	madera, _ := stockDe(t, ctx, store, e.ciudad(), economy.ResourceWood)
 	assert.Equal(t, int64(500), madera, "sin taller no se debita nada")
 
-	id, err := e.economia.Build(ctx, "req-taller", e.jugador.Player.ID, taller(e.ciudad(), 21, 21), e.debitos(100, 50, 2), 1)
+	id, err := e.economia.Build(ctx, "req-taller", e.jugador.Player.ID, taller(e.ciudad(), 22, 22), e.debitos(100, 50, 2), 1)
 	require.NoError(t, err)
 	require.NoError(t, e.economia.CompleteBuilding(ctx, id, e.ciudad(), e.jugador.Player.ID, 0, 2))
 	for vez := 0; vez < 2; vez++ {

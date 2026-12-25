@@ -62,7 +62,6 @@ func TestUnaFundacionVecinaLlegaComoCityUpdateYTerritoryUpdate(t *testing.T) {
 			CenterX: 55, CenterY: 55, Era: city.EraStone,
 			PopulationLimit: 20, PresenceState: city.PresenceOnline,
 		},
-		BlockedMinX: 54, BlockedMinY: 54, BlockedMaxX: 56, BlockedMaxY: 56,
 		TerritoryControl: &territory.Control{
 			TerritoryID: 9, OwnerType: territory.OwnerPlayer, OwnerID: &idDueño,
 			CapturedAt: &capturado, Version: 1,

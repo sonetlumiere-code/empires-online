@@ -320,7 +320,10 @@ func (s *Simulation) findDeposit(u *unit.Unit, t task.Task, from world.Tile, def
 	for dy := -r; dy <= r; dy++ {
 		for dx := -r; dx <= r; dx++ {
 			c := world.Tile{X: from.X + dx, Y: from.Y + dy}
-			if c == from || s.state.remainingIn(l, c, nowMs) == 0 {
+			// El recurso que quedó bajo un bloque urbano no se puede pisar: sin
+			// descartarlo aquí gastaría los intentos de pathfinding, y con el
+			// bloque de 7 × 7 caben ahí más tiles que intentos (RN-SCALE-001).
+			if c == from || s.state.remainingIn(l, c, nowMs) == 0 || !s.state.World().IsWalkable(c.X, c.Y) {
 				continue
 			}
 			cands = append(cands, c)

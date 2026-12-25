@@ -31,6 +31,7 @@ import type {
 } from './sceneData';
 import { assaultTone, standardTone } from '../state/cityFall';
 import { withTag } from '../state/clans';
+import { buildingPlace } from './cityGeometry';
 
 /** Lo que la proyección lee del store. */
 export type ProjectableState = Pick<
@@ -67,13 +68,15 @@ function toSceneUnit(u: UnitView, state: ProjectableState): SceneUnit {
   };
 }
 
-/** Un edificio es propio si lo es su ciudad; una ciudad fuera del área no se sabe, y se pinta ajena. */
+/**
+ * Un edificio es propio si lo es su ciudad; una ciudad fuera del área no se sabe, y se pinta
+ * ajena y en su tile: sin el centro no hay hueco.
+ */
 function toSceneBuilding(b: BuildingView, state: ProjectableState): SceneBuilding {
   const city = state.cities.get(b.cityId);
   return {
     id: b.id,
-    x: b.x,
-    y: b.y,
+    ...buildingPlace(b.type, b, city ? { x: city.centerX, y: city.centerY } : null),
     type: b.type,
     status: b.status,
     isOwn: city !== undefined && city.ownerPlayerId === state.playerId,

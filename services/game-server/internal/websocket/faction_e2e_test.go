@@ -86,7 +86,7 @@ func TestUnirseALaOrdenPorLaRed(t *testing.T) {
 		Era: city.EraStone, PopulationLimit: 20, PresenceState: city.PresenceOnline, Civilization: "ROMAN",
 		Faction: player.FactionOrder})
 	env.state.AddUnit(&unit.Unit{ID: 900, PlayerID: otro, CityID: &ciudadOtro, Type: unit.TypeWarrior,
-		X: 43, Y: 40, HP: 60, MaxHP: 60, Status: unit.StatusIdle})
+		X: 45, Y: 40, HP: 60, MaxHP: 60, Status: unit.StatusIdle})
 	atacante, _ := conectar(t, env, otro)
 	r = atacante.send(protocol.TypeUnitAttack, map[string]any{"unitId": 900, "targetUnitId": env.unitIDs[0]})
 	env.pump()

@@ -37,8 +37,13 @@ export interface SceneUnit {
 
 export interface SceneBuilding {
   readonly id: number;
+  /** El centro de su hueco, en tiles continuos: donde se apoya el dibujo (SPEC-CITY-SCALE §4.8). */
   readonly x: number;
   readonly y: number;
+  /** El orden de dibujo, por la esquina delantera de su hueco. */
+  readonly depth: number;
+  /** El de la mitad delantera de la muralla. */
+  readonly frontDepth: number;
   readonly type: string;
   /** `UNDER_CONSTRUCTION` o `COMPLETE`, tal cual lo envió el servidor. */
   readonly status: string;

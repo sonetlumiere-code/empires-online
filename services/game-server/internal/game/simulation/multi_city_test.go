@@ -170,6 +170,10 @@ func TestLosRechazosDeFundar(t *testing.T) {
 			u.X, u.Y = 25, 10
 			return fundadorID
 		}, protocol.CodeInvalidTarget},
+		{"una esquina del anillo ocupada (RN-SCALE-008)", func(h *harness) int64 {
+			h.state.World().SetBlocked(44, 36, 44, 36, true)
+			return fundadorID
+		}, protocol.CodeInvalidTarget},
 		{"sin bosque cerca", func(h *harness) int64 {
 			u, _ := h.state.Unit(fundadorID)
 			u.X, u.Y = 40, 55

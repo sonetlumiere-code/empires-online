@@ -38,7 +38,6 @@ func fundacionCon(control *territory.Control) simulation.IntroducePlayer {
 			CenterX: 30, CenterY: 30, Era: city.EraStone, PopulationLimit: 20,
 			PresenceState: city.PresenceOnline,
 		},
-		BlockedMinX: 29, BlockedMinY: 29, BlockedMaxX: 31, BlockedMaxY: 31,
 		TerritoryControl: control,
 	}
 }

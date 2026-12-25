@@ -190,7 +190,7 @@ func TestUnClanPorLaRed(t *testing.T) {
 	env.state.AddCity(&city.City{ID: ciudadCe, OwnerPlayerID: ce, Name: "Persépolis", CenterX: 100, CenterY: 100,
 		Era: city.EraStone, PopulationLimit: 20, PresenceState: city.PresenceOnline, Civilization: "ROMAN"})
 	env.state.AddUnit(&unit.Unit{ID: 900, PlayerID: bea, CityID: &ciudadBea, Type: unit.TypeWarrior,
-		X: 43, Y: 40, HP: 60, MaxHP: 60, Status: unit.StatusIdle})
+		X: 45, Y: 40, HP: 60, MaxHP: 60, Status: unit.StatusIdle})
 	canal := &canalFalso{clanDe: map[uuid.UUID]int64{}, leidos: map[uuid.UUID]int64{},
 		ciudades: map[uuid.UUID]string{env.playerID: "Testópolis", bea: "Bizancio", ce: "Persépolis"}}
 	env.ws.SetClans(canal)
@@ -407,7 +407,7 @@ func TestUnaAlianzaDeClanesPorLaRed(t *testing.T) {
 	}
 	ciudadBea := int64(2)
 	env.state.AddUnit(&unit.Unit{ID: 900, PlayerID: bea, CityID: &ciudadBea, Type: unit.TypeWarrior,
-		X: 43, Y: 40, HP: 60, MaxHP: 60, Status: unit.StatusIdle})
+		X: 45, Y: 40, HP: 60, MaxHP: 60, Status: unit.StatusIdle})
 	env.ws.SetClans(&canalFalso{clanDe: map[uuid.UUID]int64{}, leidos: map[uuid.UUID]int64{}, ciudades: map[uuid.UUID]string{}})
 
 	yo, _ := conectar(t, env, env.playerID)

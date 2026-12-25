@@ -483,7 +483,7 @@ func TestElDerriboEscribeLaGuerraEnSuPayload(t *testing.T) {
 	require.NoError(t, a.economia.DestroyBuilding(ctx, a.derribo(sinGuerra)))
 	// La segunda, con otra clave: casaEn repite «req-casa» y devolvería la primera.
 	a.depositar(t, ctx, 30, 3)
-	conPuntos, err := a.economia.Build(ctx, "req-casa-guerra", a.jugador.Player.ID, casa(a.ciudad(), 19, 19),
+	conPuntos, err := a.economia.Build(ctx, "req-casa-guerra", a.jugador.Player.ID, casa(a.ciudad(), 18, 18),
 		[]postgres.StockDelta{debito(a.ciudad(), -30, 4)}, 4)
 	require.NoError(t, err)
 	require.NotEqual(t, sinGuerra, conPuntos)

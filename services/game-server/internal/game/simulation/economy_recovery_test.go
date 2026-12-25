@@ -48,8 +48,8 @@ func mundoMadera(t *testing.T) *world.World {
 		terrain[i] = byte(world.Grassland)
 	}
 	for y := 0; y < 64; y++ {
-		terrain[y*64+22] = byte(world.Forest)
-		terrain[y*64+23] = byte(world.Forest)
+		terrain[y*64+24] = byte(world.Forest)
+		terrain[y*64+25] = byte(world.Forest)
 	}
 	w, err := world.New(64, 64, 32, 1, terrain)
 	require.NoError(t, err)
@@ -141,7 +141,7 @@ func aldeano(st unit.Status, at world.Tile) *unit.Unit {
 
 // La ida al bosque escrita en `epoch`, con su tarea en TO_RESOURCE.
 func enIda(t *testing.T) persistido {
-	ida := tramo(t, mundoMadera(t), 12, 22, epoch)
+	ida := tramo(t, mundoMadera(t), 14, 24, epoch)
 	require.Equal(t, epoch+6_360, ida.ArrivalTimeMs)
 	return persistido{
 		unidad:     aldeano(unit.StatusMoving, deposito),
@@ -224,7 +224,7 @@ func TestReinicioDuranteElTrabajo(t *testing.T) {
 func enVuelta(t *testing.T) persistido {
 	trabajando, _ := task.NewGather(1, bosque).StartWork(epoch+6_360, 10_000)
 	volviendo, _ := trabajando.FinishWork(10)
-	vuelta := tramo(t, mundoMadera(t), 22, 12, epoch+16_360)
+	vuelta := tramo(t, mundoMadera(t), 24, 14, epoch+16_360)
 	require.Equal(t, epoch+22_360, vuelta.ArrivalTimeMs)
 	return persistido{
 		unidad:     aldeano(unit.StatusMoving, bosque),
@@ -293,7 +293,7 @@ func TestUnaTareaEnWorkingFueraDeSuBosqueTerminaAlArrancar(t *testing.T) {
 // Una casa en obras sobrevive al reinicio y se completa en su instante; si
 // venció durante la caída, en el primer tick.
 func TestReinicioDuranteUnaConstruccion(t *testing.T) {
-	casa := building.Building{ID: 7, CityID: 1, Type: building.TypeHouse, X: 9, Y: 9,
+	casa := building.Building{ID: 7, CityID: 1, Type: building.TypeHouse, X: 8, Y: 8,
 		Status: building.StatusUnderConstruction, CompletesAtMs: epoch + 15_000}
 	load := simulation.EconomyLoad{Buildings: []building.Building{casa}}
 
@@ -324,7 +324,7 @@ func TestReinicioConUnaObraYUnEntrenamientoConRasgo(t *testing.T) {
 		poblacion:    2,
 		unidad:       aldeano(unit.StatusIdle, deposito),
 		economia: simulation.EconomyLoad{
-			Buildings: []building.Building{{ID: 7, CityID: 1, Type: building.TypeHouse, X: 9, Y: 9,
+			Buildings: []building.Building{{ID: 7, CityID: 1, Type: building.TypeHouse, X: 8, Y: 8,
 				Status: building.StatusUnderConstruction, CompletesAtMs: epoch + 13_636}},
 			Productions: []production.Production{
 				{CityID: 1, UnitType: unit.TypeVillager, CompletesAtMs: epoch + 18_182, RequestID: "r"},

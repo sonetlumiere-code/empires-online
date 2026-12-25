@@ -17,7 +17,7 @@ import (
 
 // Tests de simulación del agotamiento del bosque (SPEC-ECON-FOREST §9).
 //
-// Mundo de newHarnessMadera: las columnas x = 22 y x = 23 son bosque, la
+// Mundo de newHarnessMadera: las columnas x = 24 y x = 25 son bosque, la
 // ciudad 1 está en (10, 10) y su depósito en (12, 10). El aldeano 1 hace el
 // viaje del golden «madera»: carga en 16 360, deposita en 22 360, vuelve a
 // llegar al bosque en 28 720 y carga otra vez en 38 720.
@@ -79,7 +79,7 @@ func TestLaCargaDescuentaElBosqueYViajaEnLaTransaccion(t *testing.T) {
 
 // RN-ECON-013 y RN-ECON-015: con cuatro de madera, el aldeano carga cuatro, el
 // tile queda agotado (ForestDepleted) y el viaje siguiente va al tile con
-// madera más cercano: a distancia 1, el de menor y, (22, 9).
+// madera más cercano: a distancia 1, el de menor y, (24, 9).
 func TestUnaCargaParcialAgotaElTileYElViajeSiguienteVaAlMasCercano(t *testing.T) {
 	h := newHarnessMadera(t)
 	h.conectar()
@@ -97,18 +97,18 @@ func TestUnaCargaParcialAgotaElTileYElViajeSiguienteVaAlMasCercano(t *testing.T)
 	assert.Equal(t, int64(4), h.madera(), "deposita lo que cargó")
 	tk, ok := h.state.Task(1)
 	require.True(t, ok, "la tarea sigue")
-	assert.Equal(t, world.Tile{X: 22, Y: 9}, tk.Target, "el tile con madera más cercano")
+	assert.Equal(t, world.Tile{X: 24, Y: 9}, tk.Target, "el tile con madera más cercano")
 	assert.Equal(t, task.PhaseToResource, tk.Phase)
 	m, ok := h.state.Movement(1)
 	require.True(t, ok)
-	assert.Equal(t, world.Tile{X: 22, Y: 9}, m.Target)
+	assert.Equal(t, world.Tile{X: 24, Y: 9}, m.Target)
 	assert.Equal(t, epoch+22_360, m.StartTimeMs, "el viaje nuevo sale en el instante del depósito")
 }
 
 // RN-ECON-015: sin otro tile con madera a 6 o menos, el aldeano deposita y la
 // tarea termina en el depósito.
 func TestSinBosqueCercaLaTareaTerminaEnElDeposito(t *testing.T) {
-	h := newHarnessConTerreno(t, func(terrain []byte) { terrain[10*64+22] = byte(world.Forest) })
+	h := newHarnessConTerreno(t, func(terrain []byte) { terrain[10*64+24] = byte(world.Forest) })
 	h.conectar()
 	h.state.SetForest(bosque, deposit.State{Remaining: 10, RegrowsAtMs: lejos})
 	h.recolectar(1, bosque)
@@ -173,12 +173,12 @@ func TestSiElBosqueSeAgotaPorElCaminoVaAlSiguiente(t *testing.T) {
 
 	tk, ok := h.state.Task(1)
 	require.True(t, ok)
-	assert.Equal(t, world.Tile{X: 22, Y: 9}, tk.Target)
+	assert.Equal(t, world.Tile{X: 24, Y: 9}, tk.Target)
 	assert.Equal(t, task.PhaseToResource, tk.Phase, "va hacia el tile nuevo, no trabaja en el agotado")
 	h.hasta(epoch + 8_000)
 	u, _ := h.state.Unit(1)
 	assert.Equal(t, unit.StatusWorking, u.Status)
-	assert.Equal(t, world.Tile{X: 22, Y: 9}, u.Tile())
+	assert.Equal(t, world.Tile{X: 24, Y: 9}, u.Tile())
 }
 
 // RN-ECON-016: el tile vuelve a estar lleno en su instante exacto; el barrido
@@ -201,7 +201,7 @@ func TestElBosqueVuelveACrecerEnSuInstante(t *testing.T) {
 func TestElSnapshotTraeElBosqueAMedias(t *testing.T) {
 	h := newHarnessMadera(t)
 	h.state.SetForest(bosque, deposit.State{Remaining: 30, RegrowsAtMs: lejos})
-	h.state.SetForest(world.Tile{X: 23, Y: 40}, deposit.State{Remaining: 0, RegrowsAtMs: epoch}) // ya volvió a crecer
+	h.state.SetForest(world.Tile{X: 25, Y: 40}, deposit.State{Remaining: 0, RegrowsAtMs: epoch}) // ya volvió a crecer
 	snap := h.sim.BuildSnapshot(uuid.New(), []world.ChunkCoord{{CX: 0, CY: 0}, {CX: 0, CY: 1}}, epoch+1, false)
 	at := lejos
 	assert.Equal(t, []protocol.ForestView{{X: bosque.X, Y: bosque.Y, Remaining: 30, RegrowsAtMs: &at}}, snap.Forests)
@@ -214,20 +214,20 @@ func TestLaCapaDelArranqueDescartaLoQueNoVale(t *testing.T) {
 	for i := range terrain {
 		terrain[i] = byte(world.Grassland)
 	}
-	terrain[10*64+22] = byte(world.Forest)
-	terrain[11*64+22] = byte(world.Forest)
+	terrain[10*64+24] = byte(world.Forest)
+	terrain[11*64+24] = byte(world.Forest)
 	w, err := world.New(64, 64, 32, 1, terrain)
 	require.NoError(t, err)
 	state := simulation.NewState(w)
 	var malas []world.Tile
 	n := state.SetForests([]simulation.ForestRow{
-		{Tile: world.Tile{X: 22, Y: 10}, State: deposit.State{Remaining: 40, RegrowsAtMs: lejos}},
-		{Tile: world.Tile{X: 22, Y: 11}, State: deposit.State{Remaining: 0, RegrowsAtMs: 5}},
+		{Tile: world.Tile{X: 24, Y: 10}, State: deposit.State{Remaining: 40, RegrowsAtMs: lejos}},
+		{Tile: world.Tile{X: 24, Y: 11}, State: deposit.State{Remaining: 0, RegrowsAtMs: 5}},
 		{Tile: world.Tile{X: 5, Y: 5}, State: deposit.State{Remaining: 10, RegrowsAtMs: lejos}},
-		{Tile: world.Tile{X: 22, Y: 10}, State: deposit.State{Remaining: 101, RegrowsAtMs: lejos}},
+		{Tile: world.Tile{X: 24, Y: 10}, State: deposit.State{Remaining: 101, RegrowsAtMs: lejos}},
 	}, 10, func(t world.Tile, _ string) { malas = append(malas, t) })
 	assert.Equal(t, 1, n)
-	assert.Equal(t, int32(40), state.ForestAt(world.Tile{X: 22, Y: 10}, 10))
-	assert.Equal(t, deposit.Forest.Capacity, state.ForestAt(world.Tile{X: 22, Y: 11}, 10), "la vencida está llena")
-	assert.Equal(t, []world.Tile{{X: 5, Y: 5}, {X: 22, Y: 10}}, malas)
+	assert.Equal(t, int32(40), state.ForestAt(world.Tile{X: 24, Y: 10}, 10))
+	assert.Equal(t, deposit.Forest.Capacity, state.ForestAt(world.Tile{X: 24, Y: 11}, 10), "la vencida está llena")
+	assert.Equal(t, []world.Tile{{X: 5, Y: 5}, {X: 24, Y: 10}}, malas)
 }

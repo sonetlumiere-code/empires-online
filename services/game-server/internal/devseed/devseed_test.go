@@ -32,11 +32,11 @@ func sembrar(t *testing.T, w *world.World) ([]world.Tile, []safezone.Zone) {
 	for range devseed.Players {
 		site, err := founding.FindSite(w, centros, devseed.AnchorSeed, 3, nil, founding.Reach{})
 		require.NoError(t, err)
-		w.SetBlocked(site.MinX, site.MinY, site.MaxX, site.MaxY, true)
+		w.SetBlocked(site.Urban.MinX, site.Urban.MinY, site.Urban.MaxX, site.Urban.MaxY, true)
 		centros = append(centros, site.Center)
 	}
 
-	var ocupados []devseed.Rect
+	var ocupados []world.Rect
 	for _, c := range centros {
 		ocupados = append(ocupados, devseed.CityRect(c))
 	}
@@ -122,8 +122,8 @@ func TestPlaceZoneRespetaLoOcupadoYLosBordes(t *testing.T) {
 	require.NoError(t, err)
 
 	cerca := world.Tile{X: 2, Y: 2}
-	ocupado := devseed.Rect{MinX: 0, MinY: 0, MaxX: 20, MaxY: 20}
-	z, n, ok := devseed.PlaceZone(w, cerca, safezone.DenseForest, []devseed.Rect{ocupado})
+	ocupado := world.Rect{MinX: 0, MinY: 0, MaxX: 20, MaxY: 20}
+	z, n, ok := devseed.PlaceZone(w, cerca, safezone.DenseForest, []world.Rect{ocupado})
 	require.True(t, ok)
 	assert.Equal(t, 49, n)
 	assert.GreaterOrEqual(t, z.MinX, int32(0))

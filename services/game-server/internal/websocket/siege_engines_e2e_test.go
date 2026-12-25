@@ -37,12 +37,12 @@ func TestElArieteAbreLaMurallaPorLaRed(t *testing.T) {
 	})
 	env.state.SetEconomy(simulation.EconomyLoad{Buildings: []building.Building{
 		{ID: 910, CityID: 1, Type: building.TypeWall, X: 40, Y: 40, Status: building.StatusComplete, CompletesAtMs: 1},
-		{ID: 911, CityID: 1, Type: building.TypeHouse, X: 40, Y: 41, Status: building.StatusComplete, CompletesAtMs: 1},
+		{ID: 911, CityID: 1, Type: building.TypeHouse, X: 40, Y: 42, Status: building.StatusComplete, CompletesAtMs: 1},
 	}})
 	env.state.AddUnit(&unit.Unit{ID: 710, PlayerID: sitiador, CityID: &propia, Type: unit.TypeWarrior,
-		X: 41, Y: 38, HP: 60, MaxHP: 60, Status: unit.StatusIdle})
+		X: 41, Y: 36, HP: 60, MaxHP: 60, Status: unit.StatusIdle})
 	env.state.AddUnit(&unit.Unit{ID: 711, PlayerID: sitiador, CityID: &propia, Type: unit.TypeRam,
-		X: 40, Y: 38, HP: 250, MaxHP: 250, Status: unit.StatusIdle})
+		X: 40, Y: 36, HP: 250, MaxHP: 250, Status: unit.StatusIdle})
 	dueno, snap := conectar(t, env, env.playerID)
 	atacante, snapAtacante := conectar(t, env, sitiador)
 

@@ -34,6 +34,7 @@ import {
   WORKSHOP_COST,
   BRONZE_AGE_COST,
   buildingAt,
+  cityAt as cityAtTile,
   buildingsOf,
   decideTileOrder,
   decideUnitClick,
@@ -639,7 +640,7 @@ export default function Page() {
         setDiplomacyTarget(c && c.ownerPlayerId !== own ? c : null);
         return;
       }
-      // Un clic sobre la zona urbana de una ciudad (su 3 × 3) es la orden de
+      // Un clic sobre la zona urbana de una ciudad (su bloque) es la orden de
       // entrar en ella, como un clic sobre un edificio en la referencia. El
       // cliente sólo elige el objetivo; si se puede lo decide el servidor.
       // Un clic sobre un bosque con un aldeano es la orden de recolectar en él
@@ -649,7 +650,8 @@ export default function Page() {
       const unit = state.units.get(selectedUnitId);
       if (!unit) return;
       const terrain = state.world ? terrainAt(state.terrain, state.world.chunkSize, tile.x, tile.y) : undefined;
-      const order = decideTileOrder(tile, unit, terrain, cityAt, state.playerId, (t) => buildingAt(state.buildings, t));
+      const order = decideTileOrder(tile, unit, terrain, cityAt, state.playerId, (t) =>
+        buildingAt(state.buildings, state.cities.values(), t));
       // Una caravana no admite órdenes (RN-CARAVAN-003): no se manda nada.
       if (order.kind === 'none') return;
       if (order.kind === 'blocked') {
@@ -847,7 +849,7 @@ export default function Page() {
     setDiplomacyTarget(null);
   };
 
-  // «Casa»: el primer hueco libre del 3 × 3, sin pedir clic (frontend.md §4.4).
+  // «Casa»: el primer hueco libre alrededor del centro, sin pedir clic (frontend.md §4.4).
   // Un clic en la zona urbana ya es la orden de guarnecerse.
   const buildHouse = () => {
     const state = useWorldStore.getState();
@@ -2253,12 +2255,9 @@ function helpFor(u: { unitType: string } | undefined): string {
   return 'clic en el mapa para moverla, en un bosque o una colina para recolectar, en una ciudad para guarnecerla';
 }
 
-/** La ciudad cuya zona urbana (su 3 × 3) contiene el tile, si la hay. Se consulta al hacer clic, no por render. */
+/** La ciudad cuya zona urbana contiene el tile, si la hay. Se consulta al hacer clic, no por render. */
 function cityAt(tile: Tile): CityView | undefined {
-  for (const c of useWorldStore.getState().cities.values()) {
-    if (Math.abs(tile.x - c.centerX) <= 1 && Math.abs(tile.y - c.centerY) <= 1) return c;
-  }
-  return undefined;
+  return cityAtTile(useWorldStore.getState().cities.values(), tile);
 }
 
 /**

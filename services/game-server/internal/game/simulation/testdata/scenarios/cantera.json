@@ -22,7 +22,7 @@
     { "x": 22, "y": 11, "remaining": 0 }
   ],
   "units": [
-    { "ref": "u1", "player": "p1", "x": 12, "y": 10 }
+    { "ref": "u1", "player": "p1", "x": 14, "y": 10 }
   ],
   "commands": [
     { "tick": 0, "type": "connect", "player": "p1" },

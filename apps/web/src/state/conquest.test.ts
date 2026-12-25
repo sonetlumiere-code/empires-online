@@ -72,6 +72,7 @@ describe('el botón «Reclamar territorio» (RN-CONQ-001 a 003)', () => {
       [{ territory: territorio(ajeno), treaties: [paz] }, 'Un tratado de paz con su dueño lo impide'],
       [{ territory: territorio(ajeno), cities: [ciudad({ presenceState: 'PROTECTED' })] }, 'Su dueño está protegido'],
       [{ unit: guerrero({ x: 11, y: 11 }), territory: territorio({ minX: 0 }) }, 'No se reclama dentro de una ciudad'],
+      [{ unit: guerrero({ x: 13, y: 7 }), territory: territorio({ minX: 0 }) }, 'No se reclama dentro de una ciudad'],
     ];
     for (const [over, motivo] of casos) expect(claimBlockReason(check(over))).toBe(motivo);
     // RN-CIVUNIT-005: las cuatro unidades de civilización reclaman como el guerrero.

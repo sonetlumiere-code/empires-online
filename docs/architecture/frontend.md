@@ -494,10 +494,15 @@ Las decisiones del cliente son intenciones, puras y probadas en `src/state/econo
 
 | Decisión | Criterio | Por qué |
 |---|---|---|
-| Clic en el mapa con una unidad propia seleccionada | Sobre una casa de una ciudad **ajena** con un `WARRIOR` → `unit.demolish` (desde E8, [combat-siege.md](../specs/combat-siege.md) Q10); en el resto del 3 × 3 de una ciudad ajena con un `WARRIOR` → `unit.pillage` (desde E5, [combat-pillage.md](../specs/combat-pillage.md)); dentro del 3 × 3 de cualquier otra ciudad → `unit.garrison`; si no, sobre un tile `FOREST` (byte 1 del terreno ya cargado) o, desde E9, `HILL` (byte 2) con un `VILLAGER` → `unit.gather`, y el servidor decide por el terreno si es madera o piedra; en cualquier otro caso → `unit.move` (`decideTileOrder`). Con una `CARAVAN` seleccionada, ninguna orden (`none`, desde E15: la caravana no admite órdenes, [caravans.md](../specs/caravans.md) `RN-CARAVAN-003`). Desde E22, «con un `WARRIOR`» es «con una unidad que ataca» (`unitAttacks`, del catálogo de presentación): el guerrero y las cuatro de civilización ([civilization-units.md](../specs/civilization-units.md) `RN-CIVUNIT-005`). | Es la orden contextual de la referencia: el destino decide la orden. La zona urbana va primero porque es muralla: no hay bosque que recolectar ahí. Un aldeano que ya recolecta y recibe un clic en otro bosque cambia de bosque (RN-ECON-006); en hierba deja de recolectar (RN-ECON-003). |
-| Botón «Casa» | Pide construir en el **primer hueco libre** del 3 × 3 en orden `(y, x)` según los edificios que el store conoce (`firstFreeHouseTile`), sin pedir clic. Sin huecos, no envía nada. | Un clic en la zona urbana ya significa «guarnecerse»: pedir un segundo modo de clic sobre los mismos tiles añadiría un estado de interfaz para elegir entre ocho huecos equivalentes en este slice. Si otro encargo ocupa el tile entre tanto, el servidor responde `INVALID_TARGET`. |
+| Clic en el mapa con una unidad propia seleccionada | Sobre una casa de una ciudad **ajena** con un `WARRIOR` → `unit.demolish` (desde E8, [combat-siege.md](../specs/combat-siege.md) Q10); en el resto del bloque de una ciudad ajena con un `WARRIOR` → `unit.pillage` (desde E5, [combat-pillage.md](../specs/combat-pillage.md)); dentro del bloque de cualquier otra ciudad → `unit.garrison`; si no, sobre un tile `FOREST` (byte 1 del terreno ya cargado) o, desde E9, `HILL` (byte 2) con un `VILLAGER` → `unit.gather`, y el servidor decide por el terreno si es madera o piedra; en cualquier otro caso → `unit.move` (`decideTileOrder`). Con una `CARAVAN` seleccionada, ninguna orden (`none`, desde E15: la caravana no admite órdenes, [caravans.md](../specs/caravans.md) `RN-CARAVAN-003`). Desde E22, «con un `WARRIOR`» es «con una unidad que ataca» (`unitAttacks`, del catálogo de presentación): el guerrero y las cuatro de civilización ([civilization-units.md](../specs/civilization-units.md) `RN-CIVUNIT-005`). | Es la orden contextual de la referencia: el destino decide la orden. La zona urbana va primero porque es muralla: no hay bosque que recolectar ahí. Un aldeano que ya recolecta y recibe un clic en otro bosque cambia de bosque (RN-ECON-006); en hierba deja de recolectar (RN-ECON-003). |
+| Botón «Casa» | Pide construir en el ancla del **primer hueco libre** de los ocho de alrededor del centro, en orden `(y, x)`, según los edificios que el store conoce (`firstFreeHouseTile`), sin pedir clic. Sin huecos, no envía nada. | Un clic en la zona urbana ya significa «guarnecerse»: pedir un segundo modo de clic sobre los mismos tiles añadiría un estado de interfaz para elegir entre ocho huecos equivalentes en este slice. Si otro encargo ocupa el hueco entre tanto, el servidor responde `INVALID_TARGET`. |
 | Botón «Aldeano» | `city.train { VILLAGER }`; deshabilitado mientras `production` no es `null`. | El servidor respondería `CITY_BUSY`; deshabilitarlo ahorra el viaje, no decide nada. |
 | Costes | **No** se muestran ni se comprueban en el cliente, salvo dos excepciones: el `title` del botón «Guerrero» dice su coste, y desde E9 el botón «Edad de Bronce» dice el suyo y se desactiva con lo que falta (`BRONZE_AGE_COST`, `advanceBlockReason`), porque la spec pide explicarlo (SPEC-ECON-STONE §6). | Viven en los catálogos del servidor (spec §4.5) y cambian sin tocar el cliente; el servidor responde `INSUFFICIENT_RESOURCES`. **Precisión (2026-11-04).** `BRONZE_AGE_COST` es una copia del catálogo de `internal/domain/advance`: si el servidor lo cambiara sin tocar el cliente, el botón podría desactivarse con recursos suficientes. Que el servidor mande el coste en el protocolo está pendiente. |
+
+Desde E48 ([SPEC-CITY-SCALE](../specs/city-scale.md)) la ciudad es un bloque de 7 × 7 y un edificio ocupa un hueco
+entero, pero viaja sólo con su ancla. La huella sale de la tabla del protocolo (`CITY_LAYOUT`, `cityRectContaining`,
+`inUrbanBlock`), la misma que un test del servidor contrasta: `cityAt` y `buildingAt` (`src/state/economy.ts`) dicen
+qué ciudad y qué edificio hay bajo un clic, y la reclamación de territorios usa la misma `cityAt`.
 
 Desde E5, `city.update` aplica también `pillagedAtMs`, que sólo llega al dueño: mientras el último golpe de saqueo
 sea de hace menos de cinco segundos (`pillageAlertActive`, medido con el reloj del servidor), el HUD muestra
@@ -506,7 +511,7 @@ seleccionado, un clic en una ciudad ajena ya no es guarnecerse: hoy no hay trata
 así que esa guarnición sólo acababa en `TREATY_REQUIRED`.
 
 Desde E8 ([combat-siege.md](../specs/combat-siege.md)), con un guerrero seleccionado, un clic sobre una casa de una
-ciudad ajena es `unit.demolish` (`decideTileOrder` con `buildingAt`) y el resto de su 3 × 3 sigue siendo saquear. La
+ciudad ajena es `unit.demolish` (`decideTileOrder` con `buildingAt`) y el resto de su bloque sigue siendo saquear. La
 casa trae su vida (`hp`, `maxHp`) en la vista y en `building.update`, y la escena le pone una barra cuando está dañada,
 como a una unidad herida; `building.destroyed` la quita del store y la escena la retira por su id. `city.update` aplica
 `besiegedAtMs`, sólo para el dueño, y el HUD muestra «¡Están derribando tus casas!» durante cinco segundos
@@ -540,7 +545,7 @@ y grueso, y una que carga madera, un tronco a la espalda.
   sustituye en cada cambio, a diferencia de los mapas estables de §4.4: sólo la lee el HUD. `world.snapshot.treaties`
   la reemplaza entera; `treaty.update` la cambia tratado a tratado y, con un estado que no es `PROPOSED` ni
   `ACTIVE`, saca el tratado (`applyTreatyUpdate`).
-- **Proponer.** Un clic en el 3 × 3 de una ciudad ajena **sin unidad seleccionada** abre una barra con los
+- **Proponer.** Un clic en el bloque de una ciudad ajena **sin unidad seleccionada** abre una barra con los
   tratados que tiene sentido proponerle (`treaty.propose` con el `ownerPlayerId` de la ciudad). Con una unidad
   seleccionada, el clic sigue siendo la orden de §4.4.
   **Precisión (2026-11-04, [../specs/trade.md](../specs/trade.md) §4.1).** Los botones salen de la escalera de
@@ -956,12 +961,12 @@ y grueso, y una que carga madera, un tronco a la espalda.
 - **«Muralla»** desde la Edad de Bronce, en el centro de la ciudad (`GameClient.buildWall`), deshabilitada con su
   motivo (`wallBlockReason`: «La muralla pide la Edad de Bronce», «La ciudad ya tiene una muralla», lo que falta de
   `WALL_COST`). En el mapa, su fila está en el centro pero se pinta como un anillo de piedra con almenas alrededor del
-  3 × 3, agrietado según su vida y con su barra (`paintWallBody`).
+  bloque, agrietado según su vida y con su barra (`paintWallBody`).
 - **«Ariete»** desde la Edad de Hierro (`GameClient.trainUnit(…, 'RAM')`), deshabilitado con su motivo
   (`ramBlockReason`: la era, lo de cualquier unidad, las dos plazas y su coste). En el mapa, un tejadillo de madera con
   el tronco asomando y cuatro ruedas (`paintUnitBody`). `isSiegeEngine` es la pregunta del cliente por él.
 - **El clic** (`decideTileOrder`): con el ariete, sobre una ciudad ajena amurallada, la muralla pulse donde pulse en su
-  3 × 3; en brecha, el edificio del tile; sin edificio, `blocked` con su motivo; sobre la ciudad propia, nada (no entra
+  bloque; en brecha, el edificio del hueco; sin edificio, `blocked` con su motivo; sobre la ciudad propia, nada (no entra
   en guarnición). Con un guerrero, una casa de una ciudad amurallada es `blocked` («La muralla está en pie: sólo un
   ariete la derriba») y no se manda; el centro sigue siendo saquear. Un `blocked` va a `lastError` sin tocar la red.
 - **El registro y los avisos** dicen «tu muralla» cuando `buildingType` es `WALL` (`entryText`), y el aviso de la
@@ -1028,6 +1033,10 @@ y grueso, y una que carga madera, un tronco a la espalda.
   y `besiegedAtMs` (`world.ts`), entrena sus guardias antes que nada en alarma, los mantiene en su puesto y los manda a
   por el portaestandarte con `GameClient.attackUnit` (`alarmRule` y `guardRule` en `apps/bots/src/decide.ts`). Al caer
   la capital, las unidades del último despertar se apuntan como varados. Nada nuevo en `src/net` ni en `src/state`.
+- **Desde E48** ([SPEC-CITY-SCALE](../specs/city-scale.md)) sus distancias a una ciudad salen de `CITY_LAYOUT` del
+  protocolo: el depósito y su anillo, los puestos de guardia (entre el anillo y el radio de respuesta, a 5 y 6 tiles),
+  la escolta (a 5), «en casa» (a 8) y el entorno despejado de un sitio (9 × 9). El hueco de cada edificio es el de
+  `firstFreeHouseTile`.
 - **Consecuencia:** `src/net` y `src/state` tienen que seguir sin DOM ni React en lo que el bot importa. Un cambio que
   lo rompa lo detectan el typecheck y los tests de `apps/bots`, que corren con los del workspace.
 - `tsx` carga los `.ts` de `apps/web` como CommonJS (el paquete no declara `"type": "module"`); por eso
@@ -1360,7 +1369,7 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 > (`textures.ts`) pinta al montar la escena en un solo lienzo y reparte en texturas. El terreno de un chunk es una malla
 > (cuatro vértices por tile) y sus adornos —árboles, rocas, picos—, otra, en `decorLayer`: encima del territorio y debajo
 > de las entidades, para que ningún árbol tape una unidad. La malla de adornos se rehace sólo en los chunks donde cambia
-> lo talado o lo picado, o donde aparece o se va una ciudad (su 3 × 3 va despejado). Las ciudades y los edificios son
+> lo talado o lo picado, o donde aparece o se va una ciudad (su bloque va despejado). Las ciudades y los edificios son
 > sprites; la muralla, dos, con media por detrás y media por delante. Sin atlas (o con un nombre sin dibujo) se pintan
 > las siluetas de antes. Las unidades son sprites con fotogramas: `frames.ts` decide, sin Pixi, qué animación, qué
 > fotograma y hacia dónde mira cada una, con la hora del servidor y no con los fps, y la escena sólo recorre por frame las
@@ -1389,6 +1398,13 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 > cae y deja un cadáver que se desvanece en 10 s (`Corpses`): ya no está en `units`, así que no se selecciona, y se
 > retira si sale de la vista o al destruir la escena. Lo puro tiene tests (`images.test.ts`, y `publicArt.test.ts`,
 > que lee los ficheros reales de `public/art/`); la integración en `scene.ts`, no.
+
+> **La ciudad a escala (2026-12-24, [SPEC-CITY-SCALE](../specs/city-scale.md), E48).** Cada edificio se apoya en el
+> centro de su hueco y el centro urbano, en el del suyo. Lo calcula la proyección con `src/render/cityGeometry.ts`, sin
+> Pixi: `SceneBuilding.x, y` son ese centro, en tiles continuos, y `depth`, su orden. El hueco depende del
+> centro de la ciudad: sin ella a la vista, el edificio va en su tile.
+> El dibujo por código se amplía al pintarlo (`CODE_SCALE`, `art/buildingArt.ts`): ×2 la casa, el taller y el mercado,
+> ×1,45 el castillo, ×2,25 el centro urbano y ×7/3 la muralla. Las imágenes van a su tamaño, sin ampliar.
 
 > **El tamaño del lienzo (2026-12-01).** La escena mide el hueco que le deja la página (`watchSize`,
 > `src/render/stageSize.ts`, con `ResizeObserver`), no el lienzo ni la ventana: `autoDensity` le fija al lienzo su
@@ -1422,6 +1438,10 @@ El terreno se rasteriza **por chunk**: cuando llega un `ChunkTerrain` completo, 
 > **Estado: objetivo; existe la versión simple.** `depthOf(x, y) = x + y` sobre la posición **dibujada**; la
 > ciudad usa la suya y la unidad la suya más 0,5, y la escena ordena `entityLayer.children` por `zIndex` en cada
 > frame. No hay `LAYER_BIAS`, ni sub-pasos, ni desempate por `id`.
+>
+> Desde E48 toda la ciudad ocupa una franja de menos de una unidad alrededor de `centro + 0,5` (`cityGeometry.ts`).
+> Dentro, cada edificio se ordena por la esquina delantera de su hueco, con media muralla detrás de todo y media
+> delante. Como las unidades no entran en el bloque, las que lo rodean quedan enteras por delante o por detrás.
 
 En proyección isométrica el orden de pintado *es* la profundidad. Un objeto tapa a otro si está "más al frente", y en esta proyección eso se ordena por `x + y` ascendente: cuanto mayor es `x + y`, más abajo/adelante en pantalla y más tarde debe dibujarse.
 
@@ -1505,7 +1525,7 @@ unidad activa y frame; no se ha medido que importe.
 > (`visibleWorldRect`: la caja envolvente del rombo visible, que lo dobla) y **sólo si cambió** —la cámara
 > cruzó un tile, cambió el zoom o el tamaño— o llegó terreno, crea los chunks de terreno que entran en esa caja,
 > retira los que quedan a más de un chunk de ella y decide `visible` de unidades y ciudades por su anclaje
-> contra el viewport en píxeles de escena con 128 px de holgura (`visibleIsoRect`, exacto); una unidad activa
+> contra el viewport en píxeles de escena con 256 px de holgura (`visibleIsoRect`, exacto; 128 hasta E48); una unidad activa
 > lo reevalúa al moverse. Diferencias con lo que sigue: los chunks fuera se destruyen y se reconstruyen en
 > lugar de marcarse `renderable = false` (son `Graphics`, no sprites con textura, y construir uno cuesta una
 > vez por entrada en vista); el margen de entidades es en píxeles, no en tiles; y los territorios no se
@@ -1581,7 +1601,7 @@ del mundo; y una reconexión forzada restaura la vista sin esperar.
 > `stage` traduce el punto a tile (`screenToTile`) con la cámara del frame —el derecho y el central arrastran la
 > cámara, §7.4.1—; si alguna unidad se **dibuja** en ese tile (su posición del reconciliador,
 > redondeada), es un clic sobre ella —la página sólo selecciona unidades propias—; si no, es un clic sobre el
-> tile. Con una unidad seleccionada, un clic sobre el 3 × 3 de una ciudad es `unit.garrison` (o `unit.pillage`, con un guerrero y una ciudad ajena; `unit.demolish` si el tile es una casa de esa ciudad), uno sobre un bosque
+> tile. Con una unidad seleccionada, un clic sobre el bloque de una ciudad es `unit.garrison` (o `unit.pillage`, con un guerrero y una ciudad ajena; `unit.demolish` si el tile cae en el hueco de una casa de esa ciudad), uno sobre un bosque
 > o una colina con un aldeano es `unit.gather` (§4.4) y cualquier otro tile es `unit.move`. No hay `hitArea` por sprite, ni orden con clic derecho (el derecho arrastra la cámara), ni
 > tecla de cancelación, ni resaltado del tile bajo el cursor.
 

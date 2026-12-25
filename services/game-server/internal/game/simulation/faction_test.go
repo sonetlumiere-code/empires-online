@@ -389,7 +389,7 @@ func TestLaOrdenNoSaqueaNiConquistaALosSuyos(t *testing.T) {
 	enemigo, vecina := conEnemigo(h)
 	enBando(h, h.playerID, player.FactionOrder)
 	enBando(h, enemigo, player.FactionOrder)
-	g := ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 18, Y: 40}, 60)
+	g := ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 16, Y: 40}, 60)
 
 	t.Run("saqueo", func(t *testing.T) {
 		h.rec.reset()
@@ -399,7 +399,7 @@ func TestLaOrdenNoSaqueaNiConquistaALosSuyos(t *testing.T) {
 	})
 	t.Run("asedio", func(t *testing.T) {
 		h.rec.reset()
-		conCasa(h, vecina, 500, world.Tile{X: 20, Y: 39}, true)
+		conCasa(h, vecina, 500, world.Tile{X: 20, Y: 38}, true)
 		h.derribar(g.ID, 500)
 		require.Equal(t, []string{protocol.CodeInvalidTarget}, h.codigos())
 		assert.Equal(t, msgOrden, ultimoMotivo(h))

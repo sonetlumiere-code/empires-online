@@ -600,7 +600,7 @@ func (s *Simulation) guardRadius() int32 {
 	if s.deps.CombatGuardRadiusTiles > 0 {
 		return s.deps.CombatGuardRadiusTiles
 	}
-	return 4
+	return 6 // tres tiles desde el borde del bloque urbano (RN-SCALE-006)
 }
 
 func (s *Simulation) leash() int32 {

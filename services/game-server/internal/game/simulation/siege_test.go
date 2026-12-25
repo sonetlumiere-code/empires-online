@@ -20,13 +20,17 @@ import (
 )
 
 // Tests del asedio (SPEC-COMBAT-SIEGE §9). Mundo de newHarness: la ciudad
-// propia en (10,10); la enemiga de conEnemigo en (20,40), con su muralla de
-// (19,39) a (21,41). La casa de conAsedio está en (20,39), en el lado norte:
-// se golpea desde (19,38), (20,38) o (21,38).
+// propia en (10,10); la enemiga de conEnemigo en (20,40), con su bloque de
+// (17,37) a (23,43). La casa de conAsedio tiene su ancla en (20,38), en el lado
+// norte: su hueco va de (19,37) a (21,38) y se golpea desde (18,36) a (22,36).
 
 const casaID = int64(50)
 
-var tileCasa = world.Tile{X: 20, Y: 39}
+// El ancla de la casa de conAsedio y su hueco.
+var (
+	tileCasa  = world.Tile{X: 20, Y: 38}
+	huecoCasa = world.Rect{MinX: 19, MinY: 37, MaxX: 21, MaxY: 38}
+)
 
 // conCasa añade a una ciudad una casa, completa (con su bono ya en el límite,
 // como la deja la compleción) o en obra.
@@ -66,7 +70,7 @@ func vidaDe(h *harness, id int64) (int32, bool) {
 }
 
 // Golden «asedio» (RN-COMBAT-031 a RN-COMBAT-033, RN-COMBAT-036): el guerrero va
-// al tile junto a la casa más cercano —(19,38): empate en distancia y en y,
+// al tile junto a la casa más cercano —(18,36): empate en distancia y en y,
 // menor x—, la golpea con 8 cada 1 500 ms exactos, y en el golpe 19 la derriba.
 // La casa desaparece para todos, el límite de su ciudad pierde los 5 de la casa,
 // la destrucción se escribe con el atacante y su instante, y el guerrero queda
@@ -74,14 +78,14 @@ func vidaDe(h *harness, id int64) (int32, bool) {
 func TestElAsedioGoldenDerribaUnaCasa(t *testing.T) {
 	h := newHarness(t)
 	enemigo, ciudad, g := conAsedio(h, world.Tile{X: 20, Y: 30})
-	conCasa(h, ciudad, casaID+1, world.Tile{X: 21, Y: 39}, true)
+	conCasa(h, ciudad, casaID+1, world.Tile{X: 22, Y: 38}, true)
 	require.EqualValues(t, 30, ciudad.PopulationLimit)
 
 	h.derribar(guerreroID, casaID)
 	require.Empty(t, h.codigos())
 	m, va := h.state.Movement(guerreroID)
 	require.True(t, va, "lejos de la casa, se pone en marcha")
-	assert.Equal(t, world.Tile{X: 19, Y: 38}, m.Target)
+	assert.Equal(t, world.Tile{X: 18, Y: 36}, m.Target)
 	objetivo, ok := h.state.Demolishing(guerreroID)
 	require.True(t, ok)
 	assert.Equal(t, casaID, objetivo)
@@ -166,7 +170,7 @@ func TestRechazosDelAsedio(t *testing.T) {
 			return guerreroID, 999
 		}, protocol.CodeInvalidTarget},
 		{"casa propia", func(h *harness, _ uuid.UUID, _ *city.City) (int64, int64) {
-			conCasa(h, h.ciudad(), casaID+9, world.Tile{X: 11, Y: 11}, true)
+			conCasa(h, h.ciudad(), casaID+9, world.Tile{X: 12, Y: 12}, true)
 			return guerreroID, casaID + 9
 		}, protocol.CodeInvalidTarget},
 		{"ciudad protegida", func(h *harness, _ uuid.UUID, c *city.City) (int64, int64) {
@@ -204,8 +208,8 @@ func TestRechazosDelAsedio(t *testing.T) {
 // rondas de 16 quedan 6: el de id menor la derriba y el golpe del otro no cae.
 func TestDosAtacantesSobreUnaCasa(t *testing.T) {
 	h := newHarness(t)
-	_, _, a := conAsedio(h, world.Tile{X: 20, Y: 38})
-	b := ponerUnidad(h, guerreroID+1, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 21, Y: 38}, 60)
+	_, _, a := conAsedio(h, world.Tile{X: 20, Y: 36})
+	b := ponerUnidad(h, guerreroID+1, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 21, Y: 36}, 60)
 
 	h.commands <- simulation.DemolishBuilding{PlayerID: h.playerID, RequestID: uuid.NewString(), UnitID: b.ID, BuildingID: casaID}
 	h.commands <- simulation.DemolishBuilding{PlayerID: h.playerID, RequestID: uuid.NewString(), UnitID: a.ID, BuildingID: casaID}
@@ -230,7 +234,7 @@ func TestUnaCasaEnObraSeDerribaSinTocarElLimite(t *testing.T) {
 	h.conectar()
 	_, ciudad := conEnemigo(h)
 	conCasa(h, ciudad, casaID, tileCasa, false)
-	ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 20, Y: 38}, 60)
+	ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 20, Y: 36}, 60)
 
 	h.derribar(guerreroID, casaID)
 	require.True(t, h.tickHasta(400, func() bool {
@@ -253,7 +257,7 @@ func TestUnaCasaEnObraSeDerribaSinTocarElLimite(t *testing.T) {
 // nace (su plaza estaba reservada) y ningún encargo nuevo cabe.
 func TestUnaCiudadPorEncimaDeSuLimiteConservaYNoEntrena(t *testing.T) {
 	h := newHarness(t)
-	enemigo, ciudad, _ := conAsedio(h, world.Tile{X: 20, Y: 38})
+	enemigo, ciudad, _ := conAsedio(h, world.Tile{X: 20, Y: 36})
 	ciudad.Population = 25 // al tope de 25: 20 de la era y 5 de la casa
 	h.maderaDe(ciudad.ID, 500)
 	h.state.SetEconomy(simulation.EconomyLoad{Productions: []production.Production{{
@@ -283,7 +287,7 @@ func TestUnaCiudadPorEncimaDeSuLimiteConservaYNoEntrena(t *testing.T) {
 // entera para todos.
 func TestElDanoDeUnaCasaSeOlvida(t *testing.T) {
 	h := newHarness(t)
-	conAsedio(h, world.Tile{X: 20, Y: 38})
+	conAsedio(h, world.Tile{X: 20, Y: 36})
 	h.derribar(guerreroID, casaID)
 	h.advance(3 * time.Second) // golpes en 0, 1,5 y 3 s
 	h.send(simulation.CancelMovement{PlayerID: h.playerID, RequestID: uuid.NewString(), UnitID: guerreroID})
@@ -312,7 +316,7 @@ func TestElDanoDeUnaCasaSeOlvida(t *testing.T) {
 // sigue; con el dueño ausente, termina.
 func TestElAsedioTerminaConElDuenoAusente(t *testing.T) {
 	h := newHarness(t)
-	conAsedio(h, world.Tile{X: 20, Y: 38})
+	conAsedio(h, world.Tile{X: 20, Y: 36})
 	h.derribar(guerreroID, casaID)
 	h.tick()
 	hp, _ := vidaDe(h, casaID)
@@ -336,7 +340,7 @@ func TestElAsedioTerminaConElDuenoAusente(t *testing.T) {
 // lo termina; el predicado se revalida en cada golpe.
 func TestLaProteccionAMitadDelAsedioLoTermina(t *testing.T) {
 	h := newHarness(t)
-	_, ciudad, g := conAsedio(h, world.Tile{X: 20, Y: 38})
+	_, ciudad, g := conAsedio(h, world.Tile{X: 20, Y: 36})
 	h.derribar(guerreroID, casaID)
 	h.tick()
 
@@ -353,7 +357,7 @@ func TestLaProteccionAMitadDelAsedioLoTermina(t *testing.T) {
 // sólo recibe el dueño; la vida de la casa va a todo el chunk.
 func TestElAvisoDeAsedioSoloLoRecibeElDueno(t *testing.T) {
 	h := newHarness(t)
-	enemigo, ciudad, _ := conAsedio(h, world.Tile{X: 20, Y: 38})
+	enemigo, ciudad, _ := conAsedio(h, world.Tile{X: 20, Y: 36})
 	h.rec.reset()
 	h.derribar(guerreroID, casaID)
 	h.tick()
@@ -378,12 +382,12 @@ func TestElAvisoDeAsedioSoloLoRecibeElDueno(t *testing.T) {
 	assert.Equal(t, string(building.StatusComplete), p.Status)
 }
 
-// RN-COMBAT-037: un guerrero parado del atacado a ≤ 4 del centro de su ciudad
+// RN-COMBAT-037: un guerrero parado del atacado a ≤ 6 del centro de su ciudad
 // responde al primer golpe de asedio.
 func TestLosGuerrerosDeLaCiudadDefiendenSusCasas(t *testing.T) {
 	h := newHarness(t)
-	enemigo, ciudad, _ := conAsedio(h, world.Tile{X: 20, Y: 37})
-	ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeWarrior, world.Tile{X: 20, Y: 43}, 60)
+	enemigo, ciudad, _ := conAsedio(h, world.Tile{X: 20, Y: 35})
+	ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeWarrior, world.Tile{X: 25, Y: 40}, 60)
 
 	h.derribar(guerreroID, casaID)
 	require.True(t, h.tickHasta(50, func() bool {
@@ -400,7 +404,7 @@ func TestLosGuerrerosDeLaCiudadDefiendenSusCasas(t *testing.T) {
 // escritura hecha el tile se libera.
 func TestElTileDeUnaCasaDerribadaSeLiberaAlEscribirse(t *testing.T) {
 	h := newHarness(t)
-	enemigo, ciudad, _ := conAsedio(h, world.Tile{X: 20, Y: 38})
+	enemigo, ciudad, _ := conAsedio(h, world.Tile{X: 20, Y: 36})
 	h.maderaDe(ciudad.ID, 500)
 	h.economy.destroyErr = errors.New("la base no responde")
 	h.persister.permanent = true
@@ -432,7 +436,7 @@ func TestElTileDeUnaCasaDerribadaSeLiberaAlEscribirse(t *testing.T) {
 // arranca de la base ve las casas enteras, también la que tenía dañada.
 func TestUnReinicioDejaLasCasasEnteras(t *testing.T) {
 	h := newHarness(t)
-	_, ciudad, _ := conAsedio(h, world.Tile{X: 20, Y: 38})
+	_, ciudad, _ := conAsedio(h, world.Tile{X: 20, Y: 36})
 	h.derribar(guerreroID, casaID)
 	h.advance(2 * time.Second)
 	hp, _ := vidaDe(h, casaID)

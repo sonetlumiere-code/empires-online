@@ -2,6 +2,7 @@
  * Los perfiles de los bots (SPEC-BOTS §4.3, Q8): datos, no ramas del código.
  * Ajustar el equilibrio de un bot es cambiar un número aquí, no el decisor.
  */
+import { v1 } from '@empires-online/protocol';
 
 export type ProfileName = 'constructor' | 'saqueador';
 
@@ -228,13 +229,14 @@ export const MAX_LINKS_PER_BOT = 5;
 export const SERVER_LINKS_PER_IP = 32;
 /** Tope de comandos por ciudad y despertar (RN-BOT-003, con la precisión de SPEC-BOTS-FOUND §4.8). */
 export const MAX_COMMANDS_PER_THINK = 2;
-/** Una unidad a esta distancia de Chebyshev del centro está «en casa». */
-export const HOME_RADIUS = 6;
+/** Una unidad a esta distancia de Chebyshev del centro está «en casa»: cinco tiles desde el borde del bloque. */
+export const HOME_RADIUS = v1.CITY_LAYOUT.urbanRadius + 5;
 /**
  * El radio de respuesta automática (`EO_COMBAT_GUARD_RADIUS_TILES`): más lejos del centro,
- * un golpe o un asalto a la ciudad no alerta al guardia (RN-BOT-030).
+ * un golpe o un asalto a la ciudad no alerta al guardia (RN-BOT-030). Son tres tiles desde
+ * el borde del bloque (RN-SCALE-006).
  */
-export const GUARD_RADIUS = 4;
+export const GUARD_RADIUS = v1.CITY_LAYOUT.urbanRadius + 3;
 /** Tras un golpe de asedio, la ciudad sigue en alarma este tiempo (RN-BOT-031). */
 export const ALARM_MS = 60_000;
 /** Longitud de un tramo de marcha (por debajo de `EO_PATHFINDING_MAX_DISTANCE`). */

@@ -266,7 +266,7 @@ func TestUnaAlianzaSustituyeAlPactoVigente(t *testing.T) {
 // siguiente.
 func TestUnPactoAMitadDeUnSaqueoLoTermina(t *testing.T) {
 	h := newHarness(t)
-	enemigo, ciudad, _ := conSaqueo(h, 500, world.Tile{X: 20, Y: 38})
+	enemigo, ciudad, _ := conSaqueo(h, 500, world.Tile{X: 20, Y: 36})
 	h.saquear(guerreroID, ciudad.ID)
 	h.tick()
 	_, saquea := h.state.Pillaging(guerreroID)

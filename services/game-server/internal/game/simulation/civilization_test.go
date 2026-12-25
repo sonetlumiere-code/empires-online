@@ -58,7 +58,7 @@ func TestLaVelocidadDeLaCivilizacionFijaLaPolilinea(t *testing.T) {
 				conCivilizacion(h, c.civilizacion)
 			}
 			h.send(simulation.MoveUnit{PlayerID: h.playerID, RequestID: uuid.NewString(), UnitID: 1,
-				Target: world.Tile{X: 17, Y: 10}})
+				Target: world.Tile{X: 19, Y: 10}})
 			require.Empty(t, h.codigos())
 			started := h.rec.byType(protocol.TypeUnitMovementStarted)
 			require.Len(t, started, 1)
@@ -70,7 +70,7 @@ func TestLaVelocidadDeLaCivilizacionFijaLaPolilinea(t *testing.T) {
 			}
 
 			h.hasta(epoch + c.llegada + 100)
-			assert.Equal(t, world.Tile{X: 17, Y: 10}, h.unitTile(1))
+			assert.Equal(t, world.Tile{X: 19, Y: 10}, h.unitTile(1))
 		})
 	}
 }
@@ -82,7 +82,7 @@ func TestLaProduccionDeLaCivilizacionFijaElPlazo(t *testing.T) {
 	h := newHarness(t)
 	conCivilizacion(h, "ROMAN")
 	h.darMadera(80)
-	hueco := world.Tile{X: 9, Y: 9}
+	hueco := world.Tile{X: 8, Y: 8}
 
 	h.construir(hueco)
 	require.Len(t, h.economy.builds, 1)
@@ -189,7 +189,7 @@ func TestUnGuerreroNordicoSaquea23(t *testing.T) {
 	assert.Equal(t, unit.StatusIdle, g.Status)
 
 	h.send(simulation.MoveUnit{PlayerID: h.playerID, RequestID: uuid.NewString(), UnitID: guerreroID,
-		Target: world.Tile{X: 12, Y: 10}})
+		Target: world.Tile{X: 14, Y: 10}})
 	h.advance(40 * time.Second)
 	assert.Equal(t, int64(23), h.madera(), "INV-ECON-008: deposita exactamente lo robado")
 }

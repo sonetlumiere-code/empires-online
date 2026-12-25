@@ -22,7 +22,7 @@ import (
 
 const tallerID = int64(70)
 
-var tileTaller = world.Tile{X: 11, Y: 11}
+var tileTaller = world.Tile{X: 12, Y: 12}
 
 // almacen instala el stock de varios recursos de una ciudad.
 func (h *harness) almacenDe(cityID int64, cantidades map[economy.Resource]int64) {
@@ -93,7 +93,7 @@ func TestElTallerPideBronceCuestaDosRecursosYEsUnico(t *testing.T) {
 	assert.Equal(t, int64(50), h.state.StockOf(h.cityID, economy.ResourceStone).Amount)
 
 	h.rec.reset()
-	h.encargarTaller(world.Tile{X: 9, Y: 9})
+	h.encargarTaller(world.Tile{X: 8, Y: 8})
 	assert.Equal(t, []string{protocol.CodeInvalidTarget}, h.codigos(), "INV-ECON-010: uno por ciudad")
 	assert.Len(t, h.economy.builds, 1)
 
@@ -232,7 +232,7 @@ func TestDerribarElTallerPierdeLaElaboracion(t *testing.T) {
 	h.state.SetCivilizations(catalogoDeCivilizaciones())
 	vecina.Civilization = "BYZANTINE"
 	vecina.Era = city.EraBronze
-	tile := world.Tile{X: 21, Y: 39}
+	tile := world.Tile{X: 22, Y: 38}
 	h.conTaller(vecina.ID, tallerID, tile)
 	h.state.SetEconomy(simulation.EconomyLoad{Crafts: []craft.Craft{{
 		CityID: vecina.ID, Good: economy.ResourceSilk, Amount: 5, CompletesAtMs: epoch + 3_600_000, RequestID: "r",

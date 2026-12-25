@@ -218,20 +218,11 @@ func (s *Simulation) siegeAllowed(def unit.Definition, b *building.Building) err
 	return siege.Check(def, b.Type, s.state.Walled(b.CityID))
 }
 
-// siegeExtent es cuánto se extiende un edificio más allá de su tile a efectos
-// de alcance: la muralla ocupa el 3 × 3 entero, aunque su fila esté en el
-// centro, y se golpea desde el anillo de fuera como cualquier otro edificio
-// (SPEC-SIEGE-ENGINES §9, precisión de 2026-11-19).
-func siegeExtent(b *building.Building) int32 {
-	if b.Type == building.TypeWall {
-		return 1
-	}
-	return 0
-}
-
-// inSiegeRange dice si una unidad en pos alcanza un edificio.
-func inSiegeRange(pos world.Tile, b *building.Building, def unit.Definition) bool {
-	return chebyshevTiles(pos, b.Tile()) <= def.AttackRange+siegeExtent(b)
+// inSiegeRange dice si una unidad en pos alcanza un edificio de la ciudad c: la
+// distancia se mide a su huella, que para la muralla es el bloque urbano entero
+// (RN-SCALE-004; SPEC-SIEGE-ENGINES §9, precisión de 2026-11-19).
+func inSiegeRange(pos world.Tile, b *building.Building, c *city.City, def unit.Definition) bool {
+	return b.Footprint(c).DistanceTo(pos) <= def.AttackRange
 }
 
 // siegeHitOf es el golpe de una unidad contra un edificio: el del ariete tal
@@ -306,12 +297,12 @@ func (s *Simulation) handleDemolishBuilding(cmd DemolishBuilding) {
 	s.endEngagement(a, false)
 	e := &engagement{attackerID: a.ID, buildingID: b.ID, lastRepathTick: s.state.Tick()}
 
-	if inSiegeRange(posA, b, def) {
+	if inSiegeRange(posA, b, c, def) {
 		s.state.combat.engagements[a.ID] = e
 		s.startAttacking(a, e, nowMs)
 		return
 	}
-	if err := s.approachHouse(a, e, b, posA, def, nowMs); err != nil {
+	if err := s.approachHouse(a, e, b, c, posA, def, nowMs); err != nil {
 		reject(pathErrorCode(err), err.Error())
 		return
 	}
@@ -336,16 +327,14 @@ var errNoHouseTile = errors.New("no hay ningún tile transitable junto a esa cas
 // approachHouse lleva al guerrero al tile transitable junto a la casa más
 // cercano a él (Chebyshev; empate: menor y, después menor x) al que haya ruta
 // (SPEC-COMBAT-SIEGE §4.1). Si encuentra ruta, instala el asedio.
-func (s *Simulation) approachHouse(a *unit.Unit, e *engagement, b *building.Building, posA world.Tile, def unit.Definition, nowMs int64) error {
+func (s *Simulation) approachHouse(a *unit.Unit, e *engagement, b *building.Building, c *city.City, posA world.Tile, def unit.Definition, nowMs int64) error {
 	w := s.state.World()
 	var candidates []world.Tile
-	r := def.AttackRange + siegeExtent(b)
-	for y := b.Y - r; y <= b.Y+r; y++ {
-		for x := b.X - r; x <= b.X+r; x++ {
-			if (x == b.X && y == b.Y) || !w.InBounds(x, y) || !w.IsWalkable(x, y) {
-				continue
-			}
-			candidates = append(candidates, world.Tile{X: x, Y: y})
+	// Desde dentro de la huella no se golpea: está bloqueada, y los tiles a
+	// tiro son los transitables de alrededor.
+	for _, t := range b.Footprint(c).Grow(def.AttackRange).Tiles() {
+		if w.InBounds(t.X, t.Y) && w.IsWalkable(t.X, t.Y) {
+			candidates = append(candidates, t)
 		}
 	}
 	if len(candidates) == 0 {
@@ -425,12 +414,12 @@ func (s *Simulation) stepSiege(a *unit.Unit, e *engagement, nowMs int64, now tim
 		s.endEngagement(a, true)
 		return siegeHit{}, false
 	}
-	if !inSiegeRange(posA, b, def) {
+	if !inSiegeRange(posA, b, c, def) {
 		if _, moving := s.state.Movement(a.ID); moving {
 			return siegeHit{}, false // de camino a la casa
 		}
 		// Parado lejos de la casa: la ruta se detuvo o se perdió. Un intento más.
-		if err := s.approachHouse(a, e, b, posA, def, nowMs); err != nil {
+		if err := s.approachHouse(a, e, b, c, posA, def, nowMs); err != nil {
 			s.endEngagement(a, true)
 		}
 		return siegeHit{}, false

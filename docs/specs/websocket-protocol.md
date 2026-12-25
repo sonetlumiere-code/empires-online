@@ -445,6 +445,8 @@ payload: z.object({ cityId: EntityId, type: BuildingType, x: WorldCoordinate, y:
 
 **Validaciones, en este orden** (`RN-ECON-007`): la ciudad existe y es propia (`CITY_NOT_FOUND`, igual en los dos casos) · el tile está en el 3×3, no es el centro y no tiene edificio ni encargo (`INVALID_TARGET`) · el stock cubre el coste (`INSUFFICIENT_RESOURCES`). Rechazos como **`system.error`**.
 
+**Precisión (2026-12-24), E48.** Donde esta sección dice «tile de la zona urbana 3×3», desde [city-scale.md](city-scale.md) (`RN-SCALE-003`, [ADR-055](../decisions/ADR-055-city-footprint-and-slots.md)) la zona urbana es un 7 × 7 con ocho huecos alrededor del centro urbano, y `x, y` es el **ancla** de uno libre: el tile a desplazamiento 0 o ±2 del centro en cada eje, sin ser el centro. Cualquier otro tile, aunque caiga dentro de un hueco libre, responde `INVALID_TARGET`. El edificio ocupa el hueco entero. La muralla sigue yendo en el tile del centro. El mensaje no cambia de forma; las huellas salen de la tabla `CITY_LAYOUT` de `packages/protocol`, que un contract test contrasta con el dominio (`RN-SCALE-010`).
+
 **Efectos, en dos fases** ([ADR-023](../decisions/ADR-023-economy-stock-deltas-and-two-phase-orders.md)). El tick reserva la madera y el tile; la transacción debita y escribe el edificio. Con éxito, el chunk recibe `building.spawn` (§8.15) y `city.update { stocks }`; con un rechazo de la transacción, el jugador recibe `system.error` y la ciudad `city.update { stocks }` con la madera devuelta. Al completarse, `building.update` (§8.16) y `city.update { populationLimit }`.
 
 ### 7.10 `city.train`
@@ -1256,6 +1258,8 @@ interface BuildingView {
 { "v": 1, "type": "building.spawn", "seq": 88, "ts": 1788955210000, "payload": { "building": { "id": 501, "cityId": 1204, "type": "HOUSE", "x": 97, "y": 98, "status": "UNDER_CONSTRUCTION", "completesAtMs": 1788955225000 } } }
 ```
 
+**Precisión (2026-12-24), E48.** `x, y` es el ancla del hueco que ocupa el edificio, no su único tile (`RN-SCALE-003`, [city-scale.md](city-scale.md) §4.7): la huella se deduce del centro de la ciudad y del ancla con `CITY_LAYOUT`. El de la muralla sigue siendo el centro de su ciudad. No hay campo nuevo.
+
 Se emite cuando la transacción del encargo confirma el edificio, no en el tick que lo valida: nada se anuncia antes de existir ([ADR-023](../decisions/ADR-023-economy-stock-deltas-and-two-phase-orders.md) §2).
 
 ### 8.16 `building.update`
@@ -1599,7 +1603,7 @@ El formato es siempre `{ code, message, details? }` dentro de `system.error`, o 
 | `UNIT_NOT_MOVABLE` | 409 | No | El estado actual de la unidad no admite la orden: moverse o guarnecerse estando `MOVING`/`HIDDEN`, cualquier orden mientras entra en una ciudad, o sacar una unidad que no está guarnecida |
 | `UNIT_DEAD` | 409 | No | `unit.status == DEAD` |
 | `UNIT_GARRISONED` | 409 | No | `unit.status == GARRISONED`; requiere salir de la guarnición primero |
-| `INVALID_TARGET` | 400 | No | `unit.garrison` con una unidad que no toca la zona urbana de la ciudad; `unit.gather` sobre un tile que no es `FOREST`; `city.build` fuera del 3×3, en el centro o en un tile con edificio. El caso "destino igual a la posición actual" de `unit.move` **no** lo usa: se acepta con `movementId: 0` (§7.4) |
+| `INVALID_TARGET` | 400 | No | `unit.garrison` con una unidad que no toca la zona urbana de la ciudad; `unit.gather` sobre un tile que no es `FOREST`; `city.build` en un tile que no es el ancla de un hueco de la ciudad (E48; antes, fuera del 3×3 o en el centro) o en una con edificio. El caso "destino igual a la posición actual" de `unit.move` **no** lo usa: se acepta con `movementId: 0` (§7.4) |
 | `TARGET_OUT_OF_BOUNDS` | 400 | No | Tile fuera de `[0, EO_WORLD_WIDTH) × [0, EO_WORLD_HEIGHT)`. **No** aplica a `session.view`, cuyo centro se recorta |
 | `TARGET_NOT_WALKABLE` | 409 | No | Terreno `MOUNTAIN`/`WATER` o tile marcado en la capa de ocupación. El MVP **rechaza**, no busca tile cercano |
 | `PATH_NOT_FOUND` | 409 | No | A\* agotó el frontier sin alcanzar el destino (destino encerrado) |

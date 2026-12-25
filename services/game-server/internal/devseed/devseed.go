@@ -55,31 +55,22 @@ const (
 	// MinRing y MaxRing acotan la distancia, en tiles, entre el centro de la
 	// ciudad y el de la zona. Lo bastante lejos para no rozar la muralla, lo
 	// bastante cerca para estar dentro del área de interés de la ciudad.
-	MinRing int32 = 6
+	MinRing       = CityClearance + ZoneHalfSide
 	MaxRing int32 = 48
 	// CityClearance es el radio alrededor del centro de una ciudad que ninguna
-	// zona puede tocar: la muralla más un margen (INV-SAFE-006).
-	CityClearance int32 = 3
+	// zona puede tocar: la muralla más un margen (INV-SAFE-006), que deja fuera
+	// el anillo de nacimiento y de depósito.
+	CityClearance = city.UrbanRadius + 2
 )
 
-// Rect es un rectángulo inclusivo.
-type Rect struct{ MinX, MinY, MaxX, MaxY int32 }
-
-func (r Rect) intersects(o Rect) bool {
-	return r.MinX <= o.MaxX && o.MinX <= r.MaxX && r.MinY <= o.MaxY && o.MinY <= r.MaxY
-}
-
 // CityRect es el área reservada alrededor del centro de una ciudad.
-func CityRect(center world.Tile) Rect {
-	return Rect{
-		MinX: center.X - CityClearance, MinY: center.Y - CityClearance,
-		MaxX: center.X + CityClearance, MaxY: center.Y + CityClearance,
-	}
+func CityRect(center world.Tile) world.Rect {
+	return world.RectAround(center, CityClearance)
 }
 
 // ZoneRect es el rectángulo de una zona.
-func ZoneRect(z safezone.Zone) Rect {
-	return Rect{MinX: z.MinX, MinY: z.MinY, MaxX: z.MaxX, MaxY: z.MaxY}
+func ZoneRect(z safezone.Zone) world.Rect {
+	return world.Rect{MinX: z.MinX, MinY: z.MinY, MaxX: z.MaxX, MaxY: z.MaxY}
 }
 
 // ZoneName es el nombre de la zona de desarrollo de un tipo junto a una ciudad.
@@ -95,13 +86,10 @@ func ZoneName(t safezone.Type, owner string) string {
 //
 // El recorrido es determinista: anillos crecientes y, dentro de cada anillo,
 // un orden fijo. Devuelve false si no hay sitio dentro de MaxRing.
-func PlaceZone(w *world.World, near world.Tile, t safezone.Type, taken []Rect) (safezone.Zone, int, bool) {
+func PlaceZone(w *world.World, near world.Tile, t safezone.Type, taken []world.Rect) (safezone.Zone, int, bool) {
 	for ring := MinRing; ring <= MaxRing; ring++ {
 		for _, c := range ring8(near, ring) {
-			box := Rect{
-				MinX: c.X - ZoneHalfSide, MinY: c.Y - ZoneHalfSide,
-				MaxX: c.X + ZoneHalfSide, MaxY: c.Y + ZoneHalfSide,
-			}
+			box := world.RectAround(c, ZoneHalfSide)
 			if box.MinX < 0 || box.MinY < 0 || box.MaxX >= w.Width() || box.MaxY >= w.Height() {
 				continue
 			}
@@ -126,9 +114,9 @@ func PlaceZone(w *world.World, near world.Tile, t safezone.Type, taken []Rect) (
 	return safezone.Zone{}, 0, false
 }
 
-func collides(r Rect, taken []Rect) bool {
+func collides(r world.Rect, taken []world.Rect) bool {
 	for _, o := range taken {
-		if r.intersects(o) {
+		if r.Intersects(o) {
 			return true
 		}
 	}

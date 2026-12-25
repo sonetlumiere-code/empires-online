@@ -1,4 +1,6 @@
 /** Qué dibujo toca a cada edificio y a cada ciudad (SPEC-WORLD-LOOK §4.3), sin Pixi. */
+import { v1 } from '@empires-online/protocol';
+
 import type { SceneBuilding, SceneCity } from '../sceneData';
 import { buildingName, type BuildingArt, type BuildingState } from './catalog';
 import { siteStage } from './frames';
@@ -11,6 +13,25 @@ export const BUILDING_ART: Readonly<Record<string, BuildingArt>> = {
   CASTLE: 'castle',
   WALL: 'wallBack',
 };
+
+/**
+ * Cuánto se amplía cada dibujo por código (SPEC-CITY-SCALE §4.8): se hicieron para un tile y
+ * ahora llenan su hueco, de 2 × 2 (el castillo, el más ancho, menos). El centro urbano llena
+ * su 3 × 3 y la muralla, hecha para rodear 3 tiles, rodea el bloque. Las imágenes no se
+ * amplían: ya vienen a su tamaño.
+ */
+export const CODE_SCALE: Readonly<Record<BuildingArt, number>> = {
+  house: 2,
+  workshop: 2,
+  market: 2,
+  castle: 1.45,
+  city: 2.25,
+  wallBack: (2 * v1.CITY_LAYOUT.urbanRadius + 1) / 3,
+  wallFront: (2 * v1.CITY_LAYOUT.urbanRadius + 1) / 3,
+};
+
+/** La ampliación del dibujo de un tipo del protocolo; la silueta de uno desconocido, como una casa. */
+export const codeScaleOf = (type: string): number => CODE_SCALE[BUILDING_ART[type] ?? 'house'];
 
 export function stateOf(building: Pick<SceneBuilding, 'type' | 'status' | 'hpRatio' | 'completesAtMs'>, nowMs: number): BuildingState {
   if (building.status !== 'COMPLETE') return siteStage(building, nowMs);

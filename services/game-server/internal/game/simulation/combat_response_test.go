@@ -110,13 +110,13 @@ func TestElGuerreroGolpeadoSeDefiende(t *testing.T) {
 	assert.Equal(t, world.Tile{X: 20, Y: 20}, desde)
 }
 
-// RN-COMBAT-014 en el borde del radio: a 4 tiles de la víctima responde; a 5,
-// no.
+// RN-COMBAT-014 en el borde del radio (6 desde E48, RN-SCALE-006): a 6 tiles de la
+// víctima responde; a 7, no.
 func TestElRadioDeGuardia(t *testing.T) {
 	for _, c := range []struct {
 		x        int32
 		responde bool
-	}{{24, true}, {25, false}} {
+	}{{26, true}, {27, false}} {
 		h := newHarness(t)
 		enemigo, _ := conEnemigo(h)
 		ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 19, Y: 20}, 60)
@@ -142,7 +142,7 @@ func TestUnGuerreroOcupadoNoResponde(t *testing.T) {
 	ponerUnidad(h, 300, h.playerID, h.cityID, unit.TypeVillager, world.Tile{X: 21, Y: 23}, 40)
 
 	h.commands <- simulation.MoveUnit{PlayerID: enemigo, RequestID: uuid.NewString(), UnitID: guardiaID,
-		Target: world.Tile{X: 22, Y: 40}}
+		Target: world.Tile{X: 24, Y: 40}}
 	h.commands <- simulation.AttackUnit{PlayerID: enemigo, RequestID: uuid.NewString(), UnitID: guardia2ID, TargetID: 300}
 	h.tick()
 	h.atacar(guerreroID, enemigoID)
@@ -234,7 +234,7 @@ func TestUnaOrdenDelJugadorSustituyeLaRespuesta(t *testing.T) {
 	_, ok := h.state.Responding(guardiaID)
 	require.True(t, ok)
 
-	destino := world.Tile{X: 22, Y: 26}
+	destino := world.Tile{X: 22, Y: 28} // a más de 6 del aldeano: allí ya no responde
 	h.commands <- simulation.MoveUnit{PlayerID: enemigo, RequestID: uuid.NewString(), UnitID: guardiaID, Target: destino}
 	h.tick()
 	_, ok = h.state.Engaged(guardiaID)

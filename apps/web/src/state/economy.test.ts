@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { v1 } from '@empires-online/protocol';
+import { v1 } from '@empires-online/protocol';
 
 import {
   TERRAIN_FOREST,
   buildingAt,
   buildingsOf,
+  cityAt,
   decideTileOrder,
   decideUnitClick,
   firstFreeHouseTile,
@@ -24,8 +25,7 @@ import { useWorldStore } from './world';
 const PLAYER = '11111111-1111-4111-8111-111111111111';
 const ciudad = { id: 10, centerX: 5, centerY: 5, ownerPlayerId: PLAYER };
 const sinCiudad = () => undefined;
-const conCiudad = (tile: { x: number; y: number }) =>
-  Math.abs(tile.x - ciudad.centerX) <= 1 && Math.abs(tile.y - ciudad.centerY) <= 1 ? ciudad : undefined;
+const conCiudad = (tile: { x: number; y: number }) => cityAt([ciudad], tile);
 
 describe('decideTileOrder: recolectar, mover o guarnecer', () => {
   const aldeano = { unitType: 'VILLAGER' };
@@ -82,10 +82,29 @@ describe('asedio en el cliente (SPEC-COMBAT-SIEGE)', () => {
     expect(decideTileOrder({ x: 6, y: 4 }, guerrero, 0, ajena, PLAYER, deOtra)).toEqual({ kind: 'pillage', cityId: 20 });
   });
 
-  it('buildingAt encuentra el edificio de un tile', () => {
-    const edificios = new Map([[4, { id: 4, cityId: 10, type: 'HOUSE', x: 5, y: 4, status: 'COMPLETE', completesAtMs: 1 }]]);
-    expect(buildingAt(edificios, { x: 5, y: 4 })?.id).toBe(4);
-    expect(buildingAt(edificios, { x: 4, y: 4 })).toBeUndefined();
+  it('RN-SCALE-002: un clic en cualquier tile de un hueco da su edificio, y cada tile del bloque es de uno solo', () => {
+    const { slots, urbanRadius: r } = v1.CITY_LAYOUT;
+    const edificio = (id: number, x: number, y: number, type = 'HOUSE') =>
+      [id, { id, cityId: 10, type, x, y, status: 'COMPLETE', completesAtMs: 1 }] as const;
+    const edificios = new Map([
+      ...slots.map((s, i) => edificio(i + 1, 5 + s.anchor.dx, 5 + s.anchor.dy)),
+      edificio(99, 5, 5, 'WALL'),
+    ]);
+    const veces = new Map<number, number>();
+    for (let y = 5 - r - 1; y <= 5 + r + 1; y++) {
+      for (let x = 5 - r - 1; x <= 5 + r + 1; x++) {
+        const id = buildingAt(edificios, [ciudad], { x, y })?.id;
+        const dentro = Math.max(Math.abs(x - 5), Math.abs(y - 5)) <= r;
+        expect(id !== undefined, `${x},${y}`).toBe(dentro);
+        expect(cityAt([ciudad], { x, y }), `${x},${y}`).toBe(dentro ? ciudad : undefined);
+        if (id !== undefined) veces.set(id, (veces.get(id) ?? 0) + 1);
+      }
+    }
+    // Lados de 3 × 2, esquinas de 2 × 2 y el centro de 3 × 3, con la muralla.
+    expect([...veces].sort((a, b) => a[0] - b[0]).map(([, n]) => n)).toEqual([6, 6, 6, 6, 4, 4, 4, 4, 9]);
+    // Un hueco vacío no tiene edificio, y sin la ciudad a la vista no se sabe la huella.
+    expect(buildingAt(new Map([edificio(1, 7, 5)]), [ciudad], { x: 7, y: 8 })).toBeUndefined();
+    expect(buildingAt(edificios, [], { x: 7, y: 5 })).toBeUndefined();
   });
 
   it('el aviso de asedio vale cinco segundos desde el último golpe', () => {
@@ -117,15 +136,15 @@ describe('pillageAlertActive: el aviso de saqueo', () => {
 });
 
 describe('firstFreeHouseTile: el botón «Casa»', () => {
-  it('el primer hueco del 3 × 3 en orden (y, x), nunca el centro', () => {
-    expect(firstFreeHouseTile(ciudad, [])).toEqual({ x: 4, y: 4 });
-    expect(firstFreeHouseTile(ciudad, [{ x: 4, y: 4 }, { x: 5, y: 4 }])).toEqual({ x: 6, y: 4 });
+  it('el ancla del primer hueco en orden (y, x), nunca el centro', () => {
+    expect(firstFreeHouseTile(ciudad, [])).toEqual({ x: 3, y: 3 });
+    expect(firstFreeHouseTile(ciudad, [{ x: 3, y: 3 }, { x: 5, y: 3 }])).toEqual({ x: 7, y: 3 });
   });
 
   it('salta el centro y devuelve null con los ocho huecos ocupados', () => {
-    const fila = [{ x: 4, y: 4 }, { x: 5, y: 4 }, { x: 6, y: 4 }, { x: 4, y: 5 }];
-    expect(firstFreeHouseTile(ciudad, fila)).toEqual({ x: 6, y: 5 });
-    const todos = [...fila, { x: 6, y: 5 }, { x: 4, y: 6 }, { x: 5, y: 6 }, { x: 6, y: 6 }];
+    const fila = [{ x: 3, y: 3 }, { x: 5, y: 3 }, { x: 7, y: 3 }, { x: 3, y: 5 }];
+    expect(firstFreeHouseTile(ciudad, fila)).toEqual({ x: 7, y: 5 });
+    const todos = [...fila, { x: 7, y: 5 }, { x: 3, y: 7 }, { x: 5, y: 7 }, { x: 7, y: 7 }];
     expect(firstFreeHouseTile(ciudad, todos)).toBeNull();
   });
 });

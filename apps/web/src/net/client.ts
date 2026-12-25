@@ -302,13 +302,13 @@ export class GameClient {
     return this.send('unit.gather', { unitId, target: { x: target.x, y: target.y } });
   }
 
-  /** Encarga una casa en un tile de la zona urbana de una ciudad propia. */
+  /** Encarga una casa en el ancla de un hueco de una ciudad propia. */
   buildHouse(cityId: number, tile: { x: number; y: number }): string {
     return this.send('city.build', { cityId, type: 'HOUSE', x: tile.x, y: tile.y });
   }
 
   /**
-   * Encarga el taller en un tile de la zona urbana de una ciudad propia
+   * Encarga el taller en el ancla de un hueco de una ciudad propia
    * (SPEC-CIVILIZATION-GOODS §4.2).
    */
   buildWorkshop(cityId: number, tile: { x: number; y: number }): string {
@@ -316,7 +316,7 @@ export class GameClient {
   }
 
   /**
-   * Encarga el castillo en un tile de la zona urbana de una ciudad propia
+   * Encarga el castillo en el ancla de un hueco de una ciudad propia
    * (SPEC-CASTLE-AGE §4.2).
    */
   buildCastle(cityId: number, tile: { x: number; y: number }): string {
@@ -332,7 +332,7 @@ export class GameClient {
   }
 
   /**
-   * Encarga el mercado en un tile de la zona urbana de una ciudad propia
+   * Encarga el mercado en el ancla de un hueco de una ciudad propia
    * (SPEC-MARKETS §4.1).
    */
   buildMarket(cityId: number, tile: { x: number; y: number }): string {

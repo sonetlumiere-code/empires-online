@@ -18,20 +18,20 @@ import (
 
 // Tests de simulación de la piedra (SPEC-ECON-STONE §9).
 //
-// Mundo de newHarnessPiedra: la columna x = 22 es colina y la x = 23 bosque; la
+// Mundo de newHarnessPiedra: la columna x = 24 es colina y la x = 25 bosque; la
 // ciudad 1 está en (10, 10) y su depósito en (12, 10). El viaje del aldeano 1
-// a la colina (22, 10):
+// a la colina (24, 10):
 //
 //	ida      9 pasos de hierba (600 ms) + 1 de colina (1 080 ms) = 6 480 ms
 //	trabajo  10 000 ms                                            → 16 480
 //	vuelta   10 pasos de hierba                       = 6 000 ms  → 22 480
 
-var colina = world.Tile{X: 22, Y: 10}
+var colina = world.Tile{X: 24, Y: 10}
 
 func pintarColina(terrain []byte) {
 	for y := 0; y < 64; y++ {
-		terrain[y*64+22] = byte(world.Hill)
-		terrain[y*64+23] = byte(world.Forest)
+		terrain[y*64+24] = byte(world.Hill)
+		terrain[y*64+25] = byte(world.Forest)
 	}
 }
 
@@ -68,7 +68,7 @@ func TestRecogerPiedraEnUnaColina(t *testing.T) {
 	tk, _ = h.state.Task(1)
 	require.Equal(t, int32(10), tk.Carrying)
 	assert.Equal(t, deposit.Hill.Capacity-10, h.state.HillAt(colina, h.clk.NowMs()))
-	assert.Equal(t, deposit.Forest.Capacity, h.state.ForestAt(world.Tile{X: 23, Y: 10}, h.clk.NowMs()),
+	assert.Equal(t, deposit.Forest.Capacity, h.state.ForestAt(world.Tile{X: 25, Y: 10}, h.clk.NowMs()),
 		"el bosque de al lado no se toca")
 
 	cargas := h.cargas()
@@ -102,8 +102,8 @@ func TestElVolcadoEscribeUnDeltaPorRecurso(t *testing.T) {
 	h := newHarnessPiedra(t)
 	h.conectar()
 	h.recolectar(1, colina)
-	h.recolectar(2, world.Tile{X: 23, Y: 12})
-	h.hasta(epoch + 30_000)
+	h.recolectar(2, world.Tile{X: 25, Y: 12})
+	h.hasta(epoch + 31_000)
 	require.Positive(t, h.piedra())
 	require.Positive(t, h.madera())
 
@@ -135,9 +135,9 @@ func TestUnaColinaAgotadaSeRechaza(t *testing.T) {
 // depósito.
 func TestLaBusquedaNoCambiaDeRecurso(t *testing.T) {
 	h := newHarnessConTerreno(t, func(terrain []byte) {
-		terrain[10*64+22] = byte(world.Hill)
+		terrain[10*64+24] = byte(world.Hill)
 		for y := 0; y < 64; y++ {
-			terrain[y*64+23] = byte(world.Forest)
+			terrain[y*64+25] = byte(world.Forest)
 		}
 	})
 	h.conectar()
@@ -153,7 +153,7 @@ func TestLaBusquedaNoCambiaDeRecurso(t *testing.T) {
 	_, ok := h.state.Task(1)
 	assert.False(t, ok, "sin otra colina cerca, la tarea termina en el depósito")
 	assert.Equal(t, deposito, h.unitTile(1))
-	assert.Equal(t, deposit.Forest.Capacity, h.state.ForestAt(world.Tile{X: 23, Y: 10}, h.clk.NowMs()))
+	assert.Equal(t, deposit.Forest.Capacity, h.state.ForestAt(world.Tile{X: 25, Y: 10}, h.clk.NowMs()))
 }
 
 // RN-ECON-020: si el tile de trabajo queda más lejos del depósito que el tope
@@ -200,15 +200,15 @@ func TestLaCapaDePiedraDelArranqueDescartaLoQueNoVale(t *testing.T) {
 	state := simulation.NewState(w)
 	var malas []world.Tile
 	n := state.SetHills([]simulation.DepositRow{
-		{Tile: world.Tile{X: 22, Y: 10}, State: deposit.State{Remaining: 40, RegrowsAtMs: lejos}},
-		{Tile: world.Tile{X: 22, Y: 11}, State: deposit.State{Remaining: 0, RegrowsAtMs: 5}},
-		{Tile: world.Tile{X: 23, Y: 10}, State: deposit.State{Remaining: 10, RegrowsAtMs: lejos}},
-		{Tile: world.Tile{X: 22, Y: 12}, State: deposit.State{Remaining: 101, RegrowsAtMs: lejos}},
+		{Tile: world.Tile{X: 24, Y: 10}, State: deposit.State{Remaining: 40, RegrowsAtMs: lejos}},
+		{Tile: world.Tile{X: 24, Y: 11}, State: deposit.State{Remaining: 0, RegrowsAtMs: 5}},
+		{Tile: world.Tile{X: 25, Y: 10}, State: deposit.State{Remaining: 10, RegrowsAtMs: lejos}},
+		{Tile: world.Tile{X: 24, Y: 12}, State: deposit.State{Remaining: 101, RegrowsAtMs: lejos}},
 	}, 10, func(t world.Tile, _ string) { malas = append(malas, t) })
 	assert.Equal(t, 1, n)
-	assert.Equal(t, []world.Tile{{X: 23, Y: 10}, {X: 22, Y: 12}}, malas, "el bosque y el rango")
-	assert.Equal(t, int32(40), state.HillAt(world.Tile{X: 22, Y: 10}, 10))
-	assert.Equal(t, deposit.Hill.Capacity, state.HillAt(world.Tile{X: 22, Y: 11}, 10), "la vencida está llena")
+	assert.Equal(t, []world.Tile{{X: 25, Y: 10}, {X: 24, Y: 12}}, malas, "el bosque y el rango")
+	assert.Equal(t, int32(40), state.HillAt(world.Tile{X: 24, Y: 10}, 10))
+	assert.Equal(t, deposit.Hill.Capacity, state.HillAt(world.Tile{X: 24, Y: 11}, 10), "la vencida está llena")
 }
 
 // SPEC-ECON-STONE §6: el snapshot lleva la colina tocada y la piedra de la
@@ -216,12 +216,12 @@ func TestLaCapaDePiedraDelArranqueDescartaLoQueNoVale(t *testing.T) {
 func TestElSnapshotLlevaLaColinaYLaPiedra(t *testing.T) {
 	h := newHarnessPiedra(t)
 	h.conectar()
-	h.state.SetHill(world.Tile{X: 22, Y: 20}, deposit.State{Remaining: 30, RegrowsAtMs: lejos})
+	h.state.SetHill(world.Tile{X: 24, Y: 20}, deposit.State{Remaining: 30, RegrowsAtMs: lejos})
 	h.recolectar(1, colina)
 	h.hasta(epoch + 16_500)
 	p := h.sim.BuildSnapshot(h.playerID, []world.ChunkCoord{{CX: 0, CY: 0}}, h.clk.NowMs(), false)
 	require.Len(t, p.Hills, 2)
-	assert.Equal(t, int32(90), p.Hills[0].Remaining, "(22, 10), en orden de y")
+	assert.Equal(t, int32(90), p.Hills[0].Remaining, "(24, 10), en orden de y")
 	assert.Equal(t, int32(30), p.Hills[1].Remaining)
 	require.Len(t, p.Cities, 1)
 	assert.Equal(t, int64(0), p.Cities[0].Stocks.Stone)

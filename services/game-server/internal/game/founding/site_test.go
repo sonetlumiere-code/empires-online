@@ -52,7 +52,7 @@ func hayBosqueCerca(w *world.World, c world.Tile) bool {
 	n := 0
 	for dy := -bosqueDeLaSpec; dy <= bosqueDeLaSpec; dy++ {
 		for dx := -bosqueDeLaSpec; dx <= bosqueDeLaSpec; dx++ {
-			if max32(abs32(dx), abs32(dy)) <= 1 || !w.InBounds(c.X+dx, c.Y+dy) {
+			if max32(abs32(dx), abs32(dy)) <= 3 || !w.InBounds(c.X+dx, c.Y+dy) {
 				continue
 			}
 			if w.TerrainAt(c.X+dx, c.Y+dy) == world.Forest {
@@ -100,8 +100,8 @@ func verificarSitio(t *testing.T, w *world.World, s Site, villagers int) {
 				"el entorno de %v debe ser transitable y libre: falla (%d,%d)", c, c.X+dx, c.Y+dy)
 		}
 	}
-	assert.Equal(t, [4]int32{c.X - 1, c.Y - 1, c.X + 1, c.Y + 1}, [4]int32{s.MinX, s.MinY, s.MaxX, s.MaxY},
-		"la zona urbana es exactamente el 3 × 3 alrededor del centro")
+	assert.Equal(t, world.RectAround(c, 3), s.Urban,
+		"la zona urbana es exactamente el 7 × 7 alrededor del centro")
 	require.Len(t, s.Spawns, villagers)
 	for _, sp := range s.Spawns {
 		assert.True(t, w.IsWalkable(sp.X, sp.Y), "el aldeano nace en %v, que no es transitable", sp)
@@ -294,7 +294,7 @@ func TestVariasFundacionesGuardanLaDistanciaYNoSeSolapan(t *testing.T) {
 		s, err := FindSite(w, centros, semillaEn(w, 128, 128)+uint64(i), 3, nil, Reach{})
 		require.NoError(t, err, "fundación %d", i)
 		verificarSitio(t, w, s, 3)
-		w.SetBlocked(s.MinX, s.MinY, s.MaxX, s.MaxY, true)
+		w.SetBlocked(s.Urban.MinX, s.Urban.MinY, s.Urban.MaxX, s.Urban.MaxY, true)
 		fundados = append(fundados, s)
 		centros = append(centros, s.Center)
 	}
@@ -304,7 +304,7 @@ func TestVariasFundacionesGuardanLaDistanciaYNoSeSolapan(t *testing.T) {
 			a, b := fundados[i], fundados[j]
 			assert.GreaterOrEqual(t, chebyshev(a.Center, b.Center), separacionDeLaSpec,
 				"ciudades %d y %d demasiado cerca", i, j)
-			solapan := a.MinX <= b.MaxX && b.MinX <= a.MaxX && a.MinY <= b.MaxY && b.MinY <= a.MaxY
+			solapan := a.Urban.Intersects(b.Urban)
 			assert.False(t, solapan, "las zonas urbanas %d y %d comparten tiles", i, j)
 		}
 	}
@@ -362,7 +362,7 @@ func alcanceDeLaSpec() Reach {
 
 // levantar bloquea la zona urbana de una ciudad existente, como la deja el alta.
 func levantar(w *world.World, c world.Tile) {
-	w.SetBlocked(c.X-1, c.Y-1, c.X+1, c.Y+1, true)
+	w.SetBlocked(c.X-3, c.Y-3, c.X+3, c.Y+3, true)
 }
 
 // columnaDe pinta de agua la columna x entera, salvo las filas de huecos.
@@ -659,4 +659,22 @@ func TestElSitioElegidoPasaLasReglasDeFundacionOSeRechaza(t *testing.T) {
 	sinBosque := mundoPintado(t, 64, 64, false, nil)
 	_, err = CheckSite(sinBosque, world.Tile{X: 32, Y: 32}, nil, 2, nil)
 	assert.True(t, errors.Is(err, ErrNoSite), "sin bosque al alcance: %v", err)
+}
+
+// RN-SCALE-008, RN-CITY-003: un sitio pide despejados el bloque de 7 × 7 y su
+// anillo, un 9 × 9: un tile de agua en cualquiera de esos 81 lo invalida, y uno
+// justo fuera, no.
+func TestFundarPideElBloqueYSuAnilloDespejados(t *testing.T) {
+	centro := world.Tile{X: 32, Y: 32}
+	for _, x := range world.RectAround(centro, 5).Tiles() {
+		w := mundoLiso(t, 64, 64, map[world.Tile]world.TerrainType{x: world.Water})
+		s, err := CheckSite(w, centro, nil, 3, nil)
+		if chebyshev(centro, x) <= 4 {
+			assert.ErrorIs(t, err, ErrNoSite, "agua en %s", x)
+			continue
+		}
+		require.NoError(t, err, "agua en %s", x)
+		assert.Equal(t, world.Rect{MinX: 29, MinY: 29, MaxX: 35, MaxY: 35}, s.Urban)
+		assert.Equal(t, []world.Tile{{X: 36, Y: 32}, {X: 28, Y: 32}, {X: 32, Y: 36}}, s.Spawns)
+	}
 }

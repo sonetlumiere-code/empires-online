@@ -14,7 +14,7 @@ import (
 // RN-CITY-022: levantar una zona urbana despeja su huella.
 //
 // La búsqueda de emplazamiento mira el terreno y la ocupación, no las unidades:
-// una unidad ajena puede estar dentro del 3×3, o de camino a través de él, en el
+// una unidad ajena puede estar dentro del bloque urbano, o de camino a través de él, en el
 // instante de la fundación. Sin esta regla quedaría emparedada sobre un tile
 // intransitable desde el que el A* no puede salir (INV-UNIT-001), o su
 // movimiento seguiría atravesando la muralla (INV-MOVE-004).
@@ -23,22 +23,8 @@ import (
 // pendiente ya no es transitable, después se aparta lo que haya quedado dentro.
 // Una unidad que iba a cruzar la muralla y se detiene dentro pasa por los dos.
 
-// footprint es un rectángulo inclusivo de tiles.
-type footprint struct {
-	minX, minY, maxX, maxY int32
-}
-
-func urbanFootprint(c *city.City) footprint {
-	minX, minY, maxX, maxY := c.UrbanBounds()
-	return footprint{minX: minX, minY: minY, maxX: maxX, maxY: maxY}
-}
-
-func (f footprint) contains(t world.Tile) bool {
-	return t.X >= f.minX && t.X <= f.maxX && t.Y >= f.minY && t.Y <= f.maxY
-}
-
 // evictionSearchRings acota la búsqueda de un tile libre alrededor de la huella.
-// La fundación exige un entorno despejado de radio 3 (RN-CITY-003), así que el
+// La fundación exige despejado también el anillo (RN-CITY-003), así que el
 // primer anillo siempre basta para una ciudad recién fundada; el margen cubre
 // estados cargados de disco que nadie validó al escribirlos.
 const evictionSearchRings int32 = 8
@@ -48,14 +34,14 @@ const evictionSearchRings int32 = 8
 // huella, buscando anillo a anillo hacia fuera; a igual distancia, el menor en
 // orden (y, x). Es determinista: dos ejecuciones apartan la unidad al mismo
 // sitio. Devuelve false si no hay ninguno en evictionSearchRings anillos.
-func evictionTile(w *world.World, f footprint, from world.Tile) (world.Tile, bool) {
+func evictionTile(w *world.World, f world.Rect, from world.Tile) (world.Tile, bool) {
 	for ring := int32(1); ring <= evictionSearchRings; ring++ {
 		best, found := world.Tile{}, false
 		var bestDist int32
-		for y := f.minY - ring; y <= f.maxY+ring; y++ {
-			for x := f.minX - ring; x <= f.maxX+ring; x++ {
+		for y := f.MinY - ring; y <= f.MaxY+ring; y++ {
+			for x := f.MinX - ring; x <= f.MaxX+ring; x++ {
 				// Sólo el anillo: lo de dentro ya se miró en anillos anteriores.
-				if x > f.minX-ring && x < f.maxX+ring && y > f.minY-ring && y < f.maxY+ring {
+				if x > f.MinX-ring && x < f.MaxX+ring && y > f.MinY-ring && y < f.MaxY+ring {
 					continue
 				}
 				if !w.IsWalkable(x, y) {
@@ -115,14 +101,14 @@ func (s *State) blockedRoutes(nowMs int64) []*unit.Unit {
 
 // unitsInside devuelve, en orden de id, las unidades presentes en el mapa cuyo
 // tile cae dentro de la huella. Recorre sólo los chunks que la huella toca.
-func (s *State) unitsInside(f footprint) []*unit.Unit {
-	minCX, minCY := s.world.ChunkOf(max(f.minX, 0), max(f.minY, 0))
-	maxCX, maxCY := s.world.ChunkOf(min(f.maxX, s.world.Width()-1), min(f.maxY, s.world.Height()-1))
+func (s *State) unitsInside(f world.Rect) []*unit.Unit {
+	minCX, minCY := s.world.ChunkOf(max(f.MinX, 0), max(f.MinY, 0))
+	maxCX, maxCY := s.world.ChunkOf(min(f.MaxX, s.world.Width()-1), min(f.MaxY, s.world.Height()-1))
 	var out []*unit.Unit
 	for cy := minCY; cy <= maxCY; cy++ {
 		for cx := minCX; cx <= maxCX; cx++ {
 			for _, u := range s.UnitsInChunk(cx, cy) {
-				if occupiesWorld(u) && f.contains(u.Tile()) {
+				if occupiesWorld(u) && f.Contains(u.Tile()) {
 					out = append(out, u)
 				}
 			}
@@ -134,7 +120,7 @@ func (s *State) unitsInside(f footprint) []*unit.Unit {
 // clearFootprint aplica RN-CITY-022 en el tick en que la huella pasa a la capa
 // de ocupación. Debe llamarse DESPUÉS de marcarla: la validez de las rutas se
 // comprueba contra el mundo ya amurallado.
-func (s *Simulation) clearFootprint(f footprint, cityID int64, nowMs int64) {
+func (s *Simulation) clearFootprint(f world.Rect, cityID int64, nowMs int64) {
 	for _, u := range s.state.blockedRoutes(nowMs) {
 		s.cancelActiveMovement(u, movement.ReasonPathBlocked, nowMs)
 	}
@@ -193,7 +179,7 @@ func ClearFootprints(state *State, cities []*city.City, nowMs int64, log *slog.L
 
 	w := state.World()
 	for _, c := range cities {
-		f := urbanFootprint(c)
+		f := c.UrbanRect()
 		for _, u := range state.unitsInside(f) {
 			to, ok := evictionTile(w, f, u.Tile())
 			if !ok {

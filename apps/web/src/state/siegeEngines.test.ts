@@ -34,7 +34,7 @@ describe('el ariete en el cliente', () => {
     expect(unitPlural('RAM')).toBe('arietes');
   });
 
-  it('contra una ciudad amurallada, cualquier clic en su 3 × 3 derriba la muralla', () => {
+  it('contra una ciudad amurallada, cualquier clic en su bloque derriba la muralla', () => {
     for (const tile of [{ x: 6, y: 4 }, { x: 5, y: 5 }, { x: 4, y: 6 }]) {
       expect(decideTileOrder(tile, ariete, 0, ajena, PLAYER, edificios('COMPLETE'))).toEqual({ kind: 'demolish', buildingId: 60 });
     }

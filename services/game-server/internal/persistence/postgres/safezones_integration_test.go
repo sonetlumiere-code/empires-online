@@ -117,7 +117,8 @@ func arrancar(t *testing.T, ctx context.Context, store *postgres.Store, w *world
 	state := simulation.NewState(w)
 	simulation.Hydrate(state, vivas, ciudades, nil, clk.NowMs(), discardLogger())
 	for _, c := range ciudades {
-		w.SetBlocked(c.CenterX-1, c.CenterY-1, c.CenterX+1, c.CenterY+1, true)
+		urbana := c.UrbanRect()
+		w.SetBlocked(urbana.MinX, urbana.MinY, urbana.MaxX, urbana.MaxY, true)
 	}
 	// Como cmd/server: lo que haya quedado dentro de una muralla se aparta
 	// (RN-CITY-022). Sin movimientos cargados no hay nada que cerrar.
@@ -231,7 +232,7 @@ func TestUnaZonaCargadaSobreUnaCiudadExcluyeSuMuralla(t *testing.T) {
 	_, _, _, _, bootstrapper := newRepos(store)
 	clk := clock.NewFakeClock(testEpoch)
 
-	_, err := bootstrapper.Create(ctx, bootstrapRequest("lenador", world.Tile{X: 23, Y: 20}))
+	_, err := bootstrapper.Create(ctx, bootstrapRequest("lenador", world.Tile{X: 20, Y: 20})) // bloque de (17,17) a (23,23)
 	require.NoError(t, err)
 	_, err = postgres.NewSafeZoneRepo(store).Insert(ctx, store.Pool(), safezone.Zone{
 		Name: "Bosque urbano", Type: safezone.DenseForest, MinX: 22, MinY: 18, MaxX: 25, MaxY: 22,
@@ -239,13 +240,13 @@ func TestUnaZonaCargadaSobreUnaCiudadExcluyeSuMuralla(t *testing.T) {
 	require.NoError(t, err)
 
 	sim, _ := arrancar(t, ctx, store, mundoConBosque(t), clk)
-	for y := int32(19); y <= 21; y++ {
-		for x := int32(22); x <= 24; x++ {
+	for y := int32(18); y <= 22; y++ {
+		for x := int32(22); x <= 23; x++ {
 			_, ok := sim.State().SafeZoneAt(x, y)
 			assert.False(t, ok, "(%d,%d) es muralla", x, y)
 		}
 	}
-	_, ok := sim.State().SafeZoneAt(25, 18)
+	_, ok := sim.State().SafeZoneAt(24, 18)
 	assert.True(t, ok, "el resto de la zona sigue en el índice")
 }
 

@@ -275,8 +275,6 @@ func (s *Simulation) handleFoundResolved(cmd FoundResolved) {
 	}
 	s.handleIntroducePlayer(IntroducePlayer{
 		City: nueva, Units: res.Villagers,
-		BlockedMinX: nueva.CenterX - 1, BlockedMinY: nueva.CenterY - 1,
-		BlockedMaxX: nueva.CenterX + 1, BlockedMaxY: nueva.CenterY + 1,
 		TerritoryControl: res.Claimed,
 	})
 	if hayCiudad {

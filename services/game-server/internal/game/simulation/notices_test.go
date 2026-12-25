@@ -141,7 +141,7 @@ func TestUnSaqueoAvisaAlSaqueadorPorGolpeYNadaAlSaqueado(t *testing.T) {
 // de la casa no recibe aviso, porque ya tiene besiegedAtMs (Q1).
 func TestUnaCasaDerribadaAvisaAlAtacante(t *testing.T) {
 	h := newHarness(t)
-	enemigo, ciudad, _ := conAsedio(h, world.Tile{X: 20, Y: 38})
+	enemigo, ciudad, _ := conAsedio(h, world.Tile{X: 20, Y: 36})
 
 	h.derribar(guerreroID, casaID)
 	require.True(t, h.tickHasta(400, func() bool {
@@ -192,7 +192,7 @@ func TestUnaEscrituraReencoladaNoVuelveAAvisar(t *testing.T) {
 	})
 	t.Run("una casa", func(t *testing.T) {
 		h := newHarness(t)
-		_, ciudad, _ := conAsedio(h, world.Tile{X: 20, Y: 38})
+		_, ciudad, _ := conAsedio(h, world.Tile{X: 20, Y: 36})
 		h.maderaDe(ciudad.ID, 500)
 		h.economy.destroyErr = errors.New("la base no responde")
 		h.persister.permanent = true
@@ -214,7 +214,7 @@ func TestUnaEscrituraReencoladaNoVuelveAAvisar(t *testing.T) {
 // pero su aviso ya salió y no se desavisa (ADR-033 §6).
 func TestUnGolpeQueNoSeEscribeYaSeAviso(t *testing.T) {
 	h := newHarness(t)
-	_, ciudad, _ := conSaqueo(h, 200, world.Tile{X: 20, Y: 38})
+	_, ciudad, _ := conSaqueo(h, 200, world.Tile{X: 20, Y: 36})
 	h.combat.pillageErr = errors.New("la base no responde")
 	h.persister.permanent = true
 

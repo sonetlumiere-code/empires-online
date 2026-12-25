@@ -324,6 +324,22 @@ const TECNOLOGIAS = JSON.parse(
   readFileSync(new URL('../packages/protocol/schema/v1/technologies.json', import.meta.url), 'utf8'),
 ).technologies;
 
+/**
+ * La huella de la ciudad y de sus huecos (SPEC-CITY-SCALE §4.1), la tabla que un test del
+ * Game Server ata a su dominio: ninguna distancia a una ciudad se copia aquí.
+ */
+const HUELLA = JSON.parse(
+  readFileSync(new URL('../packages/protocol/schema/v1/city-layout.json', import.meta.url), 'utf8'),
+).layout;
+
+/** Si un desplazamiento desde el centro cae dentro del bloque urbano, que no se pisa. */
+const enElBloque = (dx, dy) => Math.max(Math.abs(dx), Math.abs(dy)) <= HUELLA.urbanRadius;
+
+/** Junto a una ciudad, por su lado sur y fuera del bloque: a donde va quien la ataca o la saquea. */
+export function juntoALaCiudad(ciudad) {
+  return { x: ciudad.centerX, y: ciudad.centerY + HUELLA.spawnRadius + 3 };
+}
+
 /** El rasgo por mil de una civilización; 1000 si no lo declara (RN-CIV-003). */
 /**
  * La ciudad tomada del snapshot del vencedor (SPEC-CITY-TAKEN): la de id
@@ -575,7 +591,7 @@ export function elegirBosque(terreno, ciudad, bosqueAMedias = []) {
     if (tipo !== FOREST || agotados.has(clave)) continue;
     const [x, y] = clave.split(',').map(Number);
     const d = Math.max(Math.abs(x - ciudad.centerX), Math.abs(y - ciudad.centerY));
-    if (d <= 1) continue; // la zona urbana es muralla
+    if (enElBloque(x - ciudad.centerX, y - ciudad.centerY)) continue; // la zona urbana está bloqueada
     if (!mejor || d < mejor.d || (d === mejor.d && (y < mejor.y || (y === mejor.y && x < mejor.x)))) {
       mejor = { x, y, d };
     }
@@ -1339,7 +1355,7 @@ async function castillo(propio, ciudadInicial, playerId) {
     guerrero = await entrenar(victima.sesion, ciudadV, cuenta.playerId, 'WARRIOR');
   }
   ok('guerrero de la víctima', `unidad ${guerrero.id} en (${guerrero.x}, ${guerrero.y})`);
-  await acercar(victima.sesion, guerrero, { x: c.centerX, y: c.centerY + 6 }, 4);
+  await acercar(victima.sesion, guerrero, juntoALaCiudad(c), 4);
   victima.sesion.enviar('session.view', { center: { x: c.centerX, y: c.centerY } });
   await victima.sesion.esperar('world.snapshot');
   await mirar();
@@ -1986,7 +2002,7 @@ async function saqueo(atacante, ciudad, playerId, snap) {
 
   // El guerrero va por tramos hasta cerca de la muralla y desde ahí se ordena el
   // saqueo: el servidor elige el tile del anillo.
-  const cerca = await acercar(atacante.sesion, guerrero, { x: ciudadV.centerX, y: ciudadV.centerY + 5 }, 4);
+  const cerca = await acercar(atacante.sesion, guerrero, juntoALaCiudad(ciudadV), 4);
   ok('el guerrero llega junto a la ciudad', `(${cerca.x}, ${cerca.y}) · ciudad en (${ciudadV.centerX}, ${ciudadV.centerY})`);
   atacante.sesion.enviar('session.view', { center: { x: ciudadV.centerX, y: ciudadV.centerY } });
   const vista = (await atacante.sesion.esperar('world.snapshot')).payload;
@@ -2052,18 +2068,16 @@ async function maderaDeLaVictima(victima, victimaId, ciudadV, hacia, minimo) {
 // ─────────────────────────────────────────────────────────────
 
 /**
- * El primer tile libre de la zona urbana 3 × 3 de una ciudad, fila a fila y sin el
- * centro, como encarga casas el cliente; `null` si no queda ninguno.
+ * El ancla del primer hueco libre de una ciudad, fila a fila y sin el centro
+ * (SPEC-CITY-SCALE §4.1), como encarga casas el cliente; `null` si no queda ninguno.
  */
 export function huecoParaCasa(ciudad, edificios) {
   const ocupados = new Set(edificios.map((b) => `${b.x},${b.y}`));
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -1; dx <= 1; dx++) {
-      if (dx === 0 && dy === 0) continue;
-      const x = ciudad.centerX + dx;
-      const y = ciudad.centerY + dy;
-      if (!ocupados.has(`${x},${y}`)) return { x, y };
-    }
+  const anclas = HUELLA.slots.map((s) => s.anchor).sort((a, b) => a.dy - b.dy || a.dx - b.dx);
+  for (const { dx, dy } of anclas) {
+    const x = ciudad.centerX + dx;
+    const y = ciudad.centerY + dy;
+    if (!ocupados.has(`${x},${y}`)) return { x, y };
   }
   return null;
 }
@@ -2109,7 +2123,7 @@ async function asedio(atacante, ciudad, playerId, snap) {
 
   // El guerrero va por tramos hasta cerca de la ciudad y desde ahí se ordena el
   // derribo: el servidor elige el tile junto a la casa.
-  const junto = await acercar(atacante.sesion, guerrero, { x: ciudadV.centerX, y: ciudadV.centerY + 5 }, 4);
+  const junto = await acercar(atacante.sesion, guerrero, juntoALaCiudad(ciudadV), 4);
   ok('el guerrero llega junto a la ciudad', `(${junto.x}, ${junto.y})`);
   atacante.sesion.enviar('session.view', { center: { x: ciudadV.centerX, y: ciudadV.centerY } });
   const vista = (await atacante.sesion.esperar('world.snapshot')).payload;
@@ -2220,7 +2234,7 @@ async function ariete(atacante, ciudad, playerId, snap) {
   }
   ok('ariete para el asedio', `unidad ${ram.id} en (${ram.x}, ${ram.y})`);
 
-  const junto = await acercar(atacante.sesion, ram, { x: ciudadV.centerX, y: ciudadV.centerY + 5 }, 4);
+  const junto = await acercar(atacante.sesion, ram, juntoALaCiudad(ciudadV), 4);
   ok('el ariete llega junto a la ciudad', `(${junto.x}, ${junto.y})`);
   atacante.sesion.enviar('session.view', { center: { x: ciudadV.centerX, y: ciudadV.centerY } });
   const vista = (await atacante.sesion.esperar('world.snapshot')).payload;
@@ -2359,7 +2373,7 @@ async function caida(atacante, ciudad, playerId, snap) {
     ok('madera para un guerrero', `${madera}`);
     guerrero = await entrenar(atacante.sesion, ciudad, playerId, 'WARRIOR');
   }
-  const junto = await acercar(atacante.sesion, guerrero, { x: ciudadV.centerX, y: ciudadV.centerY + 4 }, 4);
+  const junto = await acercar(atacante.sesion, guerrero, juntoALaCiudad(ciudadV), 4);
   ok('el guerrero llega junto a la ciudad', `(${junto.x}, ${junto.y})`);
   atacante.sesion.enviar('session.view', { center: { x: ciudadV.centerX, y: ciudadV.centerY } });
   await atacante.sesion.esperar('world.snapshot');
@@ -2422,7 +2436,7 @@ export function nombreDeLaFundada(usuario, enPie) {
 }
 
 /**
- * Un sitio donde fundar visto desde el humo (RN-CITY-030): el 7 × 7 alrededor
+ * Un sitio donde fundar visto desde el humo (RN-CITY-030): el bloque y su anillo (9 × 9)
  * transitable, a 24 o más de todo centro conocido, con 10 tiles de bosque a 8 o
  * menos fuera de la zona urbana y en un territorio libre de los conocidos. El más
  * cercano a `desde` a `minimo` tiles o más; a igual distancia, el de menor (y, x).
@@ -2437,6 +2451,7 @@ export function sitioParaFundar(terreno, centros, territorios, desde, minimo = 2
     const tipo = terreno.get(`${x},${y}`);
     return tipo !== undefined && !NO_TRANSITABLE.has(tipo);
   };
+  const r = HUELLA.spawnRadius;
   let mejor = null;
   for (let y = desde.y - maximo; y <= desde.y + maximo; y++) {
     for (let x = desde.x - maximo; x <= desde.x + maximo; x++) {
@@ -2445,12 +2460,12 @@ export function sitioParaFundar(terreno, centros, territorios, desde, minimo = 2
       if (centros.some((c) => Math.max(Math.abs(c.x - x), Math.abs(c.y - y)) < 24)) continue;
       if (!libre(x, y)) continue;
       let despejado = true;
-      for (let dy = -3; dy <= 3 && despejado; dy++) for (let dx = -3; dx <= 3; dx++) if (!pisa(x + dx, y + dy)) { despejado = false; break; }
+      for (let dy = -r; dy <= r && despejado; dy++) for (let dx = -r; dx <= r; dx++) if (!pisa(x + dx, y + dy)) { despejado = false; break; }
       if (!despejado) continue;
       let bosque = 0;
       for (let dy = -8; dy <= 8; dy++) {
         for (let dx = -8; dx <= 8; dx++) {
-          if (Math.max(Math.abs(dx), Math.abs(dy)) <= 1) continue;
+          if (enElBloque(dx, dy)) continue;
           if (terreno.get(`${x + dx},${y + dy}`) === FOREST) bosque++;
         }
       }
@@ -2724,7 +2739,7 @@ async function territorio(propio, ciudad, playerId) {
     ok('la víctima entrena un guerrero', `unidad ${guardia.id}`);
   }
   // El guerrero de smoke_runner se aparta, para que no responda solo (Q11).
-  await acercar(propio.sesion, plantado, { x: ciudadV.centerX, y: ciudadV.centerY + 5 }, 4);
+  await acercar(propio.sesion, plantado, juntoALaCiudad(ciudadV), 4);
   const llegadaV = await acercar(victima.sesion, guardia, libre.destino, 1);
   const { unidad: plantadoV } = await posicionDe(victima.sesion, guardia.id, llegadaV);
   const claimV = await reclamar(victima.sesion, plantadoV, t, cuenta.playerId);
@@ -3722,7 +3737,7 @@ async function plantarEstandarte(s, guerrero, t, destino, paraElClan) {
 
 /** Devuelve el guerrero a su ciudad, para que no defienda solo el territorio en la pasada siguiente. */
 async function volverACasa(s, unidad, ciudad) {
-  await acercar(s.sesion, unidad, { x: ciudad.centerX + 3, y: ciudad.centerY + 3 }, 2);
+  await acercar(s.sesion, unidad, { x: ciudad.centerX + HUELLA.spawnRadius + 1, y: ciudad.centerY + HUELLA.spawnRadius + 1 }, 1);
 }
 
 /**

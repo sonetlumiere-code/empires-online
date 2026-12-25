@@ -26,7 +26,8 @@ import {
   visibleWorldRect,
   type Rect,
 } from './culling';
-import { buildingArt, cityArt, stateOf } from './art/buildingArt';
+import { CODE_SCALE, buildingArt, cityArt, codeScaleOf, stateOf } from './art/buildingArt';
+import { cityDepth, urbanTiles } from './cityGeometry';
 import { CODE_SHEET, decorMesh, decorMeshes, planFrame, terrainMesh, waveMesh, type MeshData, type Sheet } from './art/chunkMesh';
 import {
   AMBIENT_FRAMES,
@@ -97,10 +98,10 @@ const TERRAIN_COLORS = [
 ] as const;
 
 /**
- * Holgura del recorte de entidades, en píxeles de escena: dos tiles de ancho,
- * más que el cuerpo de una ciudad (48 px) con su etiqueta encima.
+ * Holgura del recorte de entidades, en píxeles de escena: cuatro tiles de ancho,
+ * más que media muralla (3,5 tiles y su torre), lo más ancho que cuelga de un punto.
  */
-const ENTITY_CULL_MARGIN_PX = 2 * TILE_W;
+const ENTITY_CULL_MARGIN_PX = 4 * TILE_W;
 
 export interface SceneCallbacks {
   /** El jugador hizo clic sobre un tile del mundo. */
@@ -182,8 +183,8 @@ interface CityEntry {
 /** Los tonos de las marcas del asalto (SPEC-ASSAULT-MAP §4.3): el rojo de `--danger`, el dorado de lo propio, el naranja de la disputa. */
 const TONE_COLORS: Readonly<Record<MarkTone, number>> = { loss: 0xff6b6b, own: 0xffd23f, other: 0xe0a030 };
 
-/** Cuánto se adelanta y se atrasa cada mitad de la muralla: las diagonales de su 3 × 3 y algo más. */
-const WALL_DEPTH = 2.2;
+/** Lo alto del centro urbano sobre su centro, con su enseña: encima van el nombre y la cuenta atrás. */
+const CITY_TOP_PX = 48 * CODE_SCALE.city;
 
 /** Lo que tarda en desvanecerse una ciudad que cae a la vista (SPEC-ASSAULT-MAP Q5). */
 const FALL_FADE_MS = 1_000;
@@ -810,7 +811,7 @@ export class IsoScene {
       const from = entry.sprite.position;
       const to = unit.sprite.position;
       this.shotLayer
-        .moveTo(from.x, from.y - TILE_H * 1.1)
+        .moveTo(from.x, from.y - TILE_H * 1.1 * CODE_SCALE.castle)
         .lineTo(to.x, to.y - TILE_H * 0.4)
         .stroke({ color: entry.building.isOwn ? 0xf2e2a0 : 0xe05a3a, width: 1.5, alpha: 0.85 });
     }
@@ -864,14 +865,10 @@ export class IsoScene {
   private clearUrban(city: Pick<SceneCity, 'centerX' | 'centerY'>, present: boolean): void {
     const source = this.terrain;
     const touched = new Set<number>();
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        const x = city.centerX + dx;
-        const y = city.centerY + dy;
-        if (present) this.urban.add(tileKeyOf(x, y));
-        else this.urban.delete(tileKeyOf(x, y));
-        if (source) touched.add(chunkKeyOf(Math.floor(x / source.chunkSize), Math.floor(y / source.chunkSize)));
-      }
+    for (const { x, y } of urbanTiles({ x: city.centerX, y: city.centerY })) {
+      if (present) this.urban.add(tileKeyOf(x, y));
+      else this.urban.delete(tileKeyOf(x, y));
+      if (source) touched.add(chunkKeyOf(Math.floor(x / source.chunkSize), Math.floor(y / source.chunkSize)));
     }
     this.rebuildDecor(touched);
   }
@@ -1124,7 +1121,7 @@ export class IsoScene {
     entry.label.scale.set(k);
     entry.countdown.scale.set(k);
     // Con cuenta atrás, el nombre sube una línea: una línea de pantalla.
-    entry.label.position.set(0, -TILE_H * 1.6 - (entry.countdown.visible ? 13 * k : 0));
+    entry.label.position.set(0, -CITY_TOP_PX - 2 - (entry.countdown.visible ? 13 * k : 0));
   }
 
   private upsertCity(city: SceneCity): void {
@@ -1141,14 +1138,13 @@ export class IsoScene {
         style: { fontSize: 11, fill: 0xffffff, fontFamily: 'monospace' },
       });
       label.anchor.set(0.5, 1);
-      label.position.set(0, -TILE_H * 1.6);
       sprite.addChild(label);
 
       const outline = new Graphics();
       sprite.addChild(outline);
       const countdown = new Text({ text: '', style: { fontSize: 11, fill: 0xffffff, fontFamily: 'monospace', fontWeight: 'bold' } });
       countdown.anchor.set(0.5, 1);
-      countdown.position.set(0, -TILE_H * 1.6);
+      countdown.position.set(0, -CITY_TOP_PX - 2);
       countdown.visible = false;
       sprite.addChild(countdown);
 
@@ -1175,7 +1171,7 @@ export class IsoScene {
     const iso = worldToIso(city.centerX, city.centerY);
     entry.sprite.position.set(iso.x, iso.y);
     entry.sprite.visible = this.isVisible(iso.x, iso.y);
-    this.setDepth(entry.sprite, depthOf(city.centerX, city.centerY));
+    this.setDepth(entry.sprite, cityDepth({ x: city.centerX, y: city.centerY }));
     // Una ciudad protegida se distingue de un vistazo.
     entry.sprite.alpha = city.presenceState === 'PROTECTED' ? 0.65 : 1;
   }
@@ -1184,8 +1180,13 @@ export class IsoScene {
   private paintCity(entry: CityEntry, city: SceneCity): void {
     const texture = entry.art ? (this.art?.get(cityArt(city)) ?? null) : null;
     entry.body.clear();
-    if (entry.art && texture) ArtTextures.dress(entry.art, texture);
-    else paintCityBody(entry.body, city.isOwn);
+    if (entry.art && texture) {
+      ArtTextures.dress(entry.art, texture);
+      entry.art.scale.set(CODE_SCALE.city);
+    } else {
+      paintCityBody(entry.body, city.isOwn);
+      entry.body.scale.set(CODE_SCALE.city);
+    }
   }
 
   /** El dibujo de imagen de un edificio, si su tipo lo tiene completo (RN-LOOK-008); si no, `null`. */
@@ -1198,6 +1199,9 @@ export class IsoScene {
   /** El edificio con su dibujo y su barra de vida o, sin él, con su silueta (RN-LOOK-001). */
   private paintBuilding(entry: BuildingEntry, building: SceneBuilding): void {
     const now = this.serverTimeMs();
+    // Sólo la silueta se amplía entera; con dibujo, `body` lleva la barra y la enseña.
+    const scale = codeScaleOf(building.type);
+    entry.body.scale.set(1);
     entry.stage = building.status === 'COMPLETE' ? '' : siteStage(building, now);
     if (entry.stage !== '') this.sites.add(building.id);
     const image = entry.art ? this.buildingImage(building, now) : null;
@@ -1212,7 +1216,7 @@ export class IsoScene {
         const top = -image.body.frame.height * (image.body.defaultAnchor?.y ?? 1);
         entry.body.clear();
         paintPennant(entry.body, top - 3, building.isOwn);
-        if (building.hpRatio < 1) paintHpBar(entry.body, building.hpRatio, top - 18, 22);
+        if (building.hpRatio < 1) paintHpBar(entry.body, building.hpRatio, top - 18, 36);
         return;
       }
     }
@@ -1223,13 +1227,18 @@ export class IsoScene {
       if (entry.art) entry.art.visible = false;
       if (entry.front) entry.front.visible = false;
       paintBuildingBody(entry.body, building);
+      entry.body.scale.set(scale);
       return;
     }
     ArtTextures.dress(entry.art, texture);
+    entry.art.scale.set(scale);
     const front = names.front === null ? null : (this.art?.get(names.front) ?? null);
-    if (entry.front && front) ArtTextures.dress(entry.front, front);
+    if (entry.front && front) {
+      ArtTextures.dress(entry.front, front);
+      entry.front.scale.set(scale);
+    }
     entry.body.clear();
-    if (building.hpRatio < 1) paintHpBar(entry.body, building.hpRatio, -texture.frame.height * (texture.defaultAnchor?.y ?? 1) - 2, 22);
+    if (building.hpRatio < 1) paintHpBar(entry.body, building.hpRatio, -texture.frame.height * (texture.defaultAnchor?.y ?? 1) * scale - 2, 36);
   }
 
   /**
@@ -1264,13 +1273,12 @@ export class IsoScene {
     entry.sprite.position.set(iso.x, iso.y);
     entry.sprite.visible = this.isVisible(iso.x, iso.y);
     if (entry.img) this.followShadow(entry.img, entry.sprite);
-    // La muralla rodea el 3 × 3: media por detrás de lo que guarda y media por delante.
-    const depth = depthOf(building.x, building.y);
-    this.setDepth(entry.sprite, entry.front ? depth - WALL_DEPTH : depth);
+    // La muralla rodea el bloque: media por detrás de lo que guarda y media por delante.
+    this.setDepth(entry.sprite, building.depth);
     if (entry.front) {
       entry.front.position.set(iso.x, iso.y);
       entry.front.visible = entry.sprite.visible;
-      this.setDepth(entry.front, depth + WALL_DEPTH);
+      this.setDepth(entry.front, building.frontDepth);
     }
   }
 
@@ -1302,7 +1310,7 @@ export class IsoScene {
     }
     const color = TONE_COLORS[a.tone];
     entry.outline
-      .rect(-TILE_W / 2 - 2, -TILE_H * 1.5 - 2, TILE_W + 4, TILE_H * 1.5 + 4)
+      .rect(-TILE_W * 1.5 - 2, -CITY_TOP_PX, TILE_W * 3 + 4, CITY_TOP_PX + TILE_H * 1.5 + 2)
       .stroke({ color, width: 3 });
     entry.countdown.style.fill = color;
     entry.countdown.visible = true;
@@ -1719,7 +1727,7 @@ function paintMarketBody(body: Graphics, building: Pick<SceneBuilding, 'status' 
 
 /**
  * La muralla (SPEC-SIEGE-ENGINES §4.5): su fila está en el centro, pero se pinta
- * como un anillo de piedra con almenas alrededor del 3 × 3 entero, más claro el
+ * como un anillo de piedra con almenas alrededor de 3 × 3 tiles, que quien la llama amplía al bloque, más claro el
  * propio; agrietada según su vida y, en obras, sólo el trazo.
  */
 function paintWallBody(body: Graphics, building: Pick<SceneBuilding, 'status' | 'isOwn' | 'hpRatio'>): void {

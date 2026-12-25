@@ -192,9 +192,9 @@ func TestUnaUnidadOcultaQueCruzaDeChunkSoloSeAnunciaASuDueno(t *testing.T) {
 	require.Equal(t, unit.StatusHidden, u.Status, "en reposo dentro del bosque se oculta")
 	h.rec.reset()
 
-	// Una ciudad ajena en (30,20) amuralla 29..31 × 19..21 y deja la unidad
+	// Una ciudad ajena en (28,20) amuralla 25..31 × 17..23 y deja la unidad
 	// dentro: se aparta a (32,19), en el chunk (1,0) y todavía en el bosque.
-	h.fundar(99, world.Tile{X: 30, Y: 20})
+	h.fundar(99, world.Tile{X: 28, Y: 20})
 	require.Equal(t, world.Tile{X: 32, Y: 19}, u.Tile())
 	require.Equal(t, unit.StatusHidden, u.Status, "sigue en la zona: sigue oculta")
 	h.verificarOcultamiento()
@@ -215,9 +215,9 @@ func TestUnaUnidadOcultaQueCruzaDeChunkSoloSeAnunciaASuDueno(t *testing.T) {
 	}
 }
 
-// ciudadFronteriza incorpora una ciudad propia con la zona urbana 30..32 × 9..11:
-// una unidad que entra desde (33,10), chunk (1,0), sale por el primer tile
-// libre del anillo, (29,8), en el chunk (0,0).
+// ciudadFronteriza incorpora una ciudad propia con la zona urbana 28..34 × 7..13:
+// una unidad que entra desde (35,10), chunk (1,0), sale por el primer tile
+// libre del anillo, (27,6), en el chunk (0,0).
 func ciudadFronteriza(h *harness) (*unit.Unit, int64) {
 	h.t.Helper()
 	const cityID int64 = 2
@@ -226,7 +226,7 @@ func ciudadFronteriza(h *harness) (*unit.Unit, int64) {
 		CenterX: 31, CenterY: 10, Era: city.EraStone, PopulationLimit: 20,
 		PresenceState: city.PresenceOnline,
 	})
-	u := h.ponerUnidad(10, h.playerID, world.Tile{X: 33, Y: 10}, unit.StatusIdle, 40)
+	u := h.ponerUnidad(10, h.playerID, world.Tile{X: 35, Y: 10}, unit.StatusIdle, 40)
 	h.guarnecer(u.ID, cityID, "req-entrar")
 	require.Equal(h.t, unit.StatusGarrisoned, u.Status)
 	h.rec.reset()
@@ -242,7 +242,7 @@ func TestSalirDeLaGuarnicionAOtroChunkSoloAnunciaLaTransicionAlDueno(t *testing.
 	u, _ := ciudadFronteriza(h)
 
 	h.send(simulation.UngarrisonUnit{PlayerID: h.playerID, RequestID: "req-salir", UnitID: u.ID})
-	require.Equal(t, world.Tile{X: 29, Y: 8}, u.Tile())
+	require.Equal(t, world.Tile{X: 27, Y: 6}, u.Tile())
 	require.Equal(t, unit.StatusIdle, u.Status)
 
 	assert.Equal(t, []string{
@@ -258,7 +258,7 @@ func TestSalirDeLaGuarnicionAOtroChunkSoloAnunciaLaTransicionAlDueno(t *testing.
 	vista := spawn.Payload.(protocol.EntitySpawnPayload).Unit
 	assert.Equal(t, string(unit.StatusIdle), vista.Status, "con el estado ya definitivo")
 	assert.Nil(t, vista.GarrisonCityID)
-	assert.Equal(t, [2]int32{29, 8}, [2]int32{vista.X, vista.Y})
+	assert.Equal(t, [2]int32{27, 6}, [2]int32{vista.X, vista.Y})
 
 	terceros := h.rec.byType(protocol.TypeEntitySpawn)[1]
 	assert.Equal(t, "chunk-except", terceros.Kind)
@@ -279,7 +279,7 @@ func TestUnaSalidaFallidaDevuelveLaUnidadASuChunkSoloParaElDueno(t *testing.T) {
 	h.loop.Step(h.clk.NowMs()) // la compensación vuelve por el inbox
 
 	require.Equal(t, unit.StatusGarrisoned, u.Status)
-	require.Equal(t, world.Tile{X: 33, Y: 10}, u.Tile())
+	require.Equal(t, world.Tile{X: 35, Y: 10}, u.Tile())
 
 	var transiciones, aTerceros []capturedMessage
 	h.rec.mu.Lock()

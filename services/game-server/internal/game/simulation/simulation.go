@@ -84,7 +84,7 @@ type Deps struct {
 	CombatMaxChaseTiles int32
 	// CombatGuardRadiusTiles y CombatLeashTiles son el radio de guardia y la
 	// correa de la respuesta automática (SPEC-COMBAT-RESPONSE §4). Cero: los
-	// valores por defecto, 4 y 8.
+	// valores por defecto, 6 y 8.
 	CombatGuardRadiusTiles int32
 	CombatLeashTiles       int32
 	// PillageWoodPerHit y PillageStockFloor son la madera de cada golpe de

@@ -381,7 +381,7 @@ func newHarnessConDeps(t *testing.T, pintar func(terrain []byte), ajustar func(*
 	}
 	state.AddCity(c)
 
-	spawns := []world.Tile{{X: 12, Y: 10}, {X: 8, Y: 10}, {X: 10, Y: 12}}
+	spawns := []world.Tile{{X: 14, Y: 10}, {X: 6, Y: 10}, {X: 10, Y: 14}}
 	for i, spawn := range spawns {
 		u := &unit.Unit{
 			ID: int64(i + 1), PlayerID: h.playerID, CityID: &c.ID,
@@ -427,12 +427,12 @@ func (h *harness) unitTile(id int64) world.Tile {
 // asserta el estado EXACTO en cada instante.
 func TestVerticalSliceMovimiento(t *testing.T) {
 	h := newHarness(t)
-	u := h.units[0] // en (12,10)
+	u := h.units[0] // en (14,10)
 
 	// 5 tiles de hierba en ortogonal: 5 * 600 ms = 3000 ms exactos.
 	h.send(simulation.MoveUnit{
 		PlayerID: h.playerID, RequestID: uuid.NewString(),
-		UnitID: u.ID, Target: world.Tile{X: 17, Y: 10},
+		UnitID: u.ID, Target: world.Tile{X: 19, Y: 10},
 	})
 
 	accepted := h.rec.byType(protocol.TypeUnitMoveAccepted)
@@ -451,20 +451,20 @@ func TestVerticalSliceMovimiento(t *testing.T) {
 	require.Equal(t, unit.StatusMoving, u.Status)
 
 	// Instante a instante, la posición autoritativa es exacta.
-	require.Equal(t, world.Tile{X: 12, Y: 10}, h.unitTile(u.ID))
-
-	h.advance(600 * time.Millisecond)
-	require.Equal(t, world.Tile{X: 13, Y: 10}, h.unitTile(u.ID))
-
-	h.advance(600 * time.Millisecond)
 	require.Equal(t, world.Tile{X: 14, Y: 10}, h.unitTile(u.ID))
 
-	h.advance(1200 * time.Millisecond) // t = 2400
+	h.advance(600 * time.Millisecond)
+	require.Equal(t, world.Tile{X: 15, Y: 10}, h.unitTile(u.ID))
+
+	h.advance(600 * time.Millisecond)
 	require.Equal(t, world.Tile{X: 16, Y: 10}, h.unitTile(u.ID))
+
+	h.advance(1200 * time.Millisecond) // t = 2400
+	require.Equal(t, world.Tile{X: 18, Y: 10}, h.unitTile(u.ID))
 	require.Equal(t, unit.StatusMoving, u.Status, "a 2400 ms aún no ha llegado")
 
 	h.advance(600 * time.Millisecond) // t = 3000: llegada exacta
-	require.Equal(t, world.Tile{X: 17, Y: 10}, h.unitTile(u.ID))
+	require.Equal(t, world.Tile{X: 19, Y: 10}, h.unitTile(u.ID))
 	require.Equal(t, unit.StatusIdle, u.Status)
 
 	_, stillMoving := h.state.Movement(u.ID)
@@ -473,7 +473,7 @@ func TestVerticalSliceMovimiento(t *testing.T) {
 	completed := h.rec.byType(protocol.TypeUnitMovementCompleted)
 	require.Len(t, completed, 1)
 	done := completed[0].Payload.(protocol.UnitMovementCompletedPayload)
-	require.Equal(t, protocol.Tile{X: 17, Y: 10}, done.FinalPosition)
+	require.Equal(t, protocol.Tile{X: 19, Y: 10}, done.FinalPosition)
 	require.Equal(t, m.ID, done.MovementID)
 }
 
@@ -483,34 +483,34 @@ func TestNuevaOrdenReemplazaLaAnterior(t *testing.T) {
 	u := h.units[0]
 
 	h.send(simulation.MoveUnit{PlayerID: h.playerID, RequestID: uuid.NewString(),
-		UnitID: u.ID, Target: world.Tile{X: 20, Y: 10}})
+		UnitID: u.ID, Target: world.Tile{X: 22, Y: 10}})
 	first, ok := h.state.Movement(u.ID)
 	require.True(t, ok)
 
 	h.advance(1200 * time.Millisecond) // dos tiles recorridos
-	require.Equal(t, world.Tile{X: 14, Y: 10}, h.unitTile(u.ID))
+	require.Equal(t, world.Tile{X: 16, Y: 10}, h.unitTile(u.ID))
 
 	h.rec.reset()
 	h.send(simulation.MoveUnit{PlayerID: h.playerID, RequestID: uuid.NewString(),
-		UnitID: u.ID, Target: world.Tile{X: 14, Y: 20}})
+		UnitID: u.ID, Target: world.Tile{X: 16, Y: 20}})
 
 	cancelled := h.rec.byType(protocol.TypeUnitMovementCancelled)
 	require.Len(t, cancelled, 1, "el movimiento anterior debe cancelarse")
 	c := cancelled[0].Payload.(protocol.UnitMovementCancelledPayload)
 	require.Equal(t, first.ID, c.MovementID)
 	require.Equal(t, string(movement.ReasonReplaced), c.Reason)
-	require.Equal(t, protocol.Tile{X: 14, Y: 10}, c.StoppedAt,
+	require.Equal(t, protocol.Tile{X: 16, Y: 10}, c.StoppedAt,
 		"la unidad se detiene sobre un tile completo, jamás entre dos")
 
 	second, ok := h.state.Movement(u.ID)
 	require.True(t, ok)
 	require.NotEqual(t, first.ID, second.ID)
-	require.Equal(t, world.Tile{X: 14, Y: 10}, second.Path.Origin(),
+	require.Equal(t, world.Tile{X: 16, Y: 10}, second.Path.Origin(),
 		"la ruta nueva parte de donde está realmente la unidad")
 
 	// La unidad llega al nuevo destino, no al viejo.
 	h.advance(6100 * time.Millisecond)
-	require.Equal(t, world.Tile{X: 14, Y: 20}, h.unitTile(u.ID))
+	require.Equal(t, world.Tile{X: 16, Y: 20}, h.unitTile(u.ID))
 	require.Equal(t, unit.StatusIdle, u.Status)
 }
 
@@ -529,7 +529,7 @@ func TestCancelacionExplicita(t *testing.T) {
 	require.Len(t, cancelled, 1)
 	c := cancelled[0].Payload.(protocol.UnitMovementCancelledPayload)
 	require.Equal(t, string(movement.ReasonCancelledByPlayer), c.Reason)
-	require.Equal(t, protocol.Tile{X: 15, Y: 10}, c.StoppedAt)
+	require.Equal(t, protocol.Tile{X: 17, Y: 10}, c.StoppedAt)
 
 	require.Equal(t, unit.StatusIdle, u.Status)
 	_, moving := h.state.Movement(u.ID)
@@ -537,7 +537,7 @@ func TestCancelacionExplicita(t *testing.T) {
 
 	// Y no sigue avanzando después de cancelar.
 	h.advance(5 * time.Second)
-	require.Equal(t, world.Tile{X: 15, Y: 10}, h.unitTile(u.ID))
+	require.Equal(t, world.Tile{X: 17, Y: 10}, h.unitTile(u.ID))
 }
 
 // INV-PLAYER-001: un jugador sólo puede comandar unidades propias.
@@ -674,7 +674,7 @@ func TestMoverseAlTileQueOcupaEnTransitoLaDetiene(t *testing.T) {
 	})
 	h.advance(2 * time.Second)
 	aqui := h.unitTile(u.ID)
-	require.NotEqual(t, world.Tile{X: 12, Y: 10}, aqui, "ya ha salido")
+	require.NotEqual(t, world.Tile{X: 14, Y: 10}, aqui, "ya ha salido")
 	h.rec.reset()
 
 	h.send(simulation.MoveUnit{
@@ -778,7 +778,7 @@ func TestElMovimientoContinuaConElJugadorDesconectado(t *testing.T) {
 		UnitID: u.ID, Target: world.Tile{X: 22, Y: 10}})
 
 	h.advance(600 * time.Millisecond)
-	require.Equal(t, world.Tile{X: 13, Y: 10}, h.unitTile(u.ID))
+	require.Equal(t, world.Tile{X: 15, Y: 10}, h.unitTile(u.ID))
 
 	h.send(simulation.PlayerDisconnected{PlayerID: h.playerID, SessionID: sesion})
 
@@ -952,7 +952,7 @@ func TestVolcadoPeriodicoNoOcurreEnCadaTick(t *testing.T) {
 	// llega queda sucia y se vuelca. Una que siguiera en marcha no se volcaría
 	// (INV-PERSIST-004).
 	h.send(simulation.MoveUnit{PlayerID: h.playerID, RequestID: uuid.NewString(),
-		UnitID: h.units[0].ID, Target: world.Tile{X: 14, Y: 10}})
+		UnitID: h.units[0].ID, Target: world.Tile{X: 16, Y: 10}})
 
 	// 60 ticks: con un volcado cada 50 ticks debe haber exactamente uno.
 	h.advance(6 * time.Second)
@@ -995,10 +995,10 @@ func TestSnapshotIncluyeElMovimientoEnCurso(t *testing.T) {
 	u := h.units[0]
 
 	h.send(simulation.MoveUnit{PlayerID: h.playerID, RequestID: uuid.NewString(),
-		UnitID: u.ID, Target: world.Tile{X: 20, Y: 10}})
+		UnitID: u.ID, Target: world.Tile{X: 22, Y: 10}})
 	h.advance(1200 * time.Millisecond)
 
-	chunks := h.state.World().ChunksInRadius(world.Tile{X: 14, Y: 10}, 1)
+	chunks := h.state.World().ChunksInRadius(world.Tile{X: 16, Y: 10}, 1)
 	snap := h.sim.BuildSnapshot(h.playerID, chunks, h.clk.NowMs(), false)
 
 	var found *protocol.UnitView
@@ -1009,8 +1009,8 @@ func TestSnapshotIncluyeElMovimientoEnCurso(t *testing.T) {
 	}
 	require.NotNil(t, found, "la unidad en movimiento debe aparecer en el snapshot")
 	require.NotNil(t, found.Movement, "y debe traer su polilínea para que el cliente interpole")
-	require.Equal(t, protocol.Tile{X: 20, Y: 10}, found.Movement.Target)
-	require.EqualValues(t, 14, found.X, "la posición del snapshot es la autoritativa de ahora mismo")
+	require.Equal(t, protocol.Tile{X: 22, Y: 10}, found.Movement.Target)
+	require.EqualValues(t, 16, found.X, "la posición del snapshot es la autoritativa de ahora mismo")
 }
 
 // INV-UNIT-005 tras una caída: una unidad que llega MOVING sin ningún

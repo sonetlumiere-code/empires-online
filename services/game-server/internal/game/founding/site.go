@@ -21,8 +21,8 @@ import (
 type Site struct {
 	// Center es el tile central, donde se alza el Centro Urbano.
 	Center world.Tile
-	// Blocked es el rectángulo que ocupa la zona urbana amurallada.
-	MinX, MinY, MaxX, MaxY int32
+	// Urban es el rectángulo que ocupa la zona urbana amurallada.
+	Urban world.Rect
 	// Spawns son los tiles donde nacen los aldeanos iniciales.
 	Spawns []world.Tile
 }
@@ -33,8 +33,9 @@ const (
 	// propiedad de la ciudad y vive en su dominio, para que la fundación, la capa
 	// de ocupación y las condiciones de guarnición no puedan discrepar.
 	townCenterRadius = city.UrbanRadius
-	// clearRadius: alrededor debe haber terreno despejado para la zona amurallada.
-	clearRadius int32 = 3
+	// clearRadius: alrededor debe haber terreno despejado para la zona amurallada
+	// y su anillo de nacimiento, un 9 × 9 (RN-CITY-003, RN-SCALE-008).
+	clearRadius = city.SpawnRadius
 	// spawnRadius: distancia a la que nacen los aldeanos, justo fuera de la
 	// muralla. Vive en la ciudad por la misma razón que el radio urbano: el
 	// depósito de la madera y el nacimiento de un aldeano entrenado usan el
@@ -156,10 +157,7 @@ func CheckSite(w *world.World, center world.Tile, existing []world.Tile, village
 	}
 	return Site{
 		Center: center,
-		MinX:   center.X - townCenterRadius,
-		MinY:   center.Y - townCenterRadius,
-		MaxX:   center.X + townCenterRadius,
-		MaxY:   center.Y + townCenterRadius,
+		Urban:  city.UrbanRectAt(center),
 		Spawns: spawns,
 	}, nil
 }
@@ -196,10 +194,7 @@ func spiral(w *world.World, existing []world.Tile, seed uint64, villagers int, h
 			}
 			return Site{
 				Center: candidate,
-				MinX:   candidate.X - townCenterRadius,
-				MinY:   candidate.Y - townCenterRadius,
-				MaxX:   candidate.X + townCenterRadius,
-				MaxY:   candidate.Y + townCenterRadius,
+				Urban:  city.UrbanRectAt(candidate),
 				Spawns: spawns,
 			}, true
 		}
@@ -357,7 +352,7 @@ var fourNeighbours = [4][2]int32{{0, -1}, {-1, 0}, {1, 0}, {0, 1}}
 //
 // Búsqueda en anchura desde el anillo de nacimiento —que el entorno despejado
 // ya garantiza transitable— por tiles que pasan IsWalkable, sin entrar en el
-// 3 × 3 de la zona urbana. Recorre como mucho 17 × 17 tiles, en orden fijo.
+// bloque de la zona urbana. Recorre como mucho 17 × 17 tiles, en orden fijo.
 func hasReachableForest(w *world.World, center world.Tile, hasWood HasWood) bool {
 	found := 0
 	side := 2*forestRadius + 1

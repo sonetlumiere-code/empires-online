@@ -45,16 +45,16 @@ func TestLaCasaTieneLosValoresDelCatalogo(t *testing.T) {
 	assert.True(t, errors.Is(err, ErrUnknownType))
 }
 
-// RN-ECON-007: los ocho tiles del 3×3 que no son el centro, y ninguno más.
-func TestSoloSeConstruyeEnLosOchoHuecosDeLaZonaUrbana(t *testing.T) {
+// RN-ECON-007, RN-SCALE-003: las ocho anclas de los huecos, y ningún otro tile,
+// tampoco los demás de un hueco.
+func TestSoloSeConstruyeEnElAnclaDeUnHueco(t *testing.T) {
 	c := ciudad()
 	huecos := 0
-	for y := int32(7); y <= 13; y++ {
-		for x := int32(7); x <= 13; x++ {
+	for y := int32(5); y <= 15; y++ {
+		for x := int32(5); x <= 15; x++ {
 			err := CanPlace(c, world.Tile{X: x, Y: y}, nil)
-			dentro := x >= 9 && x <= 11 && y >= 9 && y <= 11
-			centro := x == 10 && y == 10
-			if dentro && !centro {
+			enEje := func(v int32) bool { return v == 8 || v == 10 || v == 12 }
+			if enEje(x) && enEje(y) && (x != 10 || y != 10) {
 				assert.NoError(t, err, "(%d,%d)", x, y)
 				huecos++
 				continue
@@ -65,17 +65,72 @@ func TestSoloSeConstruyeEnLosOchoHuecosDeLaZonaUrbana(t *testing.T) {
 	assert.Equal(t, 8, huecos, "ocho huecos por ciudad bastan para el tope de STONE_AGE")
 }
 
-func TestUnTileConEdificioNoAdmiteOtro(t *testing.T) {
-	ocupado := world.Tile{X: 9, Y: 9}
+// INV-CITY-027: se encarga en todos los tiles donde CanPlace deja, uno detrás de
+// otro; los edificios que quedan en pie no comparten ningún tile, no tocan el
+// centro urbano y no se salen del bloque.
+func TestDosEdificiosEnPieNoComparteNingunTile(t *testing.T) {
+	c := ciudad()
+	enPie := map[world.Tile]bool{}
+	dueno := map[world.Tile]world.Tile{}
+	for _, at := range world.RectAround(c.Center(), 6).Tiles() {
+		if CanPlace(c, at, func(x world.Tile) bool { return enPie[x] }) != nil {
+			continue
+		}
+		enPie[at] = true
+		b := Building{Type: TypeHouse, X: at.X, Y: at.Y, Status: StatusComplete}
+		for _, x := range b.Footprint(c).Tiles() {
+			otro, repetido := dueno[x]
+			assert.False(t, repetido, "%s es de los edificios de %s y %s", x, otro, at)
+			assert.True(t, c.Occupies(x.X, x.Y), "%s se sale del bloque", x)
+			assert.False(t, city.CenterRectAt(c.Center()).Contains(x), "%s es del centro urbano", x)
+			dueno[x] = at
+		}
+	}
+	assert.Len(t, enPie, 8)
+	assert.Len(t, dueno, 49-9, "los ocho huecos cubren todo menos el centro")
+}
+
+// RN-SCALE-004: la huella de un edificio es su hueco, y la de la muralla, el
+// bloque. Todos los huecos y la muralla están a 1 de algún tile del anillo.
+func TestLaHuellaDeUnEdificioEsSuHueco(t *testing.T) {
+	c := ciudad()
+	lado := Building{Type: TypeHouse, X: 10, Y: 8}
+	assert.Equal(t, world.Rect{MinX: 9, MinY: 7, MaxX: 11, MaxY: 8}, lado.Footprint(c))
+	esquina := Building{Type: TypeCastle, X: 12, Y: 12}
+	assert.Equal(t, world.Rect{MinX: 12, MinY: 12, MaxX: 13, MaxY: 13}, esquina.Footprint(c))
+	muralla := Building{Type: TypeWall, X: 10, Y: 10}
+	assert.Equal(t, world.Rect{MinX: 7, MinY: 7, MaxX: 13, MaxY: 13}, muralla.Footprint(c))
+	fuera := Building{Type: TypeHouse, X: 11, Y: 10}
+	assert.Equal(t, world.RectAround(fuera.Tile(), 0), fuera.Footprint(c), "una fila sin ancla ocupa su tile")
+}
+
+// RN-SCALE-007: desde cualquier hueco, el castillo alcanza todo el anillo de su
+// ciudad; con uno menos no llegaría al lado contrario.
+func TestElCastilloAlcanzaTodoElAnilloDesdeCualquierHueco(t *testing.T) {
+	def, err := Lookup(TypeCastle)
+	require.NoError(t, err)
+	c := ciudad()
+	for _, s := range c.Slots() {
+		castillo := Building{Type: TypeCastle, X: s.Anchor.X, Y: s.Anchor.Y}
+		lejos := int32(0)
+		for _, x := range c.UrbanRect().Grow(1).Tiles() {
+			lejos = max(lejos, castillo.Footprint(c).DistanceTo(x))
+		}
+		assert.Equal(t, def.AttackRange, lejos, "castillo en %s", s.Anchor)
+	}
+}
+
+func TestUnHuecoConEdificioNoAdmiteOtro(t *testing.T) {
+	ocupado := world.Tile{X: 8, Y: 8}
 	err := CanPlace(ciudad(), ocupado, func(t world.Tile) bool { return t == ocupado })
 	assert.True(t, errors.Is(err, ErrInvalidSite))
-	assert.NoError(t, CanPlace(ciudad(), world.Tile{X: 11, Y: 9}, func(t world.Tile) bool { return t == ocupado }))
+	assert.NoError(t, CanPlace(ciudad(), world.Tile{X: 12, Y: 8}, func(t world.Tile) bool { return t == ocupado }))
 }
 
 // RN-ECON-007: el orden de las respuestas. La propiedad va primero y una
 // ciudad ajena se responde igual que una que no existe.
 func TestCanBuildRespondeEnOrden(t *testing.T) {
-	hueco := world.Tile{X: 9, Y: 10}
+	hueco := world.Tile{X: 8, Y: 10}
 
 	_, err := CanBuild(nil, dueno, TypeHouse, hueco, nil, nil, madera(100))
 	assert.True(t, errors.Is(err, ErrCityNotFound))
@@ -177,7 +232,7 @@ func TestElTallerTieneLosValoresDelCatalogo(t *testing.T) {
 // RN-GOODS-003: el taller pide Bronce y no admite otro en pie; después, el
 // sitio y los dos recursos.
 func TestElTallerPideBronceYEsUnico(t *testing.T) {
-	hueco := world.Tile{X: 9, Y: 10}
+	hueco := world.Tile{X: 8, Y: 10}
 	bronce := ciudad()
 	bronce.Era = city.EraBronze
 	ninguno := func(Type) bool { return false }
@@ -189,7 +244,7 @@ func TestElTallerPideBronceYEsUnico(t *testing.T) {
 	assert.ErrorIs(t, err, ErrInvalidSite, "uno por ciudad")
 	_, err = CanBuild(bronce, dueno, TypeWorkshop, hueco, nil, ninguno, recursos(100, 49))
 	assert.ErrorIs(t, err, economy.ErrInsufficientResources)
-	_, err = CanBuild(bronce, dueno, TypeHouse, world.Tile{X: 11, Y: 10}, nil, uno, recursos(30, 0))
+	_, err = CanBuild(bronce, dueno, TypeHouse, world.Tile{X: 12, Y: 10}, nil, uno, recursos(30, 0))
 	assert.NoError(t, err, "la casa no es única")
 
 	def, err := CanBuild(bronce, dueno, TypeWorkshop, hueco, nil, ninguno, recursos(100, 50))
@@ -215,7 +270,7 @@ func TestElCastilloTieneLosValoresDelCatalogo(t *testing.T) {
 	assert.True(t, def.CanShoot())
 	assert.Equal(t, int32(10), def.AttackDamage)
 	assert.Equal(t, int64(2_000), def.AttackIntervalMs)
-	assert.Equal(t, int32(5), def.AttackRange)
+	assert.Equal(t, int32(6), def.AttackRange, "SPEC-CITY-SCALE Q4")
 	for _, t2 := range []Type{TypeHouse, TypeWorkshop} {
 		d, err := Lookup(t2)
 		require.NoError(t, err)
@@ -226,7 +281,7 @@ func TestElCastilloTieneLosValoresDelCatalogo(t *testing.T) {
 // RN-CASTLE-002 e INV-ECON-012: el castillo pide la Edad de los Castillos y no
 // admite otro en pie; después, el sitio y los dos recursos.
 func TestElCastilloPideCastillosYEsUnico(t *testing.T) {
-	hueco := world.Tile{X: 9, Y: 10}
+	hueco := world.Tile{X: 8, Y: 10}
 	ninguno := func(Type) bool { return false }
 	uno := func(t Type) bool { return t == TypeCastle }
 	en := func(e city.Era) *city.City {
@@ -270,7 +325,7 @@ func TestElMercadoTieneLosValoresDelCatalogo(t *testing.T) {
 
 // RN-MARKET-001: el mercado pide la Edad de Bronce y no admite otro en pie.
 func TestElMercadoPideBronceYEsUnico(t *testing.T) {
-	hueco := world.Tile{X: 9, Y: 10}
+	hueco := world.Tile{X: 8, Y: 10}
 	ninguno := func(Type) bool { return false }
 	uno := func(t Type) bool { return t == TypeMarket }
 	en := func(e city.Era) *city.City {

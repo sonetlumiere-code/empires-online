@@ -3,7 +3,7 @@ import { v1 } from '@empires-online/protocol';
 
 import { worldToIso } from '../iso';
 import { ATLAS_PAD, ATLAS_WIDTH, layout, paintAtlas, type AtlasCtx } from './atlas';
-import { BUILDING_ART, buildingArt, cityArt, stateOf } from './buildingArt';
+import { BUILDING_ART, CODE_SCALE, buildingArt, cityArt, stateOf } from './buildingArt';
 import { BUILDINGS, CATALOG, DECOR, OWNERS, STATES, TERRAINS, VARIANTS, buildingName, decorName, paint, terrainName } from './catalog';
 import { PALETTE } from './draw';
 import { ROCKS_PER_TILE, TERRAIN_ART, TREES_PER_TILE, decorMesh, decorOf, standing, terrainMesh, tileHash, waveMesh } from './chunkMesh';
@@ -335,6 +335,31 @@ describe('los edificios', () => {
 
   it('RN-LOOK-001: un tipo sin dibujo lo dice, para que la escena pinte la silueta', () => {
     expect(buildingArt({ type: 'LIGHTHOUSE', status: 'COMPLETE', hpRatio: 1, isOwn: true, completesAtMs: NOW }, NOW)).toBeNull();
+  });
+});
+
+describe('el dibujo por código ampliado a su hueco (SPEC-CITY-SCALE §4.8)', () => {
+  // Por la izquierda: a la derecha va la sombra, que sí se sale.
+  const left = (b: (typeof BUILDINGS)[number]) => {
+    const f = fakeCtx();
+    paint(f.g, buildingName(b, 'own', 'ok'));
+    return -f.box.minX * CODE_SCALE[b];
+  };
+
+  it('los edificios llenan 2 × 2 tiles y el centro urbano 3 × 3, sin salirse', () => {
+    for (const [b, tiles] of [['house', 2], ['workshop', 2], ['market', 2], ['castle', 2], ['city', 3]] as const) {
+      expect(left(b), b).toBeLessThanOrEqual(tiles * 32);
+      expect(left(b), b).toBeGreaterThan(tiles * 32 * 0.85);
+    }
+  });
+
+  it('la muralla rodea el bloque de 7 × 7: su esquina, en el borde', () => {
+    // La torre de la esquina es el centro de su trazo: 4,5 unidades por cada eje.
+    for (const b of ['wallBack', 'wallFront'] as const) {
+      const half = 7 * 32;
+      expect(left(b), b).toBeGreaterThanOrEqual(half);
+      expect(left(b), b).toBeLessThan(half + 32);
+    }
   });
 });
 

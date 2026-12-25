@@ -107,7 +107,8 @@ func run() error {
 	}
 	centros := make([]world.Tile, 0, len(existentes))
 	for _, c := range existentes {
-		w.SetBlocked(c.CenterX-1, c.CenterY-1, c.CenterX+1, c.CenterY+1, true)
+		urbana := c.UrbanRect()
+		w.SetBlocked(urbana.MinX, urbana.MinY, urbana.MaxX, urbana.MaxY, true)
 		centros = append(centros, world.Tile{X: c.CenterX, Y: c.CenterY})
 	}
 
@@ -183,7 +184,7 @@ func run() error {
 		}); err != nil {
 			return fmt.Errorf("crear %s: %w", nombre, err)
 		}
-		w.SetBlocked(site.MinX, site.MinY, site.MaxX, site.MaxY, true)
+		w.SetBlocked(site.Urban.MinX, site.Urban.MinY, site.Urban.MaxX, site.Urban.MaxY, true)
 		centros = append(centros, site.Center)
 		jugadores = append(jugadores, sembrado{nombre, site.Center})
 		fmt.Printf("  + %-10s ciudad en (%d,%d)\n", nombre, site.Center.X, site.Center.Y)
@@ -195,7 +196,7 @@ func run() error {
 		return err
 	}
 	nombres := make(map[string]bool, len(actuales))
-	ocupado := make([]devseed.Rect, 0, len(actuales)+len(centros))
+	ocupado := make([]world.Rect, 0, len(actuales)+len(centros))
 	for _, z := range actuales {
 		nombres[z.Name] = true
 		ocupado = append(ocupado, devseed.ZoneRect(z))
