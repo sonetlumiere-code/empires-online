@@ -1381,8 +1381,9 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 
 > **Las imágenes (2026-12-23, [SPEC-WORLD-SPRITES](../specs/world-sprites.md), E47).** El catálogo tiene dos fuentes:
 > el dibujo por código de siempre y los atlas de imagen de `public/art/` (un PNG y un JSON por atlas, listados en
-> `index.json` con su procedencia). Están apagados: sólo con `?arte=imagen` en la dirección (`imagesEnabled`, que lee
-> `GameCanvas` y pasa a `IsoScene` como `SceneOptions.images`) la escena pide el índice y, a la vez, los atlas de
+> `index.json` con su procedencia). Están apagados (`IMAGES_BY_DEFAULT`, `art/imageLoad.ts`): `?arte=imagen` en la
+> dirección los enciende y `?arte=codigo` los apaga el día que pasen a verse sin pedirlos (`imagesEnabled`, que lee
+> `GameCanvas` y pasa a `IsoScene` como `SceneOptions.images`). Encendidos, la escena pide el índice y, a la vez, los atlas de
 > edificios y adornos (`ImageArtLoader`, `art/imageLoad.ts`; los de unidades, abajo, en E49); apagado no pide nada y la escena es la de E46. Lo puro va sin Pixi: los nombres
 > y lo que necesita cada tipo (`art/imageNames.ts`), la validación del índice y de cada JSON y el catálogo de lo que
 > llegó (`art/imageAtlas.ts`), y la dirección de ocho, la animación, el tinte y el cadáver (`art/imageFrames.ts`).
@@ -1406,17 +1407,26 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 > El dibujo por código se amplía al pintarlo (`CODE_SCALE`, `art/buildingArt.ts`): ×2 la casa, el taller y el mercado,
 > ×1,45 el castillo, ×2,25 el centro urbano y ×7/3 la muralla. Las imágenes van a su tamaño, sin ampliar:
 > la casa y el mercado con sus seis estados y el centro urbano (`paintCity`) con uno, porque ni se construye ni se daña.
-> El nombre, la cuenta atrás y el contorno del asalto se colocan según lo alto de lo pintado (`CityEntry.top`). La torre
+> El nombre, la cuenta atrás y el contorno del asalto se colocan según lo alto del centro urbano pintado
+> (`CityEntry.top`); el contorno (`assaultOutline`) rodea el bloque entero. La torre
 > del centro urbano tapa en parte los huecos del fondo; el clic sale del tile y no del dibujo, así que siguen pulsándose.
 
 > **Los edificios que faltan (2026-12-25, [SPEC-BUILDING-SPRITES](../specs/building-sprites.md), E50).** El castillo y
-> el taller tienen imagen con los seis estados de siempre (`IMAGE_BUILDINGS`, `art/imageNames.ts`); la muralla sigue por
-> código. Cada edificio con imagen lleva una sola enseña, la del cliente, con su forma según el dueño. Un fotograma
+> el taller tienen imagen con los seis estados de siempre (`IMAGE_BUILDINGS`, `art/imageNames.ts`), y la
+> muralla también. Cada edificio con imagen lleva una sola enseña, la del cliente, con su forma según el dueño. Un fotograma
 > puede decir dónde va: `fx` y `fy`, en píxeles del recorte como el ancla (`ImageFrame.flag`), son la punta del mástil
 > del modelo, y el paño cuelga de ahí sin otra asta; sin ellos, va con su asta centrada sobre lo más alto de la imagen.
 > La geometría está en `src/render/buildingPlace.ts`, sin Pixi: la enseña (`pennantOf`), la barra de vida, por encima de
 > la imagen y de la enseña (`buildingBarTop`), y la altura de la que sale el disparo de un castillo con imagen
 > (`shotHeight`, la corona de la torre); el del dibujo por código sale de donde salía.
+>
+> **La muralla** son dos imágenes, `wallBack` y `wallFront`, de un solo tipo con doce nombres: sin las dos mitades
+> enteras va por código. `buildingImage` da la del fondo y `buildingFrontImage`, la del frente, siempre en el mismo
+> estado. Cada una es un contenedor de `entityLayer` con su máscara y su sombra, anclado en el centro del bloque: la del
+> fondo, en `SceneBuilding.depth`, detrás de toda la ciudad, y la del frente (`BuildingEntry.front`), en `frontDepth`,
+> delante. Todo cabe en la franja de profundidad de la ciudad, así que el orden de las unidades de fuera no cambia. La
+> enseña y la barra de vida son únicas y van en la del frente, sobre la puerta (`wallBar`). El clic sigue saliendo de la
+> huella (`buildingAt`).
 
 > **Las unidades con imágenes (2026-12-25, [SPEC-UNIT-SPRITES](../specs/unit-sprites.md), E49).** Las ocho unidades
 > tienen sus nombres y sus fotogramas por dirección en `IMAGE_UNIT_FRAMES` (`art/imageNames.ts`), la misma tabla que

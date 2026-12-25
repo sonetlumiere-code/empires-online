@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { parseAtlas, parseIndex, type ImageAtlas, type IndexEntry } from './imageAtlas';
-import { IMAGE_KINDS, kindOfImage, unitKind } from './imageNames';
+import { IMAGE_KINDS, buildingKind, kindOfImage, unitKind } from './imageNames';
 import { buildingAt } from '../../state/economy';
 import { screenToTile, worldToIso, worldToScreen, type Camera } from '../iso';
 import { ZOOM_STEPS } from '../zoom';
@@ -48,6 +48,7 @@ describe('los atlas de imagen del repo (RN-LOOK-013)', () => {
 
   it('cada atlas valida, su imagen existe y mide lo que dice, y sus tipos están completos (RN-LOOK-008)', () => {
     if (!index.ok) return;
+    const common: string[] = [];
     for (const a of index.value.atlases) {
       const p = parseAtlas(read(a.json));
       expect(p.ok ? [] : p.errors, a.id).toEqual([]);
@@ -64,9 +65,12 @@ describe('los atlas de imagen del repo (RN-LOOK-013)', () => {
       for (const kind of kinds) {
         // Sin `unitType` se descargaría al encender, esté o no a la vista (RN-LOOK-019).
         expect(kind?.startsWith('unit.'), `${a.id}: un atlas de unidad sin su unitType`).toBe(false);
-        const missing = (IMAGE_KINDS.get(kind ?? '') ?? []).filter((n) => !atlas.frames.has(n));
-        expect(missing, `${a.id}: a ${kind} le faltan nombres`).toEqual([]);
       }
+      common.push(...atlas.frames.keys());
+    }
+    // Un edificio puede venir en varios atlas (la muralla): entre todos, enteros y sin repetir.
+    for (const kind of new Set(common.map(kindOfImage))) {
+      expect(common.filter((n) => kindOfImage(n) === kind).sort(), `a ${kind} le faltan o le sobran nombres`).toEqual([...(IMAGE_KINDS.get(kind ?? '') ?? [])].sort());
     }
   });
 
@@ -85,6 +89,20 @@ describe('los atlas de imagen del repo (RN-LOOK-013)', () => {
         expect(flag, name).toEqual({ x: fx, y: fy });
         expect(name.startsWith('img.building.') && fx! >= 0 && fx! < w && fy! >= 0 && fy! < h, name).toBe(true);
       }
+    }
+  });
+
+  it('la muralla, cuando está: la enseña, sólo en la mitad del frente, y ninguna torre por encima del centro urbano (SPEC-BUILDING-SPRITES §4.3)', () => {
+    if (!index.ok) return;
+    const frames = index.value.atlases.filter((a) => a.unitType === undefined).flatMap((a) => {
+      const p = parseAtlas(read(a.json));
+      return p.ok ? [...p.value.frames].map(([name, f]) => ({ name, flag: f.flag, top: f.ay / p.value.resolution })) : [];
+    });
+    const city = frames.find((f) => kindOfImage(f.name) === buildingKind('city'));
+    // El nombre y la cuenta atrás van sobre el centro urbano: la muralla no llega a ellos.
+    for (const f of frames.filter((x) => kindOfImage(x.name) === buildingKind('wall'))) {
+      expect(f.flag !== null, f.name).toBe(f.name.startsWith('img.building.wallFront.'));
+      expect(f.top, f.name).toBeLessThan(city?.top ?? 0);
     }
   });
 

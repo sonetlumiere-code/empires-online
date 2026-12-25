@@ -4,7 +4,7 @@
  */
 import { v1 } from '@empires-online/protocol';
 
-import { depthOf, type Point, type Tile } from './iso';
+import { TILE_H, TILE_W, depthOf, type Point, type Tile } from './iso';
 
 /**
  * Lo que separa, en profundidad, dos unidades de `x + y` dentro de una ciudad. Toda la ciudad
@@ -42,6 +42,17 @@ export function buildingPlace(type: string, anchor: Tile, center: Tile | null): 
   }
   const depth = inCity(center, rect.maxDx + rect.maxDy);
   return { x: center.x + (rect.minDx + rect.maxDx) / 2, y: center.y + (rect.minDy + rect.maxDy) / 2, depth, frontDepth: depth };
+}
+
+/**
+ * El contorno de una ciudad bajo asalto (SPEC-ASSAULT-MAP §4.2), en píxeles de escena desde su
+ * centro: el recuadro del bloque entero, con medio tile de más, por fuera de la muralla, y hasta
+ * lo alto del centro urbano pintado (`top`).
+ */
+export function assaultOutline(top: number): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
+  const side = v1.CITY_LAYOUT.urbanRadius + 1;
+  const up = Math.max(top, side * TILE_H);
+  return { x: -side * TILE_W, y: -up, w: 2 * side * TILE_W, h: up + side * TILE_H };
 }
 
 /** Los tiles del bloque urbano: sin árboles ni rocas. */

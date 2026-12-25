@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildingBarTop, imagePlace, pennantOf, shotHeight, topWithPennant, type ImagePlace } from './buildingPlace';
+import { buildingBarTop, imagePlace, pennantOf, shotHeight, topWithPennant, wallBar, type ImagePlace } from './buildingPlace';
 
 /** Con mástil, su punta a la izquierda del ancla y en lo más alto; sin él, sólo lo alto. */
 const masted: ImagePlace = { top: -120, flag: { x: -22, y: -120 } };
@@ -57,6 +57,15 @@ describe('la enseña de un edificio con imagen (RN-LOOK-022, SPEC-BUILDING-SPRIT
       expect(topWithPennant(image)).toBeLessThanOrEqual(image.top);
     }
     expect(buildingBarTop(masted), 'pegada a la imagen si la enseña no sobresale').toBe(-125);
+  });
+
+  it('la barra de la muralla va sobre su puerta, encima de la enseña, y no sobre el centro ni sobre las torres', () => {
+    // La mitad del frente: la puerta en su lado izquierdo, y las torres de los lados más altas.
+    const front: ImagePlace = { top: -60, flag: { x: -112, y: 6 } };
+    const bar = wallBar(front);
+    expect(bar.x).toBe(-112);
+    for (const isOwn of [true, false]) expect(bar.y + 3).toBeLessThan(Math.min(...pennantOf(front, isOwn).cloth.map((q) => q.y)));
+    expect(bar.y, 'junto a la enseña, no en lo alto de las torres').toBe(1);
   });
 
   it('el disparo del castillo sale de la torre: dentro de la imagen, por debajo del chapitel (SPEC-CASTLE-AGE §4.7)', () => {

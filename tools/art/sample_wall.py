@@ -1,6 +1,6 @@
 """Las muestras de la muralla y de las enseñas (SPEC de «el resto de los edificios con imágenes»).
 
-    blender -b -P tools/art/sample_wall.py -- [variantes] [estados] [ensenas] [pesos] [completa] [--solo A] [--rapida ok] [--rehacer]
+    blender -b -P tools/art/sample_wall.py -- [variantes] [estados] [ensenas] [pesos] [completa] [publicada] [--solo A] [--rapida ok] [--rehacer]
 
 Sin nombres de hoja, todas. Escribe en tools/art/out/samples-e50/. `--solo`: una variante; `--rapida`: una
 ciudad con la variante y el estado dados, en `prueba.png`; los recortes quedan en una caché (out/tmp), que se
@@ -8,6 +8,7 @@ tira sola al cambiar los modelos y a mano con `--rehacer`. Se compone como el cl
 detrás de la muralla, los edificios de atrás adelante, la mitad de delante y las unidades de fuera.
 """
 import hashlib
+import json
 import math
 import os
 import pickle
@@ -172,9 +173,9 @@ def variants(only=None):
 
 
 def states(variant):
-    names = {'site2': 'En obras', 'ok': 'Entera', 'worn': 'Dañada', 'ruin': 'En ruinas (ya no protege)'}
+    names = {'site': 'En obras, 1', 'site2': 'En obras, 2', 'site3': 'En obras, 3', 'ok': 'Entera', 'worn': 'Dañada', 'ruin': 'En ruinas (ya no protege)'}
     rows = []
-    for some in (('ok', 'site2'), ('worn', 'ruin')):
+    for some in (('site', 'site2'), ('site3', 'ok'), ('worn', 'ruin')):
         row = []
         for s in some:
             row += [one_city(variant, s, city=city, title=names[s] if not city else None, units=city) for city in (False, True)]
@@ -185,7 +186,7 @@ def states(variant):
 
 
 def weights(variant):
-    """El tamaño y el peso de cada mitad en `ok` y en los cuatro estados (color, máscara y sombra), en color completo y con paleta."""
+    """El tamaño y el peso de cada mitad en `ok` y en los seis estados (color, máscara y sombra), en color completo y con paleta."""
     ws = wall.frames(variant, wall.STATES)
     tmp = os.path.join(S.TMP, 'peso.png')
 
@@ -195,7 +196,7 @@ def weights(variant):
         pack.write_png_indexed(tmp, *pack.quantize(atlas))
         return full, os.path.getsize(tmp) / 1024
     for half, fr in ws.items():
-        for tag, some in (('ok', [f for f in fr if f.name.endswith('.ok')]), ('los 4 estados', fr)):
+        for tag, some in (('ok', [f for f in fr if f.name.endswith('.ok')]), ('los 6 estados', fr)):
             # Si no cabe en 2048 × 2048, se reparte en varios atlas, sin partir un estado.
             for part, atlas, meta in pack.pack_split(some, f'wall-{half}', lambda n: n):
                 full, pal = weigh(atlas)
@@ -323,6 +324,53 @@ def complete(best=0):
     SM.save('ciudad-completa-ajena', full_city(best, RED, f'Castillo {"AB"[best]} · ajena'))
 
 
+# ── Lo publicado ──
+
+def _published():
+    """{fotograma: (atlas, entrada)} de los atlas de edificios del juego, ya con paleta."""
+    out = {}
+    for name in sorted(os.listdir(SM.ART)):
+        if name.endswith('.json') and name != 'index.json':
+            with open(os.path.join(SM.ART, name)) as fh:
+                out.update({n: (name[:-5], e) for n, e in json.load(fh)['frames'].items() if n.startswith('img.building.')})
+    return out
+
+
+def published():
+    """La ciudad en sus seis estados, compuesta desde los PNG publicados y con la enseña en su punto; y un trozo a x3."""
+    index = _published()
+    rows, zooms = [], []
+    states_ = wall.STATES
+    for own in (True, False):
+        team, row = (BLUE if own else RED), []
+        for state in states_:
+            sh = _sheet(CITY_W, CITY_H, CITY_CX, CITY_CY)
+            flags = []
+
+            def at(name, x, y, order):
+                atlas, e = index[name]
+                sh.put(SM.pilot(atlas, name), x, y, -(x + y) - order * 1e-3)
+                if 'fx' in e:
+                    px, py = sh.at(x, y)
+                    flags.append((px + e['fx'] - e['ax'], py + e['fy'] - e['ay']))
+            at(f'img.building.wallBack.{state}', 0, 0, -100)
+            at(f'img.building.wallFront.{state}', 0, 0, 100)
+            for kind, x, y in TOWN:
+                at(f'img.building.{kind}.{"ok" if kind == "city" else state}', x, y, -(x + y) + (3 if kind == 'city' else 2))
+            rgb = sh.finish(team)
+            for x, y in flags:
+                pennant(rgb, x, y + 5 + 9 * 2 * 1.7, own, team, 1.7, pole=False)
+            sh.label(state, 18, 14, 26)
+            row.append(rgb)
+            if own and state in ('ok', 'ruin'):
+                zooms.append(np.concatenate([rgb[470:790, 180:560], rgb[470:790, 720:1100]], axis=1).repeat(3, 0).repeat(3, 1))
+        rows += [_join(row[:3], 1), _join(row[3:], 1)]
+    SM.save('publicada', _join(rows[:2], 0))
+    SM.save('publicada-ajena', _join(rows[2:], 0))
+    for name, z in zip(('entera', 'ruina'), zooms):
+        SM.save(f'publicada-x3-{name}', z)
+
+
 def main():
     global FRESH
     args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -335,7 +383,7 @@ def main():
     if quick:
         SM.save('prueba', one_city(only or RECOMMENDED, quick, city='--sola' not in args))
         return
-    which = [a for a in args if a in ('variantes', 'estados', 'ensenas', 'pesos', 'completa')] or ['variantes', 'estados', 'ensenas', 'pesos', 'completa']
+    which = [a for a in args if a in ('variantes', 'estados', 'ensenas', 'pesos', 'completa', 'publicada')] or ['variantes', 'estados', 'ensenas', 'pesos', 'completa']
     if 'variantes' in which:
         variants(only)
     if 'estados' in which:
@@ -344,6 +392,8 @@ def main():
         ensigns()
     if 'completa' in which:
         complete()
+    if 'publicada' in which:
+        published()
     if 'pesos' in which:
         weights(only or RECOMMENDED)
 

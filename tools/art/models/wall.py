@@ -18,7 +18,8 @@ import scene as S
 from models import kit
 from models.kit import UP, Kit
 
-STATES = ('site2', 'ok', 'worn', 'ruin')
+STATES = ('site', 'site2', 'site3', 'ok', 'worn', 'ruin')
+ROUGH = {'site3': 0.55, 'ok': 0.0, 'worn': 0.3, 'ruin': 0.55}  # a cuántas almenas les falta algo
 HALVES = ('back', 'front')
 R_IN = 3.44   # el paramento interior: los edificios llegan a 3,5 sólo a ras de suelo
 THICK = 0.3
@@ -41,14 +42,15 @@ VARIANTS = {
 SIDES = {'W': ((-1, 0, 0), R_OUT, 'front'), 'S': ((0, -1, 0), R_OUT, 'front'),
          'E': ((-1, 0, 0), -R_IN, 'back'), 'N': ((0, -1, 0), -R_IN, 'back')}
 
-# Las brechas de cada lado: (centro, medio ancho, lo que queda de alto).
+# Las brechas de cada lado: (centro, medio ancho, lo que queda de alto, parte del medio ancho en que sube).
 BREACH = {
-    'ok': {},
-    'worn': {'W': [(2.3, 0.62, 0.4), (-2.0, 0.4, 0.6)], 'S': [(-1.7, 0.85, 0.25), (1.9, 0.5, 0.5)],
-             'E': [(-1.5, 0.8, 0.5), (2.4, 0.4, 0.7)], 'N': [(1.7, 0.75, 0.45), (-2.0, 0.4, 0.75)]},
-    'ruin': {'W': [(2.0, 0.95, 0.12), (-2.1, 0.6, 0.45)], 'S': [(-1.85, 1.6, 0.0), (1.9, 0.7, 0.35)],
-             'E': [(-1.6, 0.95, 0.2), (1.8, 0.5, 0.55)], 'N': [(1.6, 0.9, 0.25), (-1.7, 0.5, 0.6)]},
+    'worn': {'W': [(2.35, 0.75, 0.42, 0.4), (-1.9, 0.6, 0.6, 0.4)], 'S': [(-1.7, 0.85, 0.22, 0.45), (0.35, 0.3, 0.72, 0.5), (1.75, 0.65, 0.5, 0.4)],
+             'E': [(-1.5, 0.8, 0.5, 0.45), (2.4, 0.4, 0.7, 0.45)], 'N': [(1.7, 0.75, 0.45, 0.45), (-2.0, 0.4, 0.75, 0.45)]},
+    'ruin': {'W': [(2.0, 0.95, 0.12, 0.45), (-2.1, 0.6, 0.45, 0.45)], 'S': [(-1.75, 1.35, 0.0, 0.17), (1.6, 0.8, 0.35, 0.45)],
+             'E': [(-1.6, 0.95, 0.2, 0.45), (1.8, 0.5, 0.55, 0.45)], 'N': [(1.6, 0.9, 0.25, 0.45), (-1.7, 0.5, 0.6, 0.45)]},
 }
+# Los tramos que en la dañada han perdido las almenas: (desde, hasta).
+BALD = {'W': [(-2.9, -1.1)], 'S': [(-0.7, 0.9), (2.5, 3.0)], 'E': [(-0.9, -0.3)], 'N': [(2.4, 3.0)]}
 
 
 def _side_frame(K, side):
@@ -56,7 +58,7 @@ def _side_frame(K, side):
     return K.face(Vector(n) * d, n)
 
 
-def _heights(K, side, top, state):
+def _heights(K, side, top, walk, state):
     """El alto del lienzo en cada u: entero, mordido por sus brechas o a medio levantar."""
     jag = [K.rnd.uniform(-1, 1) for _ in range(80)]
 
@@ -66,9 +68,15 @@ def _heights(K, side, top, state):
             # Por tramos: cada cuadrilla lleva el suyo a una altura.
             step = (0.5, 0.72, 0.42, 0.62, 0.8, 0.55)[int((u + 4) / 1.35) % 6]
             return top * (step + 0.04 * j)
+        if state == 'site':
+            # Las primeras hiladas, puestas sólo en parte.
+            return (0.27, 0.14, 0.0, 0.14, 0.27, 0.05, 0.14)[int((u + 4) / 0.62) % 7]
+        if state == 'site3':
+            # Todo a la altura del adarve; el pretil y las almenas, a medio poner.
+            return 9.0 if int((u + 4) / 1.05) % 3 else walk + 0.04
         h = 9.0
-        for c, half, floor in BREACH[state].get(side, ()):
-            t = max(0.0, (abs(u - c) - half * 0.55) / (half * 0.45))
+        for c, half, floor, ramp in BREACH.get(state, {}).get(side, ()):
+            t = max(0.0, (abs(u - c) - half * (1 - ramp)) / (half * ramp))
             if t < 1:
                 h = min(h, top * max(0.0, floor + (1.0 - floor) * t + 0.1 * j * (1 if floor > 0 or t > 0.1 else 0)))
         return h
@@ -112,7 +120,7 @@ def _curtain(K, side, u0, u1, P, state, slits=True):
     walk, top, t = P['walk'], P['top'], THICK
     rnd = K.rnd
     w, c = u1 - u0, (u0 + u1) / 2
-    h = _heights(K, side, top, state)
+    h = _heights(K, side, top, walk, state)
     whole = state == 'ok'
     G = F @ Matrix.Translation((c, 0, 0))
     breast = walk + (top - walk) * 0.36
@@ -120,6 +128,21 @@ def _curtain(K, side, u0, u1, P, state, slits=True):
     py = -t + 0.05 if back else -0.05
     face_top = walk if back else breast
 
+    if state in ('site', 'ruin'):
+        # La zanja de los cimientos: vacía en el replanteo, a la vista donde la ruina ya no tiene muro.
+        k = max(1, round(w / 0.2))
+        for i in range(k):
+            u = u0 + (i + 0.5) * w / k
+            if h(u) < 0.3:
+                if state == 'site':
+                    K.box('soil', (w / k + 0.002, t + 0.14, 0.014), (u, -t / 2, 0.007), M=F, tint=rnd.uniform(0.0, 0.5))
+                    continue
+                # Los cimientos arrancados: tierra removida, de borde roto, y alguna piedra del relleno.
+                for _ in range(3):
+                    q = rnd.uniform(0.1, 0.24)
+                    K.lathe('soil', [(q, 0), (q * 0.7, 0.012), (0.01, 0.016)], (*(F @ Vector((u + rnd.uniform(-0.1, 0.1), -t / 2 + rnd.uniform(-0.12, 0.14), 0))).xy, 0.0), 9, tint=rnd.uniform(0.1, 0.8))
+                if rnd.random() < 0.8:
+                    K.box('stone', (rnd.uniform(0.09, 0.17), rnd.uniform(0.07, 0.12), 0.05), (u, -t / 2 + rnd.uniform(-0.11, 0.11), 0.025), rnd.uniform(-0.5, 0.5), M=F)
     # El núcleo, a rebanadas: su borde es el de la rotura.
     n = max(1, round(w / 0.1))
     for i in range(n):
@@ -152,9 +175,11 @@ def _curtain(K, side, u0, u1, P, state, slits=True):
         if h(u + ln / 2) > walk + 0.03:
             K.box('stone', (ln - 0.014, b - a, 0.03), (u + ln / 2, (a + b) / 2, walk + 0.004), M=F, tint=rnd.uniform(0.45, 1))
         u += ln
-    if state == 'site2':
+    if state in ('site', 'site2'):
         return h
-    _merlons(K, F, u0 + 0.02, u1 - 0.02, py, breast, top - breast, keep=lambda u: h(u) > top - 0.02, rough={'ok': 0, 'worn': 0.2, 'ruin': 0.45}[state])
+    bald = BALD[side] if state == 'worn' else ()
+    _merlons(K, F, u0 + 0.02, u1 - 0.02, py, breast, top - breast,
+             keep=lambda u: h(u) > top - 0.02 and not any(a < u < b for a, b in bald), rough=ROUGH[state] if state != 'site3' else 0.15)
     if slits and walk > 0.6 and not back:
         k = max(1, round(w / 0.9))
         for i in range(k):
@@ -164,19 +189,36 @@ def _curtain(K, side, u0, u1, P, state, slits=True):
     return h
 
 
-def _drum(K, x, y, r, top, state, seed_cut=None, cloth=(), slits=(), breast=0.075, merlon=0.14):
+def _drum(K, x, y, r, top, state, seed_cut=None, cloth=(), slits=(), breast=0.075, merlon=0.14, bite=None):
     """Un cubo redondo con su zócalo, su imposta volada y sus almenas. `seed_cut`: lo que queda de alto
-    en una ruina; `cloth` y `slits`: hacia dónde miran sus paños y sus saeteras."""
+    en una ruina; `bite`: (ángulo, medio ancho, lo que queda), un mordisco en la corona; `cloth` y `slits`: hacia dónde miran sus paños y sus saeteras."""
     rnd = K.rnd
     jag = [rnd.uniform(-0.09, 0.09) for _ in range(12)]
     floor = top - breast - merlon
     cut = seed_cut if seed_cut is not None else 1.0
 
     def lim(a):
+        if bite:
+            off = abs((a - bite[0] + math.pi) % math.tau - math.pi)
+            if off < bite[1]:
+                return top * (bite[2] + 0.3 * (off / bite[1]) ** 2) + jag[int(a / math.tau * 12) % 12] * 0.5
         return 9.0 if cut >= 1 else top * (cut + 0.16 * math.sin(a + seed_cut * 40)) + jag[int(a / math.tau * 12) % 12]
     # Rota, el núcleo queda por debajo del anillo de sillares, con cascotes encima.
     solid = 9.0 if cut >= 1 else min(lim(math.tau * (i + 0.5) / 12) for i in range(12)) - 0.02
-    if cut < 1:
+    if state == 'site':
+        K.lathe('soil', [(r + 0.1, 0), (r + 0.1, 0.014)], (x, y, 0), 18, tint=0.2)
+        for z in range(2):
+            m = 13
+            for i in range(m):
+                a = math.tau * (i + 0.5 * z) / m
+                if z == 0 or i < 7:
+                    M = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(a, 4, 'Z')
+                    K.box('stone', (0.12, math.tau * r / m - 0.012, 0.115), (r - 0.03, 0, 0.065 + 0.12 * z), M=M)
+        return
+    if bite:
+        solid = top * bite[2]
+        K.lathe('mortar', [(r * 0.96, 0), (r * 0.96, solid)], (x, y, 0), 20, tint=0.4)
+    if cut < 1 or bite:
         for _ in range(26):
             a, q = rnd.uniform(0, math.tau), r * 0.85 * math.sqrt(rnd.random())
             s = rnd.uniform(0.06, 0.13)
@@ -186,7 +228,7 @@ def _drum(K, x, y, r, top, state, seed_cut=None, cloth=(), slits=(), breast=0.07
         # El núcleo, en gajos.
         a = math.tau * (i + 0.5) / k
         h = min(floor, solid)
-        if h > 0.02:
+        if h > 0.02 and not bite:
             K.add('mortar', [(0, 0, 0)] + [(math.cos(q) * r, math.sin(q) * r, 0) for q in (a - math.pi / k, a + math.pi / k)]
                   + [(0, 0, h)] + [(math.cos(q) * r, math.sin(q) * r, h) for q in (a - math.pi / k, a + math.pi / k)],
                   [(3, 4, 5), (1, 2, 5, 4), (0, 1, 4, 3), (2, 0, 3, 5)], Matrix.Translation((x, y, 0)), 0.5)
@@ -205,7 +247,7 @@ def _drum(K, x, y, r, top, state, seed_cut=None, cloth=(), slits=(), breast=0.07
     for i in range(n):
         ring(floor * i / n, floor * (i + 1) / n, r + 0.03, 0.05, 'stone', 0.185)
     ring(0, 0.11, r + 0.07, 0.1, 'stone', 0.2)
-    if state == 'site2':
+    if state in ('site2', 'site3'):
         for i in range(8):
             a = math.tau * i / 8 + 0.2
             p = Vector((x + math.cos(a) * (r + 0.13), y + math.sin(a) * (r + 0.13), 0))
@@ -214,20 +256,23 @@ def _drum(K, x, y, r, top, state, seed_cut=None, cloth=(), slits=(), breast=0.07
             z = UP * top * 0.5
             K.beam('plank', p + z, q + z, 0.03)
             K.beam('plank', p + z * 1.75, q + z * 1.75, 0.024)
+    if state == 'site2':
         return
     if cut >= 1:
         ring(floor - 0.05, floor + 0.0, r + 0.075, 0.1, 'pale', 0.15)
         ring(floor, floor + breast, r + 0.06, 0.09, 'stone', 0.19)
-        K.lathe('plank', [(r, 0), (r, 0.012)], (x, y, floor), 18, tint=0.25)
-        for q in range(-3, 4):
+        if not bite:
+            K.lathe('plank', [(r, 0), (r, 0.012)], (x, y, floor), 18, tint=0.25)
+        for q in range(-3, 4) if not bite else ():
             wd = 2 * math.sqrt(max(0.0, (r - 0.03) ** 2 - (q * 0.1) ** 2))
             K.box('plank', (0.088, wd, 0.012), (x + q * 0.1, y, floor + 0.014))
         k = max(7, round(math.tau * r / 0.3))
         for i in range(k):
             a = math.tau * (i + 0.5) / k
             n_ = Vector((math.cos(a), math.sin(a), 0))
-            _merlon(K, K.face(Vector((x, y, 0)) + n_ * (r + 0.015), n_), 0, 0, floor + breast, math.tau * r / k * 0.6, 0.09, merlon,
-                    {'ok': 0, 'worn': 0.3, 'ruin': 0.6}[state])
+            if lim(a) < top:
+                continue
+            _merlon(K, K.face(Vector((x, y, 0)) + n_ * (r + 0.015), n_), 0, 0, floor + breast, math.tau * r / k * 0.6, 0.09, merlon, ROUGH[state])
     for n_, z, h in slits:
         n_ = Vector(n_).normalized()
         if cut * top > z + h:
@@ -248,18 +293,46 @@ def _torn(K, F, u, z, w, h):
                     (u - w * 0.1, 0.05, z - h), (u - w * 0.34, 0.05, z - h * 0.72), (u - w / 2, 0.05, z - h * 0.86)], [(0, 1, 2, 3, 4, 5, 6)], F, tint=0.4)
 
 
+GATE_HALF, GATE_TOWER = 0.34, 0.42  # medio cuerpo del arco y el ancho de cada torre de la puerta
+POMMEL = 0.035
+
+
+def mast(P, state):
+    """El mástil desnudo de la puerta, en su torre izquierda (en obras y en ruinas, un palo clavado en lo
+    que haya de ella): su pie y su punta. De ahí cuelga el cliente la enseña."""
+    foot = Vector((-R_OUT + 0.11, GATE_HALF + GATE_TOWER / 2, 0))
+    z0, z1 = {'site': (0.0, 0.92), 'site2': (0.0, P['gate'] * 1.22), 'ruin': (0.1, P['gate'] * 1.08)}.get(state, (P['gate'] - 0.2, P['gate'] + 0.5))
+    lean = Vector((0.05, -0.07, 0)) if state == 'ruin' else Vector((0.02, -0.02, 0)) if state == 'worn' else Vector((0, 0, 0))
+    return foot + UP * z0, foot + lean + UP * z1
+
+
 def _gate(K, P, state):
     """La puerta, en medio del lado izquierdo del frente: arco con sus hojas entre dos torres cuadradas."""
     F0 = _side_frame(K, 'W')
     H = P['gate']
     big = P['walk'] > 0.6
-    gw, tw, out = 0.5, 0.42, 0.1  # el hueco, el ancho de cada torre y lo que salen
-    half = gw / 2 + 0.09
+    gw, tw, out = 0.5, GATE_TOWER, 0.1  # el hueco, el ancho de cada torre y lo que salen
+    half = GATE_HALF
     x1 = -R_IN + 0.02
     spring = 0.46 if big else 0.36
     crest = spring + gw / 2 + 0.16
     breast, merlon = 0.07, 0.13
     built = {'site2': 0.55}.get(state, 1.0)
+    foot, tip = mast(P, state)
+    K.bar('char' if state == 'ruin' else 'timber', foot, tip, 0.02)
+    K.blob('gold', POMMEL, tip)
+    if state == 'site':
+        # Las plantas de las dos torres y el umbral, replanteados.
+        for s in (-1, 1):
+            y0, y1 = sorted((s * half, s * (half + tw)))
+            x0 = -R_OUT - out
+            K.block(x0 - 0.06, x1, y0 - 0.06, y1 + 0.06, 0, 0.014, 'soil')
+            z = 0.25 if s > 0 else 0.13
+            K.block(x0, x1, y0, y1, 0, z - 0.02)
+            K.masonry(K.face((x0, (y0 + y1) / 2, 0), (-1, 0, 0)), tw, 0, z)
+            K.masonry(K.face(((x0 + x1) / 2, y0, 0), (0, -1, 0)), x1 - x0, 0, z)
+            K.quoins(x0, y0, 0, z)
+        return half + tw
     # El cuerpo del arco.
     xf = -R_OUT - 0.03
     F = K.face((xf, 0, 0), (-1, 0, 0))
@@ -269,6 +342,13 @@ def _gate(K, P, state):
     K.block(xf + 0.12, x1, -half, half, 0, spring + gw / 2 if state != 'site2' else 0.02)
     K.masonry(F @ Matrix.Translation((0, -0.03, 0)), 2 * half, 0, zc, hole, size=0.9)
     D = F @ Matrix.Translation((0, 0.02, 0))
+
+    def voussoirs(lost=()):
+        for i in range(9):
+            a = math.pi * (i + 0.5) / 9
+            if i not in lost:
+                q = gw / 2 + 0.035
+                K.box('pale', (q * math.pi / 9 * 0.92, 0.07, 0.1), (math.cos(a) * q, 0.035, spring + math.sin(a) * q), math.pi / 2 - a, M=D, axis='Y')
     if state == 'ruin':
         K.box('dark', (gw, 0.03, spring + 0.02), (0, 0.0, spring / 2), M=D)
         # Una hoja vencida y la otra en el suelo.
@@ -277,12 +357,7 @@ def _gate(K, P, state):
             K.box('plank', (0.11, 0.025, spring * (0.95 - 0.25 * i)), (-0.06 - 0.12 * i, 0, spring * 0.45), M=L)
         for i in range(3):
             K.box('char' if i == 1 else 'plank', (0.1, spring * 1.1, 0.03), (-0.16 + 0.11 * i, 0.24, 0.03 + 0.012 * i), 0.3, M=D)
-        for i in range(9):
-            a = math.pi * (i + 0.5) / 9
-            if i in (3, 4):
-                continue
-            q = gw / 2 + 0.035
-            K.box('pale', (q * math.pi / 9 * 0.92, 0.07, 0.1), (math.cos(a) * q, 0.035, spring + math.sin(a) * q), math.pi / 2 - a, M=D, axis='Y')
+        voussoirs((3, 4))
     elif state == 'site2':
         K.box('dark', (gw, 0.03, spring), (0, 0.0, spring / 2), M=D)
         # La cimbra del arco, de madera, esperando sus dovelas.
@@ -292,12 +367,21 @@ def _gate(K, P, state):
             a = math.pi * (i + 0.5) / 8
             K.box('plank' if 1 < i < 6 else 'pale', (gw / 2 * math.pi / 8, 0.07, 0.05 if 1 < i < 6 else 0.1), (math.cos(a) * gw / 2, 0.03, spring + math.sin(a) * gw / 2), math.pi / 2 - a, M=D, axis='Y')
     else:
-        K.door(D, 0, gw, spring, arch=True, steps=0)
-        K.box('gold', (0.05, 0.02, 0.05), (0.06, 0.06, spring * 0.5), math.pi / 4, M=D, axis='Y')
+        if state == 'site3':
+            # El arco cerrado sobre su cimbra, todavía sin hojas.
+            K.box('dark', (gw, 0.03, spring + 0.02), (0, 0.0, spring / 2), M=D)
+            K.lathe('dark', [(gw / 2, 0), (gw / 2, 0.02)], segs=16, M=D @ kit.frame(Vector((0, 0, spring)), Vector((1, 0, 0)), Vector((0, 0, -1)), Vector((0, 1, 0))))
+            voussoirs()
+            for u in (-0.12, 0.12):
+                K.box('plank', (0.04, 0.05, spring + 0.14), (u, 0.03, spring / 2 + 0.07), M=D)
+            K.box('plank', (gw, 0.05, 0.04), (0, 0.035, spring), M=D)
+        else:
+            K.door(D, 0, gw, spring, arch=True, steps=0)
+            K.box('gold', (0.05, 0.02, 0.05), (0.06, 0.06, spring * 0.5), math.pi / 4, M=D, axis='Y')
         # El pretil sobre el arco.
         K.box('pale', (2 * half, 0.07, 0.045), (0, 0.02, zc), M=F)
         K.block(xf, xf + 0.09, -half, half, zc, zc + 0.05, 'stone')
-        _merlons(K, F, -half, half, -0.045, zc + 0.05, 0.13, 0.09, 0.22, rough=0.4 if state == 'worn' else 0)
+        _merlons(K, F, -half, half, -0.045, zc + 0.05, 0.13, 0.09, 0.22, rough=ROUGH[state])
     # Las dos torres.
     for s in (-1, 1):
         y0, y1 = sorted((s * half, s * (half + tw)))
@@ -332,9 +416,11 @@ def _gate(K, P, state):
                           ((1, 0, 0), (x1 + e, (y0 + y1) / 2, 0), tw + 2 * e), ((0, 1, 0), ((x0 + x1) / 2, y1 + e, 0), x1 - x0 + 2 * e)):
             C = K.face(o, nn)
             K.box('stone', (wd, 0.08, breast), (0, -0.04, floor + 0.02 + breast / 2), M=C)
-            _merlons(K, C, -wd / 2, wd / 2, -0.04, floor + 0.02 + breast, merlon - 0.02, 0.08, 0.24, rough=0.35 if state == 'worn' else 0)
+            _merlons(K, C, -wd / 2, wd / 2, -0.04, floor + 0.02 + breast, merlon - 0.02, 0.08, 0.24, rough=ROUGH[state])
         if state == 'ok':
             K.banner(L, 0, floor - 0.08, 0.25, 0.5 if big else 0.42)
+        elif state == 'site3':
+            K.scaffold(L, tw + 0.1, H * 0.98, (H * 0.36, H * 0.7), 0.13, ladder=0.0 if s < 0 else None)
         else:
             _torn(K, L, 0, floor - 0.08, 0.25, 0.36)
     # El umbral enlosado.
@@ -392,6 +478,16 @@ def _yard(K, side, u, v=0.0):
     return p.x, p.y
 
 
+def _stakes(K, side, v):
+    """El cordel del replanteo, a lo largo de un lado."""
+    F = _side_frame(K, side)
+    pts = [F @ Vector((u, v, 0)) for u in (-3.2, -2.1, -1.0, 1.0, 2.1, 3.2)]
+    for p in pts:
+        K.beam('plank', p, p + UP * 0.24, 0.036)
+    for a, b in zip(pts, pts[1:]):
+        K.beam('cream', a + UP * 0.19, b + UP * 0.19, 0.014)
+
+
 def _back(P, D, state):
     K = Kit(901)
     top_cut = {'ruin': 0.55}.get(state)
@@ -401,6 +497,9 @@ def _back(P, D, state):
         for u0, u1 in ((-b, -0.2), (0.2, b)):
             _curtain(K, side, u0, u1, P, state)
     grow = 0.55 if state == 'site2' else 1
+    if state == 'site':
+        _stakes(K, 'N', 0.16)
+        _stakes(K, 'E', 0.16)
     m = R_IN + THICK * 0.72
     for x, y in ((0, m), (m, 0)):
         _drum(K, x, y, P['r'] * 0.86, mid * grow, state, {'ruin': 0.72}.get(state) if y else None, slits=() if mid < 1 else ((VIEW, mid * 0.5, 0.2),))
@@ -417,20 +516,37 @@ def _front(P, D, state):
     gate = _gate(K, P, state) - 0.02
     for u0, u1 in ((-b, -gate), (gate, b)):
         _curtain(K, 'W', u0, u1, P, state)
-    for u0, u1 in ((-b, -0.2), (0.2, b)):
-        _curtain(K, 'S', u0, u1, P, state)
+    # El lado derecho va seguido, sin cubo en medio: con el castillo en ese hueco se empastaban.
+    _curtain(K, 'S', -b, b, P, state)
     grow = 0.55 if state == 'site2' else 1
-    m = R_IN + THICK * 0.6
     tall = P['walk'] > 0.6
     slit = 0.2 if tall else 0.16
     left, right = (-1, 0, 0), (0, -1, 0)
-    _drum(K, 0, -m, P['r'] * 0.9, P['mid'] * grow, state, slits=((right, P['mid'] * 0.42, slit),))
     _drum(K, -CORNER, -CORNER, P['r'] * 1.06, P['tower'] * grow, state, 0.74 if state == 'ruin' else None, cloth=((VIEW, 0.5 if tall else 0.4),),
-          slits=((left, P['tower'] * 0.42, slit), (right, P['tower'] * 0.42, slit)))
+          slits=((left, P['tower'] * 0.42, slit), (right, P['tower'] * 0.42, slit)), bite=(-1.85, 0.75, 0.5) if state == 'worn' else None)
     for x, y, cut in ((-CORNER, CORNER, None), (CORNER, -CORNER, 0.62)):
         _drum(K, x, y, D['r'], D['tower'] * (0.8 if state == 'site2' else 1), state, cut if state == 'ruin' else None,
-              cloth=((VIEW, 0.5 if D['tower'] > 1 else 0.4),), slits=((left if y > 0 else right, D['tower'] * 0.42, slit),))
-    if state == 'site2':
+              bite=(-2.0, 0.55, 0.72) if state == 'worn' and x > 0 else None, cloth=((VIEW, 0.5 if D['tower'] > 1 else 0.4),), slits=((left if y > 0 else right, D['tower'] * 0.42, slit),))
+    if state == 'site':
+        _stakes(K, 'W', 0.2)
+        _stakes(K, 'S', 0.2)
+        for side, u, n in (('W', -1.5, 7), ('W', 2.6, 5), ('S', 1.2, 7), ('S', -1.9, 7), ('S', -2.4, 5)):
+            K.ashlar(*_yard(K, side, u, 0.12), n)
+        for side, u in (('W', 1.6), ('S', 0.1), ('S', -1.2)):
+            # La tierra sacada de la zanja.
+            K.lathe('soil', [(0.17, 0), (0.12, 0.06), (0.04, 0.11), (0.01, 0.12)], (*_yard(K, side, u, 0.2), 0), 11)
+        x, y = _yard(K, 'W', -2.5, 0.2)
+        K.lumber(x, y, math.pi / 2, 0.6, 6)
+    elif state == 'site3':
+        W, Q = _side_frame(K, 'W'), _side_frame(K, 'S')
+        for F, u, w in ((W, -2.1, 1.3), (Q, 2.2, 1.2), (Q, -0.6, 1.5)):
+            K.scaffold(F @ Matrix.Translation((u, 0.02, 0)), w, P['top'] * 1.2, (P['top'] * 0.58,), 0.17, ladder=0.2)
+        for side, u in (('W', 1.6), ('S', 0.75)):
+            K.ashlar(*_yard(K, side, u, 0.14), 6)
+        x, y = _yard(K, 'S', -2.3, 0.2)
+        K.lumber(x, y, 0.0, 0.6, 5)
+        K.barrel(*_yard(K, 'W', 2.2, 0.16), 0.9)
+    elif state == 'site2':
         W, H = _side_frame(K, 'W'), P['top']
         S_ = _side_frame(K, 'S')
         for F, u, w in ((W, 2.2, 1.5), (S_, 1.8, 1.7), (S_, -2.1, 1.5)):
@@ -444,22 +560,25 @@ def _front(P, D, state):
     elif state in ('worn', 'ruin'):
         big = 2.6 if state == 'ruin' else 1.0
         mats = ('stone', 'stone', 'mortar', 'pale')
-        for side, u, r, n in (('W', 2.15, 0.36, 26), ('W', -2.05, 0.22, 14), ('S', -1.75, 0.4, 24), ('S', 1.9, 0.26, 14)):
-            x, y = _yard(K, side, u, 0.1)
-            K.rubble(x, y, r * (1.25 if state == 'ruin' else 1), int(n * big), mats, 0.17 if state == 'ruin' else 0.1)
+        spots = [('W', 2.3, 0.36, 28), ('W', -1.9, 0.26, 18), ('S', 1.7, 0.3, 20)]
+        # En la ruina el cascote del boquete queda fuera y a los lados: el paso se ve libre.
+        spots += [('S', -1.7, 0.4, 34)] if state == 'worn' else [('S', -0.5, 0.26, 26), ('S', -3.0, 0.24, 22)]
+        for side, u, r, n in spots:
+            x, y = _yard(K, side, u, 0.12)
+            K.rubble(x, y, r * (1.2 if state == 'ruin' else 1), int(n * big), mats, 0.17 if state == 'ruin' else 0.12)
         W, Q = _side_frame(K, 'W'), _side_frame(K, 'S')
-        for F, u in ((W, 1.35), (W, -1.4), (Q, 0.75), (Q, 2.6)):
-            K.crack(F, u, 0.02, P['walk'] * 0.98, 0.026, 0.07)
+        for F, u in ((W, 1.35), (W, -1.35), (Q, 0.75), (Q, 2.6)):
+            K.crack(F, u, 0.02, P['walk'] * 0.98, 0.03, 0.08)
         if state == 'ruin':
-            # El boquete: escombro pisado de lado a lado, vigas del andamiaje de asalto y un paño caído.
-            for u in (-2.8, -0.95):
-                x, y = _yard(K, 'S', u, -0.14)
-                K.rubble(x, y, 0.32, 44, mats, 0.16)
-            for a, c in (((-2.35, 0.2, 0.03), (-2.95, -0.1, 0.36)), ((-1.5, 0.22, 0.03), (-0.85, -0.1, 0.32))):
+            for _ in range(26):
+                # Sillares sueltos, esparcidos por delante del paso.
+                p = Q @ Vector((K.rnd.uniform(-2.8, -0.7), K.rnd.uniform(0.05, 0.4), 0.03))
+                z = K.rnd.uniform(0.05, 0.1)
+                K.box('stone', (z * 1.4, z, z * 0.7), p, K.rnd.uniform(0, 3))
+            for a, c in (((-2.55, 0.22, 0.03), (-3.05, -0.1, 0.42)), ((-0.95, 0.24, 0.03), (-0.42, -0.1, 0.4))):
                 K.beam('char', Q @ Vector(a), Q @ Vector(c), 0.06)
-            for F, u, w in ((Q, -1.75, 0.55), (W, 1.55, 0.36)):
-                z = 0.1
-                pts = [F @ Vector((u + i * w / 4 - w / 2, 0.14 + 0.13 * j + 0.02 * math.sin(i * 2), z + 0.045 * math.sin(i * 1.9 + j * 2) - 0.03 * j)) for j in range(3) for i in range(5)]
+            for F, u, w, z in ((Q, -2.0, 0.55, 0.06), (W, 1.55, 0.36, 0.1)):
+                pts = [F @ Vector((u + i * w / 4 - w / 2, 0.14 + 0.13 * j + 0.02 * math.sin(i * 2), z + 0.03 * math.sin(i * 1.9 + j * 2) - 0.02 * j)) for j in range(3) for i in range(5)]
                 K.add('cloth', pts, [(j * 5 + i, j * 5 + i + 1, j * 5 + i + 6, j * 5 + i + 5) for j in range(2) for i in range(4) if (i, j) != (3, 1)], tint=0.5)
     return K
 
@@ -467,15 +586,17 @@ def _front(P, D, state):
 def _soot(P, state):
     kit.SOOT.clear()
     if state == 'worn':
-        kit.SOOT += [(1.0, -R_OUT, P['walk'], 0.3), (-R_OUT, 1.7, P['walk'], 0.26), (-R_OUT, -1.55, P['walk'], 0.2)]
+        kit.SOOT += [(0.95, -R_OUT, P['walk'], 0.34), (-R_OUT, 1.65, P['walk'], 0.3), (-R_OUT, -1.6, P['walk'], 0.3), (-1.7, -R_OUT, P['walk'], 0.3)]
     elif state == 'ruin':
         kit.SOOT += [(0.55, -R_OUT, P['walk'], 0.3), (-1.4, -R_OUT, P['walk'], 0.24), (-R_OUT, 0.1, 0.75, 0.3), (-R_OUT, 1.4, P['walk'], 0.24)]
+
+
+W, H, OX, OY = 1320, 780, 560, 450  # el lienzo, y dónde cae en él el centro del bloque
 
 
 def sprites(variant='C', state='ok'):
     """Las dos mitades de una variante: {'back'|'front': (color, máscara, sombra, origen)}."""
     V = VARIANTS[variant]
-    W, H, OX, OY = 1320, 780, 560, 450
     S.reset()
     S.setup(W, H, OX, OY, samples=48)
     # La misma luz que town.py.
@@ -507,6 +628,12 @@ def sprites(variant='C', state='ok'):
     return out
 
 
+def flag_point(variant='C', state='ok'):
+    """La punta del palo de la puerta en píxeles del lienzo: de ahí cuelga el cliente la enseña."""
+    _, p = mast(VARIANTS[variant]['front'], state)
+    return OX + (p.x - p.y) * 64, OY - (p.x + p.y) * 32 - (p.z * math.cos(S.ELEVATION) + POMMEL) * S.PX_PER_UNIT
+
+
 def frames(variant='C', states=STATES):
     """Los fotogramas de las dos mitades para `pack.pack`, con el ancla en el centro del bloque."""
     import pack
@@ -514,5 +641,13 @@ def frames(variant='C', states=STATES):
     for state in states:
         for half, (color, mask, shadow, origin) in sprites(variant, state).items():
             name = 'wallBack' if half == 'back' else 'wallFront'
-            out[half].append(pack.Frame(f'img.building.{name}.{state}', origin, color, mask, shadow))
+            flag = flag_point(variant, state) if half == 'front' else None
+            out[half].append(pack.Frame(f'img.building.{name}.{state}', origin, color, mask, shadow, flag=flag))
     return out
+
+
+def generate(atlas_id):
+    """El atlas de la muralla (SPEC-BUILDING-SPRITES §4.3): las dos mitades de la C en sus seis estados."""
+    assert atlas_id == 'wall'
+    both = frames('C')
+    return both['back'] + both['front'], 7

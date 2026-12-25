@@ -253,6 +253,8 @@ Ningún evento ni mensaje nuevo. La precisión de `x, y` (§4.7) se anota en
   delantera fallaba con las unidades: una al lado del bloque quedaba detrás del edificio del este. Dentro de la ciudad sí
   se ordena por la esquina delantera, con media muralla detrás de todo y media delante.
 - **El nombre, la cuenta atrás y el contorno del asalto** se colocan según lo alto de lo que esté pintado.
+  **Precisión (2026-12-25).** El contorno del asalto se quedó midiendo 3 × 3 tiles; lo corrige
+  [SPEC-BUILDING-SPRITES](building-sprites.md) (su §9.1): rodea el bloque de 7 × 7 con medio tile de más.
 - **Un edificio cuya ciudad no está a la vista** se pinta en el tile de su ancla: sin el centro no hay hueco.
 - **Un clic en lo alto de la torre** va al suelo de detrás, no a la ciudad (`RN-LOOK-005`).
 - **Los bots** sacan sus distancias de la tabla: el anillo pasa de 2 a 4, los puestos de guardia de 3 y 4 tiles a 5 y 6, la

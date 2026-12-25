@@ -4303,6 +4303,11 @@ del castillo, rehacer el daño de la casa y del mercado, y encender las imágene
    y en el cliente, el castillo y el taller con imagen y la enseña única colgada de ese punto (`buildingPlace.ts`), con
    sus tests. El castillo se separa de la muralla con una piedra parda, el chapitel de pizarra y machones en vez de
    torrecillas en su recinto.
-3. **PENDIENTE** — Segunda entrega: la muralla en dos mitades y el interruptor de vuelta.
+3. **HECHO** — Segunda entrega: la muralla (doce fotogramas en cuatro atlas, 1,02 MB con paleta; alta detrás y baja
+   delante, con su puerta, y abierta por un boquete en ruinas) y, en el cliente, sus dos mitades con una sola enseña y
+   una sola barra sobre la puerta, el orden y el clic a través del pretil, y el interruptor de vuelta, `?arte=codigo`,
+   con las imágenes aún apagadas por defecto (`IMAGES_BY_DEFAULT`). Todo el arte de imagen pesa 5,4 MB (tope 12) y la
+   descarga con una ciudad propia, 3,5 MB (tope 4). Dos fallos anteriores que encontró la implementación, corregidos
+   (spec §9.1): el contorno del asalto, que medía 3 × 3 tiles desde E48, y la sombra de una imagen que llegaba tarde.
 4. **PENDIENTE** — Docs (spec §9.1, `frontend.md`), `pnpm run verify:full`, la prueba en vivo y la medida de los fps, de
    la que depende encender las imágenes para todos (Q5).

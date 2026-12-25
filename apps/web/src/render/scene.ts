@@ -31,13 +31,14 @@ import {
   CITY_IMAGE_KIND,
   CODE_SCALE,
   buildingArt,
+  buildingFrontImage,
   buildingImage,
   buildingImageKind,
   cityArt,
   codeScaleOf,
 } from './art/buildingArt';
-import { buildingBarTop, pennantOf, shotHeight, topWithPennant, type ImagePlace } from './buildingPlace';
-import { cityDepth, urbanTiles } from './cityGeometry';
+import { buildingBarTop, pennantOf, shotHeight, topWithPennant, wallBar, type ImagePlace } from './buildingPlace';
+import { assaultOutline, cityDepth, urbanTiles } from './cityGeometry';
 import { CODE_SHEET, decorMesh, decorMeshes, planFrame, terrainMesh, waveMesh, type MeshData, type Sheet } from './art/chunkMesh';
 import {
   AMBIENT_FRAMES,
@@ -213,13 +214,21 @@ const FALL_FADE_MS = 1_000;
 /** El tinte del golpe recibido. */
 const FLASH_TINT = 0xff7a6a;
 
+/** La mitad del frente de la muralla: su dibujo por código, su imagen y, encima, la enseña y la barra. */
+interface FrontHalf {
+  readonly sprite: Container;
+  readonly art: Sprite;
+  readonly body: Graphics;
+  img: ImageSprites | null;
+}
+
 interface BuildingEntry {
   readonly sprite: Container;
   readonly body: Graphics;
   /** El dibujo del catálogo; `null` si no hay atlas y se pinta la silueta. */
   readonly art: Sprite | null;
   /** Lo que va por delante de la ciudad (media muralla), con su propio orden. */
-  readonly front: Sprite | null;
+  readonly front: FrontHalf | null;
   /** Su dibujo de imagen, si su tipo lo tiene (SPEC-WORLD-SPRITES); se crea la primera vez. */
   img: ImageSprites | null;
   /** El tramo de la obra pintado, para repintar cuando cambia. */
@@ -747,6 +756,8 @@ export class IsoScene {
     parent.addChildAt(mask, at);
     parent.addChildAt(body, at);
     this.shadowLayer.addChild(shadow);
+    // Una imagen que llega con su entidad quieta no espera a que se mueva nada para tener sitio.
+    shadow.position.set(parent.position.x, parent.position.y);
     return { body, mask, shadow, hasShadow: false };
   }
 
@@ -1014,7 +1025,10 @@ export class IsoScene {
     }
     for (const entry of this.buildings.values()) {
       entry.sprite.visible = this.isVisible(entry.sprite.position.x, entry.sprite.position.y);
-      if (entry.front) entry.front.visible = entry.sprite.visible;
+      if (entry.front) {
+        entry.front.sprite.visible = entry.sprite.visible;
+        if (entry.front.img) this.followShadow(entry.front.img, entry.front.sprite);
+      }
       if (entry.img) this.followShadow(entry.img, entry.sprite);
     }
     // Un cadáver que sale de la vista no vuelve (§4.7).
@@ -1248,8 +1262,7 @@ export class IsoScene {
   }
 
   /** El dibujo de imagen de un edificio, si su tipo lo tiene completo (RN-LOOK-008); si no, `null`. */
-  private buildingImage(building: SceneBuilding, now: number): ImageArt | null {
-    const name = buildingImage(building, now);
+  private buildingImage(name: string | null): ImageArt | null {
     return name === null ? null : (this.images?.get(name) ?? null);
   }
 
@@ -1261,7 +1274,7 @@ export class IsoScene {
     entry.body.scale.set(1);
     entry.stage = building.status === 'COMPLETE' ? '' : siteStage(building, now);
     if (entry.stage !== '') this.sites.add(building.id);
-    const image = entry.art ? this.buildingImage(building, now) : null;
+    const image = entry.art ? this.buildingImage(buildingImage(building, now)) : null;
     if (image) {
       // Con imagen (§4.9): máscara teñida, sombra en su capa, la enseña que dice el dueño
       // sin el color (RN-LOOK-004) y la barra.
@@ -1272,18 +1285,26 @@ export class IsoScene {
         entry.img.mask.tint = ownerTint(building.isOwn);
         entry.shotY = shotHeight(image.place);
         entry.body.clear();
+        if (entry.front) {
+          this.paintWallFront(entry.front, building, now);
+          return;
+        }
         paintPennant(entry.body, image.place, building.isOwn);
         if (building.hpRatio < 1) paintHpBar(entry.body, building.hpRatio, buildingBarTop(image.place), 36);
         return;
       }
     }
     this.hideImage(entry.img);
+    if (entry.front) {
+      this.hideImage(entry.front.img);
+      entry.front.body.clear();
+    }
     entry.shotY = CODE_SHOT_PX;
     const names = entry.art ? buildingArt(building, now) : null;
     const texture = names ? (this.art?.get(names.name) ?? null) : null;
     if (!entry.art || !names || !texture) {
       if (entry.art) entry.art.visible = false;
-      if (entry.front) entry.front.visible = false;
+      if (entry.front) entry.front.art.visible = false;
       paintBuildingBody(entry.body, building);
       entry.body.scale.set(scale);
       return;
@@ -1292,11 +1313,28 @@ export class IsoScene {
     entry.art.scale.set(scale);
     const front = names.front === null ? null : (this.art?.get(names.front) ?? null);
     if (entry.front && front) {
-      ArtTextures.dress(entry.front, front);
-      entry.front.scale.set(scale);
+      ArtTextures.dress(entry.front.art, front);
+      entry.front.art.scale.set(scale);
     }
     entry.body.clear();
     if (building.hpRatio < 1) paintHpBar(entry.body, building.hpRatio, -texture.frame.height * (texture.defaultAnchor?.y ?? 1) * scale - 2, 36);
+  }
+
+  /**
+   * La mitad del frente de la muralla con imagen (RN-LOOK-021): su máscara y su sombra, y las
+   * únicas enseña y barra de las dos mitades, sobre la puerta.
+   */
+  private paintWallFront(front: FrontHalf, building: SceneBuilding, now: number): void {
+    front.art.visible = false;
+    front.body.clear();
+    const image = this.buildingImage(buildingFrontImage(building, now));
+    front.img ??= this.imageSprites(front.sprite, front.body);
+    if (!image || !front.img) return;
+    this.dressImage(front.img, image, false, front.sprite.visible);
+    front.img.mask.tint = ownerTint(building.isOwn);
+    paintPennant(front.body, image.place, building.isOwn);
+    const bar = wallBar(image.place);
+    if (building.hpRatio < 1) paintHpBar(front.body, building.hpRatio, bar.y, 36, bar.x);
   }
 
   /**
@@ -1311,12 +1349,13 @@ export class IsoScene {
       const art = this.art?.sprite() ?? null;
       if (art) sprite.addChild(art);
       sprite.addChild(body);
-      const front = this.art && building.type === 'WALL' ? this.art.sprite() : null;
+      const front = this.art && building.type === 'WALL' ? { sprite: new Container(), art: this.art.sprite(), body: new Graphics(), img: null } : null;
+      if (front) front.sprite.addChild(front.art, front.body);
       entry = { sprite, body, art, front, img: null, stage: '', shotY: CODE_SHOT_PX, building };
       this.paintBuilding(entry, building);
       this.buildings.set(building.id, entry);
       this.entityLayer.addChild(sprite);
-      if (front) this.entityLayer.addChild(front);
+      if (front) this.entityLayer.addChild(front.sprite);
       this.sortDirty = true;
     } else if (
       entry.building.status !== building.status ||
@@ -1334,9 +1373,10 @@ export class IsoScene {
     // La muralla rodea el bloque: media por detrás de lo que guarda y media por delante.
     this.setDepth(entry.sprite, building.depth);
     if (entry.front) {
-      entry.front.position.set(iso.x, iso.y);
-      entry.front.visible = entry.sprite.visible;
-      this.setDepth(entry.front, building.frontDepth);
+      entry.front.sprite.position.set(iso.x, iso.y);
+      entry.front.sprite.visible = entry.sprite.visible;
+      if (entry.front.img) this.followShadow(entry.front.img, entry.front.sprite);
+      this.setDepth(entry.front.sprite, building.frontDepth);
     }
   }
 
@@ -1345,7 +1385,8 @@ export class IsoScene {
     if (!entry) return;
     this.entityLayer.removeChild(entry.sprite);
     entry.sprite.destroy({ children: true });
-    entry.front?.destroy();
+    entry.front?.img?.shadow.destroy();
+    entry.front?.sprite.destroy({ children: true });
     entry.img?.shadow.destroy();
     this.buildings.delete(id);
     this.sites.delete(id);
@@ -1367,9 +1408,8 @@ export class IsoScene {
       return;
     }
     const color = TONE_COLORS[a.tone];
-    entry.outline
-      .rect(-TILE_W * 1.5 - 2, -entry.top, TILE_W * 3 + 4, entry.top + TILE_H * 1.5 + 2)
-      .stroke({ color, width: 3 });
+    const o = assaultOutline(entry.top);
+    entry.outline.rect(o.x, o.y, o.w, o.h).stroke({ color, width: 3 });
     entry.countdown.style.fill = color;
     entry.countdown.visible = true;
     entry.shown = assaultCountdownText(a.endsAtMs, this.serverTimeMs());
@@ -1644,9 +1684,9 @@ function paintPennant(g: Graphics, image: ImagePlace, isOwn: boolean): void {
 }
 
 /** La barra de vida: sólo para lo herido. */
-function paintHpBar(g: Graphics, ratio: number, top: number, width: number): void {
-  g.rect(-width / 2, top, width, 3).fill({ color: 0x222222 });
-  g.rect(-width / 2, top, width * ratio, 3).fill({ color: ratio > 0.5 ? 0x5bd15b : ratio > 0.25 ? 0xf0c040 : 0xe04848 });
+function paintHpBar(g: Graphics, ratio: number, top: number, width: number, x = 0): void {
+  g.rect(x - width / 2, top, width, 3).fill({ color: 0x222222 });
+  g.rect(x - width / 2, top, width * ratio, 3).fill({ color: ratio > 0.5 ? 0x5bd15b : ratio > 0.25 ? 0xf0c040 : 0xe04848 });
 }
 
 function paintBuildingBody(body: Graphics, building: Pick<SceneBuilding, 'type' | 'status' | 'isOwn' | 'hpRatio'>): void {

@@ -166,6 +166,54 @@
       }
     },
     {
+      "id": "wall",
+      "json": "wall.json",
+      "image": "wall.png",
+      "provenance": {
+        "source": "tools/art/models/wall.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-25",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "wall-2",
+      "json": "wall-2.json",
+      "image": "wall-2.png",
+      "provenance": {
+        "source": "tools/art/models/wall.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-25",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "wall-3",
+      "json": "wall-3.json",
+      "image": "wall-3.png",
+      "provenance": {
+        "source": "tools/art/models/wall.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-25",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "wall-4",
+      "json": "wall-4.json",
+      "image": "wall-4.png",
+      "provenance": {
+        "source": "tools/art/models/wall.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-25",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
       "id": "warrior",
       "json": "warrior.json",
       "image": "warrior.png",

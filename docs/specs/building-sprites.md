@@ -171,6 +171,21 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
 - **La enseña del centro urbano** se pintaba detrás de su imagen; ahora cuelga sobre ella y va delante.
 - **El disparo del castillo** sale a dos tercios de lo alto de su imagen, la corona de la torre, y baja con ella cuando
   el castillo está dañado.
+- **La muralla** es un solo tipo de imagen con doce nombres, seis por mitad (`img.building.wallBack.<estado>` e
+  `img.building.wallFront.<estado>`), y puede venir en varios atlas. Sin las dos mitades enteras se pinta por código.
+- **La enseña y la barra de vida de la muralla** son únicas y van en la mitad del frente: la enseña en el punto que da
+  el modelo, sobre la puerta, y la barra justo encima.
+- **El nombre y la cuenta atrás** se colocan según lo alto del centro urbano, que supera a las torres de la muralla.
+- **Una unidad justo en las dos esquinas laterales** del bloque tiene un orden ambiguo respecto a la torre de esa
+  esquina, que va entera en la mitad del frente: se solapan unos 9 píxeles.
+- **El interruptor:** `?arte=imagen` enciende, `?arte=codigo` apaga y, sin parámetro, manda una constante,
+  `IMAGES_BY_DEFAULT`, hoy `false`. Encender las imágenes para todos (Q5) es cambiar esa constante y el test que fija su
+  valor.
+- **Dos fallos que encontró la implementación,** cada uno con su arreglo: el contorno del asalto seguía midiendo 3 × 3
+  tiles desde [SPEC-CITY-SCALE](city-scale.md) y ahora rodea el bloque de 7 × 7 con medio tile de más, por fuera de la
+  muralla, también con el dibujo por código (con su test); y la sombra de una imagen que llegaba con su dueño quieto se
+  quedaba en el origen del mundo hasta mover la cámara (los atlas pedidos a demanda de
+  [SPEC-UNIT-SPRITES](unit-sprites.md)).
 
 ## 10. Decisiones de producto (2026-12-25)
 

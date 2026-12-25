@@ -57,6 +57,7 @@ const BUILDING_IMAGE: Readonly<Record<string, (typeof IMAGE_BUILDINGS)[number]>>
   MARKET: 'market',
   CASTLE: 'castle',
   WORKSHOP: 'workshop',
+  WALL: 'wall',
 };
 
 /** El tipo de imágenes de un edificio; `null` si va siempre por código. */
@@ -68,7 +69,12 @@ export function buildingImageKind(type: string): ImageKind | null {
 /** La imagen que toca a un edificio ahora; la escena la usa sólo si su tipo está completo (RN-LOOK-008). */
 export function buildingImage(building: Parameters<typeof stateOf>[0], nowMs: number): string | null {
   const kind = BUILDING_IMAGE[building.type];
-  return kind === undefined ? null : imageBuildingName(kind, stateOf(building, nowMs));
+  return kind === undefined ? null : imageBuildingName(kind === 'wall' ? 'wallBack' : kind, stateOf(building, nowMs));
+}
+
+/** La mitad del frente de la muralla, en el mismo estado que la del fondo; `null` en los demás (RN-LOOK-021). */
+export function buildingFrontImage(building: Parameters<typeof stateOf>[0], nowMs: number): string | null {
+  return BUILDING_IMAGE[building.type] === 'wall' ? imageBuildingName('wallFront', stateOf(building, nowMs)) : null;
 }
 
 /** El centro urbano: una imagen para todos, con el dueño en la máscara (RN-LOOK-009). */

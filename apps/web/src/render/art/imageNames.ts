@@ -59,15 +59,21 @@ export const imageFrames = (type: string, anim: ImageAnim): number => IMAGE_UNIT
 /** Los estados de un edificio con imágenes: los mismos que el dibujo por código. */
 export const IMAGE_BUILDING_STATES = ['site', 'site2', 'site3', 'ok', 'worn', 'ruin'] as const;
 /** Los edificios con imágenes (sus nombres del catálogo por código). */
-export const IMAGE_BUILDINGS = ['house', 'market', 'castle', 'workshop', 'city'] as const;
+export const IMAGE_BUILDINGS = ['house', 'market', 'castle', 'workshop', 'wall', 'city'] as const;
 /** Los estados que necesita cada uno: el centro urbano no se construye ni se daña (SPEC-CITY-SCALE Q6). */
 const STATES_OF: Readonly<Record<(typeof IMAGE_BUILDINGS)[number], readonly string[]>> = {
   house: IMAGE_BUILDING_STATES,
   market: IMAGE_BUILDING_STATES,
   castle: IMAGE_BUILDING_STATES,
   workshop: IMAGE_BUILDING_STATES,
+  wall: IMAGE_BUILDING_STATES,
   city: ['ok'],
 };
+/**
+ * Las dos mitades de la muralla, la del fondo y la del frente, con los nombres del dibujo por
+ * código. Son un solo tipo: con una sola no se usa ninguna (RN-LOOK-008).
+ */
+export const WALL_HALVES = ['wallBack', 'wallFront'] as const;
 /** Los adornos con imágenes, cada uno con sus cuatro variantes. */
 export const IMAGE_DECOR = ['tree', 'stump'] as const;
 export const IMAGE_DECOR_VARIANTS = 4;
@@ -89,7 +95,10 @@ function build(): ReadonlyMap<ImageKind, readonly string[]> {
     for (const dir of IMAGE_DIRS) for (const anim of IMAGE_ANIMS) for (let i = 0; i < frames[anim]; i++) names.push(imageUnitName(type, dir, anim, i));
     out.set(unitKind(type), names);
   }
-  for (const b of IMAGE_BUILDINGS) out.set(buildingKind(b), STATES_OF[b].map((s) => imageBuildingName(b, s)));
+  for (const b of IMAGE_BUILDINGS) {
+    const parts = b === 'wall' ? WALL_HALVES : [b];
+    out.set(buildingKind(b), parts.flatMap((p) => STATES_OF[b].map((s) => imageBuildingName(p, s))));
+  }
   for (const d of IMAGE_DECOR) out.set(decorKind(d), Array.from({ length: IMAGE_DECOR_VARIANTS }, (_, v) => imageDecorName(d, v)));
   return out;
 }

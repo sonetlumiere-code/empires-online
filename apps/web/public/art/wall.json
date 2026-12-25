@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "image": "wall.png",
+  "width": 1024,
+  "height": 1860,
+  "resolution": 2,
+  "frames": {
+    "img.building.wallBack.site": {"x":0,"y":756,"w":942,"h":291,"ax":471,"ay":270,"shadow":{"x":0,"y":1601,"w":957,"h":259,"ax":470,"ay":253}},
+    "img.building.wallBack.site2": {"x":0,"y":407,"w":934,"h":347,"ax":467,"ay":326,"shadow":{"x":0,"y":1329,"w":978,"h":270,"ax":466,"ay":264}},
+    "img.building.wallBack.site3": {"x":0,"y":0,"w":934,"h":405,"ax":467,"ay":384,"shadow":{"x":0,"y":1049,"w":1004,"h":278,"ax":466,"ay":272}}
+  }
+}

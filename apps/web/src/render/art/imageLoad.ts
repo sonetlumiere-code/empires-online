@@ -12,9 +12,16 @@ import { parseAtlas, parseIndex, type ImageAtlas, type IndexEntry } from './imag
 /** Donde se sirven los atlas (`apps/web/public/art/`). */
 export const ART_BASE = '/art/';
 
-/** El interruptor: `?arte=imagen` en la dirección de la página. */
-export function imagesEnabled(search: string): boolean {
-  return new URLSearchParams(search).get('arte') === 'imagen';
+/**
+ * Si las imágenes se ven sin pedirlas. Apagadas hasta que la medida de los fps lo permita
+ * (RN-LOOK-014, RN-LOOK-023): encenderlas para todos es cambiar esta constante.
+ */
+export const IMAGES_BY_DEFAULT: boolean = false;
+
+/** El interruptor en la dirección de la página: `?arte=imagen` enciende y `?arte=codigo` apaga; sin él, lo que haya por defecto. */
+export function imagesEnabled(search: string, byDefault: boolean = IMAGES_BY_DEFAULT): boolean {
+  const arte = new URLSearchParams(search).get('arte');
+  return arte === 'imagen' || (arte !== 'codigo' && byDefault);
 }
 
 export interface LoadedImage<I> {

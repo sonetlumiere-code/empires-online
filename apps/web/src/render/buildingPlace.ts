@@ -54,6 +54,15 @@ export const topWithPennant = (image: ImagePlace): number =>
 export const buildingBarTop = (image: ImagePlace): number => topWithPennant(image) - 5;
 
 /**
+ * La barra de vida de la muralla: justo encima de la enseña de la mitad del frente, sobre la
+ * puerta. Lo más alto de la imagen no cuenta: son las torres de los lados, lejos de ella.
+ */
+export function wallBar(front: ImagePlace): Point {
+  const { cloth } = pennantOf(front, true);
+  return { x: cloth[0]!.x, y: Math.min(...cloth.map((p) => p.y)) - 5 };
+}
+
+/**
  * De dónde sale el disparo de un castillo con imagen: la corona de la torre del homenaje, a dos
  * tercios de lo alto; por encima sólo está el chapitel con su mástil. Medido sobre
  * `tools/art/models/castle.py`.
