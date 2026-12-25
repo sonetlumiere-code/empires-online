@@ -136,7 +136,7 @@ class Sheet:
         if x0 < x1 and y0 < y1:
             fn(dst[y0:y1, x0:x1], a[y0 - y:y1 - y, x0 - x:x1 - x])
 
-    def finish(self):
+    def finish(self, team=BLUE):
         cover = np.zeros((self.h, self.w), dtype=np.float32)
 
         def darker(d, a):
@@ -153,7 +153,7 @@ class Sheet:
         for _, _, s, x, y in sorted(self.items, key=lambda i: (-i[0], i[1])):
             self._blit(self.rgb, *self.at(x, y), s[1], over(np.ones(3, dtype=np.float32)))
             if s[2] is not None:
-                self._blit(self.rgb, *self.at(x, y), s[2], over(pack._rgb(BLUE)))
+                self._blit(self.rgb, *self.at(x, y), s[2], over(pack._rgb(team)))
         return self.rgb
 
     def label(self, text, x=24, y=20, size=34):
@@ -277,6 +277,50 @@ def detail():
         full[y:y + r.shape[0], :r.shape[1]] = r
         y += r.shape[0]
     return full
+
+
+def contact(folder, atlas_id, atlas, meta, f, cols=3):
+    """La hoja de contactos de un atlas, compuesta desde sus recortes: rejilla, huella, ancla y aldeano."""
+    os.makedirs(folder, exist_ok=True)
+    a = atlas.astype(np.float32) / 255
+    names = list(meta['frames'])
+    cut = {}
+    for n in names:
+        e = meta['frames'][n]
+
+        def piece(r, w, h, ax, ay):
+            return -ax, -ay, a[r['y']:r['y'] + h, r['x']:r['x'] + w]
+        s = e['shadow']
+        body = (e['w'], e['h'], e['ax'], e['ay'])
+        cut[n] = (piece(s, s['w'], s['h'], s['ax'], s['ay']), piece(e, *body), piece(e['mask'], *body) if 'mask' in e else None)
+    up = max(e['ay'] for e in meta['frames'].values()) + 50
+    cw, ch = 128 * f + 260, up + 32 * f + 40
+    cols = min(cols, len(names))
+    for team, color in pack.TEAM.items():
+        rows = []
+        for r in range(0, len(names), cols):
+            cells = []
+            for n in names[r:r + cols]:
+                sh = Sheet(cw, ch, 64 * f + 60, up)
+                sh.grid(f % 2 == 1)
+                sh.outline(-f / 2, f / 2, -f / 2, f / 2, alpha=0.8)
+                sh.put(cut[n], 0, 0)
+                sh.put(pilot('villager', 'img.unit.VILLAGER.s.idle.0'), -f / 2 - 0.3, f / 2 - 0.5)
+                rgb = sh.finish(color)
+                rgb[up - 1:up + 1, sh.cx - 1:sh.cx + 1] = (1, 0, 1)
+                sh.label(n.split('.')[-1], 10, 8, 20)
+                cells.append(rgb)
+            rows.append(np.concatenate(cells, axis=1))
+        full = np.concatenate(rows, axis=0)
+        img = np.clip(np.rint(full * 255), 0, 255).astype(np.uint8)
+        img = np.dstack([img, np.full(img.shape[:2], 255, np.uint8)])
+        base = os.path.join(folder, f'{atlas_id}-{team}')
+        pack.write_png(base + '.png', img)
+        pack.write_png(base + '.x2.png', img.repeat(2, 0).repeat(2, 1))
+        h, w = img.shape[0] // 2 * 2, img.shape[1] // 2 * 2
+        half = full[:h, :w].reshape(h // 2, 2, w // 2, 2, 3).mean(axis=(1, 3))
+        half = np.clip(np.rint(half * 255), 0, 255).astype(np.uint8)
+        pack.write_png(base + '.half.png', np.dstack([half, np.full(half.shape[:2], 255, np.uint8)]))
 
 
 def run(only=None):

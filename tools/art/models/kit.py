@@ -15,6 +15,8 @@ from mathutils import Matrix, Vector
 import scene as S
 
 UP = Vector((0, 0, 1))
+# Los fuegos del edificio que se está montando: (x, y, z, radio). Los lee `rich`.
+SOOT = []
 
 
 def _node(nt, kind, **values):
@@ -83,11 +85,23 @@ def rich(name, dark, light, grain=9.0, grain_amt=0.28, ao=0.12, rough=0.9, flake
         br.inputs['Brick Width'].default_value = 0.11
         br.inputs['Row Height'].default_value = 0.05
         nt.links.new(comb.outputs[0], br.inputs['Vector'])
-        hole = _node(nt, 'ShaderNodeTexNoise', Scale=3.1, Detail=3.0)
+        hole = _node(nt, 'ShaderNodeTexNoise', Scale=3.6, Detail=3.0)
         nt.links.new(pos, hole.inputs['Vector'])
-        col = _mix(nt, 'MIX', _ramp(nt, hole.outputs[0], [(0.6, _g(0)), (0.63, _g(1))]), col, br.outputs[0])
-    occ = _node(nt, 'ShaderNodeAmbientOcclusion', Distance=0.3)
-    col = _mix(nt, 'MULTIPLY', 1.0, col, _ramp(nt, occ.outputs['AO'], [(0.15, _g(ao * 3)), (0.85, _g(1.0))]))
+        col = _mix(nt, 'MIX', _ramp(nt, hole.outputs[0], [(0.545, _g(0)), (0.565, _g(1))]), col, br.outputs[0])
+    occ = _node(nt, 'ShaderNodeAmbientOcclusion', Distance=0.42)
+    col = _mix(nt, 'MULTIPLY', 1.0, col, _ramp(nt, occ.outputs['AO'], [(0.25, _g(ao * 2)), (0.92, _g(1.0))]))
+    for x, y, z, r in SOOT:
+        # El tizne: una mancha negra de borde roto alrededor de cada fuego.
+        off = nt.nodes.new('ShaderNodeVectorMath')
+        off.operation = 'DISTANCE'
+        off.inputs[1].default_value = (x, y, z)
+        nt.links.new(pos, off.inputs[0])
+        jag = nt.nodes.new('ShaderNodeMath')
+        jag.operation = 'MULTIPLY_ADD'
+        nt.links.new(noise.outputs[0], jag.inputs[0])
+        jag.inputs[1].default_value = r * 0.9
+        nt.links.new(off.outputs['Value'], jag.inputs[2])
+        col = _mix(nt, 'MULTIPLY', 1.0, col, _ramp(nt, jag.outputs[0], [(r * 0.8, _g(0.04)), (r * 1.65, _g(1.0))]))
     nt.links.new(col, p.inputs['Base Color'])
     if mask:
         m['eo_mask'] = True
@@ -121,7 +135,7 @@ def ground_material(name, dark, light, half, soft):
     d = op('POWER', op('ADD', x4, y4), 0.25)
     n1 = _node(nt, 'ShaderNodeTexNoise', Scale=5.0, Detail=5.0)
     nt.links.new(pos, n1.inputs['Vector'])
-    d = op('ADD', d, op('MULTIPLY', op('SUBTRACT', n1.outputs[0], 0.5), soft * 2.6))
+    d = op('ADD', d, op('MULTIPLY', op('SUBTRACT', n1.outputs[0], 0.5), soft * 1.8))
     full = half * 1.4
     a = _ramp(nt, op('DIVIDE', d, full), [((half - soft) / full, _g(1)), (half / full, _g(0))])
     nt.links.new(a, p.inputs['Alpha'])
@@ -141,6 +155,11 @@ def materials():
         'thatch': rich('thatch', '#7f6432', '#cfae66', grain=25, grain_amt=0.2),
         'thatchD': rich('thatchD', '#6b5022', '#7d5f2a'),
         'dark': rich('dark', '#1d140d', '#2a1d13'),
+        'char': rich('char', '#17120f', '#352a22', grain=20),
+        'ash': rich('ash', '#3b352e', '#544b40'),
+        'moss': rich('moss', '#7a5a36', '#96774a'),
+        'shingle': rich('shingle', '#5b4c3a', '#a8916c', grain=22, grain_amt=0.22, ao=0.14),
+        'shingleD': rich('shingleD', '#3f3428', '#4c3f31'),
         'soil': rich('soil', '#54402a', '#6a5236'),
         'iron': rich('iron', '#4a4a4c', '#77777a', rough=0.5),
         'clay': rich('clay', '#a35531', '#cf7f4c'),
@@ -174,6 +193,9 @@ class Kit:
         self.m = m
         self.data = {}
         self.warp = None  # deformación opcional de lo que se añade (tejados vencidos)
+        self.pre = None   # matriz de lo que se añade (enseres volcados)
+        self.tone = 0.5   # tono medio de las tejas
+        self.wear = 0.0   # desgaste: tejas que faltan o se han corrido
 
     # ── Primitivas ──
 
@@ -184,6 +206,8 @@ class Kit:
             v = Vector(v)
             if M is not None:
                 v = M @ v
+            if self.pre is not None:
+                v = self.pre @ v
             if self.warp:
                 v = self.warp(v)
             vs.append(v)
@@ -224,6 +248,16 @@ class Kit:
 
     def blob(self, mat, r, loc, squash=1.0, tint=None):
         self.lathe(mat, [(r * math.sin(a), -r * math.cos(a) * squash) for a in (0.25, 0.8, 1.4, 2.0, 2.6, 2.95)], loc, 8, tint=tint)
+
+    def extent(self):
+        """Lo que ocupa a ras de suelo: el mayor |x| o |y| por debajo de z = 0,15."""
+        return max(max(abs(v.x), abs(v.y)) for vs, _, _ in self.data.values() for v in vs if v.z < 0.15)
+
+    def tipped(self, x, y, heading, fn, lift=0.09):
+        """Lo que añade `fn`, volcado: tumbado en el suelo en (x, y), apuntando a `heading`."""
+        self.pre = Matrix.Translation((x, y, lift * self.m)) @ Matrix.Rotation(heading, 4, 'Z') @ Matrix.Rotation(math.pi / 2, 4, 'Y')
+        fn()
+        self.pre = None
 
     def flush(self):
         mats = materials()
@@ -359,8 +393,8 @@ class Kit:
                 sw = w * 0.52
                 self.box('plank', (sw, 0.02 * m, h * 1.02), (u + s * (w / 2 + t + sw / 2), 0.055 * m, z), M=F)
 
-    def awning(self, F, u, z, w, out, drop, striped=False, poles=True, valance=0.09):
-        """Un toldo que sale del paramento; la tela es la zona del color del jugador."""
+    def awning(self, F, u, z, w, out, drop, striped=False, poles=True, valance=0.09, torn=False):
+        """Un toldo que sale del paramento; la tela es la zona del color del jugador. `torn`: hecho jirones."""
         m = self.m
         n = max(4, round(w / (0.13 * m)))
         n += 1 - n % 2
@@ -372,6 +406,14 @@ class Kit:
             pts = [(a, 0, z), (b, 0, z), (b, out * 0.55, z - drop * 0.55 + mid), (a, out * 0.55, z - drop * 0.55 + mid),
                    (b, out, z - drop), (a, out, z - drop), (b, out + 0.004, z - drop - valance * m * 0.6),
                    ((a + b) / 2, out + 0.004, z - drop - valance * m), (a, out + 0.004, z - drop - valance * m * 0.6)]
+            if torn:
+                # Cada tira acaba donde se rasgó, y cuelga.
+                q = (0.95, 0.3, 0.62, 0.0, 0.45, 0.85, 0.2)[(i * 3 + 1) % 7]
+                if q:
+                    y, zz, h = out * q, z - drop * q - 0.06 * m, 0.16 * m
+                    self.add(mat, [(a, 0, z), (b, 0, z), (b, y, zz), (a, y, zz), (b - sw * 0.25, y + 0.01, zz - h), (a, y + 0.01, zz - h * 0.45)],
+                             [(0, 1, 2, 3), (3, 2, 4, 5)], F, tint=0.5)
+                continue
             self.add(mat, pts, [(0, 1, 2, 3), (3, 2, 4, 5), (5, 4, 6, 7, 8)], F, tint=0.5)
         if poles:
             for s in (-1, 1):
@@ -407,9 +449,10 @@ class Kit:
 
     # ── Tejados ──
 
-    def slope(self, p, u, v, wb, wt, style='tile'):
+    def slope(self, p, u, v, wb, wt, style='tile', holes=()):
         """Un faldón: `p`, el centro del alero; `u`, a lo largo del alero; `v`, hasta la cumbrera
-        (con su largo); `wb` y `wt`, el ancho abajo y arriba."""
+        (con su largo); `wb` y `wt`, el ancho abajo y arriba. `holes`: (x, y, rx, ry), en partes
+        del faldón (x de -1 a 1, y de 0 a 1), donde no queda cubierta y asoman los listones."""
         rnd, m = self.rnd, self.m
         p, u, v = Vector(p), Vector(u).normalized(), Vector(v)
         L = v.length
@@ -425,9 +468,36 @@ class Kit:
         for i in range(seg):
             q0, q1 = -1 + 2 * i / seg, -1 + 2 * (i + 1) / seg
             pts = [(q0 * a, 0, 0), (q1 * a, 0, 0), (q1 * b, L, 0), (q0 * b, L, 0)]
-            self.add('tileD' if style == 'tile' else 'thatchD', pts + [(x, y, -th) for x, y, _ in pts],
+            self.add({'tile': 'tileD', 'thatch': 'thatchD', 'shingle': 'shingleD'}[style], pts + [(x, y, -th) for x, y, _ in pts],
                      [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], F)
-        if style == 'tile':
+        for hx, hy, rx, ry in holes:
+            k = 14
+            ring = [(1 + rnd.uniform(-0.16, 0.16), 2 * math.pi * i / k) for i in range(k)]
+            self.add('dark', [((hx + rx * q * math.cos(g)) * a, (hy + ry * q * math.sin(g)) * L, 0.012 * m) for q, g in ring], [tuple(range(k))], F, tint=0)
+            for i in range(max(2, round(2 * rx * a / (0.16 * m)))):
+                x = (hx - rx * 0.8) * a + i * 0.16 * m
+                if x < (hx + rx * 0.85) * a:
+                    self.box('timber', (0.03 * m, 2 * ry * L * 0.92, 0.03 * m), (x, hy * L, 0.022 * m), M=F, tint=1)
+
+        def gone(x, y):
+            if any(((x / a - hx) / rx) ** 2 + ((y / L - hy) / ry) ** 2 < rnd.uniform(0.75, 1.1) for hx, hy, rx, ry in holes):
+                return True
+            return rnd.random() < 0.012 + self.wear * 0.1
+        if style == 'shingle':
+            # Tablillas de madera, a hiladas.
+            rows = max(3, round(L / (0.13 * m)))
+            rl = L / rows
+            for r in range(rows):
+                w = a + (b - a) * (r + 0.5) / rows
+                x, row = -w, self.tone + rnd.uniform(-0.14, 0.14)
+                while x < w:
+                    sw = rnd.uniform(0.05, 0.1) * m
+                    y = r * rl - rnd.uniform(0.0, 0.03) * m
+                    if not gone(x + sw / 2, y + rl / 2):
+                        tilt = Matrix.Translation((x + sw / 2, y, 0.03 * m)) @ Matrix.Rotation(-0.11, 4, 'X') @ Matrix.Rotation(rnd.gauss(0, 0.02 + 0.09 * self.wear), 4, 'Z')
+                        self.box('shingle', (sw - 0.008 * m, rl * 1.3, 0.022 * m), (0, rl * 0.65, 0), M=F @ tilt, tint=min(1, max(0, rnd.gauss(row, 0.2))))
+                    x += sw
+        elif style == 'tile':
             rows = max(3, round(L / (0.17 * m)))
             rl = L / rows
             cols = max(2, round(wb / (0.105 * m)))
@@ -435,24 +505,25 @@ class Kit:
             for r in range(rows):
                 y0 = r * rl
                 w = a + (b - a) * (r + 0.5) / rows
+                row = self.tone + rnd.uniform(-0.16, 0.16)
                 for c in range(cols):
                     x = -a + (c + 0.5) * tw
-                    if abs(x) > w + 0.01 or rnd.random() < 0.012:
+                    if abs(x) > w + 0.01 or gone(x, y0 + rl / 2):
                         continue
-                    x += rnd.uniform(-1, 1) * 0.006 * m
+                    x += rnd.uniform(-1, 1) * (0.006 + 0.02 * self.wear) * m
                     lift = rnd.uniform(0.0, 0.01) * m
                     y = y0 - 0.03 * m + rnd.uniform(-1, 1) * 0.01 * m
                     vs = []
                     for yy, rr, zz in ((y, tw * 0.43, 0.028 * m + lift), (y + rl * 1.15, tw * 0.36, 0.004 * m)):
                         vs += [(x + math.cos(g) * rr, yy, zz + math.sin(g) * rr * 0.85) for g in (math.pi * k / 5 for k in range(6))]
                     fs = [(k, k + 1, k + 7, k + 6) for k in range(5)] + [(5, 4, 3, 2, 1, 0)]
-                    self.add('tile', vs, fs, F, tint=min(1, max(0, rnd.gauss(0.5, 0.27))))
+                    self.add('moss' if rnd.random() < 0.025 and r < rows / 2 else 'tile', vs, fs, F, tint=min(1, max(0, rnd.gauss(row, 0.2))))
         else:
             rows = max(4, round(L / (0.15 * m)))
             rl = L / rows
             for r in range(rows):
                 w = a + (b - a) * (r + 0.4) / rows
-                x = -w
+                x = -w  # la paja no lleva huecos todavía
                 while x < w:
                     sw = rnd.uniform(0.016, 0.034) * m
                     y = r * rl - rnd.uniform(0.0, 0.09) * m
@@ -466,10 +537,14 @@ class Kit:
         m, rnd = self.m, self.rnd
         L = (b - a).length
         d = (b - a).normalized()
-        if style == 'tile':
+        if style == 'shingle':
+            self.beam('shingle', a, b, 0.075 * m, tint=0.75)
+        elif style == 'tile':
             n = max(2, round(L / (0.17 * m)))
             for i in range(n):
                 p = a + d * (L * i / n)
+                if rnd.random() < self.wear * 0.3:
+                    continue
                 self.bar('tile', p, p + d * (L / n * 1.12), 0.06 * m, 8, 0.052 * m)
         else:
             n = max(3, round(L / (0.09 * m)))
@@ -481,7 +556,7 @@ class Kit:
                 p = a + d * (L * t)
                 self.bar('timber', p, p + d * 0.03 * m, 0.1 * m, 8)
 
-    def gable_roof(self, c, span, length, z, rise, axis='Y', eave=0.12, over=0.12, style='tile', sag=0.03, barge=True):
+    def gable_roof(self, c, span, length, z, rise, axis='Y', eave=0.12, over=0.12, style='tile', sag=0.03, barge=True, holes=()):
         """A dos aguas sobre un cuerpo de `span` × `length` centrado en `c`; la cumbrera, en `axis`."""
         m = self.m
         c = Vector((c[0], c[1], 0))
@@ -499,7 +574,7 @@ class Kit:
             self.warp = warp
         for s in (-1, 1):
             foot = c + across * (s * (half + e)) + UP * (z - k * e)
-            self.slope(foot, along, top - foot, W, W, style)
+            self.slope(foot, along, top - foot, W, W, style, holes if s < 0 else ())
             if barge:
                 for q in (-1, 1):
                     o = along * (q * W / 2) - UP * 0.02 * m
@@ -508,8 +583,8 @@ class Kit:
         self.ridge(top - along * (W / 2) + lift, top + along * (W / 2) + lift, style)
         self.warp = None
 
-    def hip_roof(self, c, sx, sy, z, rise, eave=0.12, style='tile'):
-        """A cuatro aguas (pirámide si es cuadrada)."""
+    def hip_roof(self, c, sx, sy, z, rise, eave=0.12, style='tile', left=(), right=()):
+        """A cuatro aguas (pirámide si es cuadrada); `left` y `right`, los huecos de los dos faldones que se ven."""
         m = self.m
         e = eave * m
         hx, hy = sx / 2 + e, sy / 2 + e
@@ -520,9 +595,9 @@ class Kit:
         zt = z + rise
         for s in (-1, 1):
             f, t = c + Vector((s * hx, 0, z0)), c + Vector((s * tx, 0, zt))
-            self.slope(f, (0, 1, 0), t - f, 2 * hy, 2 * ty, style)
+            self.slope(f, (0, 1, 0), t - f, 2 * hy, 2 * ty, style, left if s < 0 else ())
             f, t = c + Vector((0, s * hy, z0)), c + Vector((0, s * ty, zt))
-            self.slope(f, (1, 0, 0), t - f, 2 * hx, 2 * tx, style)
+            self.slope(f, (1, 0, 0), t - f, 2 * hx, 2 * tx, style, right if s < 0 else ())
             for q in (-1, 1):
                 self.ridge(c + Vector((s * hx, q * hy, z0 + 0.02 * m)), c + Vector((s * tx, q * ty, zt + 0.02 * m)), style)
         if tx > 0.01 or ty > 0.01:
@@ -639,7 +714,7 @@ class Kit:
                 z = r + (0.1 + 0.17 * (1 - (x1 / 0.3) ** 2)) * m
                 self.box('thatch', (0.16 * m, 0.03 * m, 0.03 * m), (x1 * m, y1 * m, z), self.rnd.uniform(-0.9, 0.9), M=M)
             self.box('thatchD', (0.5 * m, 0.27 * m, 0.14 * m), (0, 0, r + 0.13 * m), M=M)
-        else:
+        elif load:
             for px in (-0.16, 0.02, 0.18):
                 p = M @ Vector((px * m, 0.02 * m, r + 0.05 * m))
                 self.sack(p.x, p.y, 0.95, p.z)
@@ -685,7 +760,7 @@ class Kit:
         self.lathe('pale', [(r * 1.25, 0), (r, r), (r * 0.86, z1 - z0 - r * 2.2), (r * 1.4, z1 - z0 - r)], (x, y, z0), 12, tint=0.85)
         self.box('pale', (r * 3, r * 3, r), (x, y, z1 - r / 2), tint=0.8)
 
-    def stall(self, x, y, n, w, d, goods):
+    def stall(self, x, y, n, w, d, goods, cloth=True, torn=False):
         """Un puesto: cuatro postes, toldo a rayas y mostrador con género. `n`, hacia dónde mira."""
         m = self.m
         F = self.face((x, y, 0), n)
@@ -694,7 +769,13 @@ class Kit:
                 a = F @ Vector((s * w / 2, q, 0))
                 self.beam('timber', a, a + UP * h, 0.035 * m)
         B = F @ Matrix.Translation((0, -d / 2 - 0.05 * m, 0))
-        self.awning(B, 0, 0.9 * m, w + 0.1 * m, d + 0.16 * m, 0.24 * m, striped=True, poles=False, valance=0.13)
+        if cloth:
+            self.awning(B, 0, 0.9 * m, w + 0.1 * m, d + 0.16 * m, 0.24 * m, striped=True, poles=False, valance=0.13, torn=torn)
+        if not cloth or torn:
+            for q, h in ((-d / 2, 0.86 * m), (d / 2, 0.68 * m)):
+                self.beam('plank', F @ Vector((-w / 2 - 0.03, q, h)), F @ Vector((w / 2 + 0.03, q, h)), 0.03 * m)
+            for s in (-1, 0, 1):
+                self.beam('plank', F @ Vector((s * w / 2, -d / 2, 0.87 * m)), F @ Vector((s * w / 2, d / 2, 0.69 * m)), 0.026 * m)
         k = max(3, round(w / (0.1 * m)))
         for i in range(k):
             self.box('plank', (w / k - 0.01, 0.03 * m, 0.3 * m), (-w / 2 + (i + 0.5) * w / k, d / 2 - 0.02 * m, 0.15 * m), M=F)
@@ -704,3 +785,136 @@ class Kit:
             u = -w / 2 + (i + 0.5) * w / j
             self.box('timber', (w / j * 0.86, d * 0.46, 0.05 * m), (u, d * 0.26, 0.34 * m), M=F)
             self.heap(F @ Vector((u, d * 0.26, 0.36 * m)), min(w / j, d) * 0.3, g)
+
+    # ── Obras y ruinas ──
+
+    def shell(self, x0, x1, y0, y1, height, t=0.09, mat='stone', core='mortar', z0=0.0):
+        """Cuatro muros huecos. `height(lado, q)` da el alto en cada punto (lado: 'L' y 'R', los de
+        delante; 'l' y 'r', los del fondo, que se ven por dentro; q, de 0 a 1 hacia el fondo o la derecha)."""
+        t *= self.m
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        sides = {
+            'l': (self.face((x1 - t, cy, 0), (-1, 0, 0)), y1 - y0, -t / 2, 1), 'r': (self.face((cx, y1 - t, 0), (0, -1, 0)), x1 - x0, -t / 2, -1),
+            'L': (self.face((x0, cy, 0), (-1, 0, 0)), y1 - y0, -t / 2, 1), 'R': (self.face((cx, y0, 0), (0, -1, 0)), x1 - x0, -t / 2, -1),
+        }
+        for side, (F, w, off, sg) in sides.items():
+            def h(u, side=side, w=w, sg=sg):
+                return height(side, min(1.0, max(0.0, 0.5 + sg * u / w)))
+            n = max(4, round(w / (0.12 * self.m)))
+            for i in range(n):
+                u = -w / 2 + (i + 0.5) * w / n
+                hh = h(u)
+                if hh > z0 + 0.02:
+                    self.box(core, (w / n + 0.002, t, hh - z0), (u, off, z0 + (hh - z0) / 2), M=F, tint=0.5)
+                    if mat == 'stone':
+                        # La coronación, con sus piedras a la vista.
+                        self.box(mat, (w / n - 0.01, t * 1.05, 0.03 * self.m), (u, off, hh + 0.01 * self.m), M=F)
+            top = max(h(-w / 2 + w * i / 20) for i in range(21))
+            if mat == 'stone' and top > z0 + 0.05:
+                self.masonry(F, w, z0, top, top=lambda u, h=h: h(u) + 0.03)
+
+    def truss(self, c, span, length, z, rise, axis='Y', eave=0.12, over=0.12, battens=True, mat='plank'):
+        """La armadura de un tejado a dos aguas, a la vista: pares, cumbrera, tirantes y listones."""
+        m = self.m
+        c = Vector((c[0], c[1], 0))
+        along = Vector((0, 1, 0)) if axis == 'Y' else Vector((1, 0, 0))
+        across = Vector((1, 0, 0)) if axis == 'Y' else Vector((0, 1, 0))
+        half, W = span / 2, length + over * m
+        top = c + UP * (z + rise)
+        e = eave * m
+        n = max(3, round(W / (0.24 * m)))
+        for i in range(n + 1):
+            o = along * (-W / 2 + W * i / n)
+            for s in (-1, 1):
+                self.beam(mat, c + across * (s * (half + e)) + UP * (z - rise / half * e) + o, top + o, 0.045 * m)
+            if i % 2 == 0:
+                self.beam(mat, c - across * half * 0.55 + UP * (z + rise * 0.45) + o, c + across * half * 0.55 + UP * (z + rise * 0.45) + o, 0.035 * m)
+        self.beam('timber', top - along * (W / 2 + 0.04), top + along * (W / 2 + 0.04), 0.06 * m)
+        if battens:
+            for j in range(5):
+                q = (j + 0.4) / 6
+                p = c - across * (half + e) * (1 - q) + UP * (z - rise / half * e + (rise + rise / half * e) * q + 0.03 * m)
+                self.beam('timber', p - along * W / 2, p + along * W / 2, 0.022 * m)
+
+    def scaffold(self, F, w, h, levels, out=0.2, ladder=None):
+        """Un andamio delante de un paramento: pies derechos, tablones, barandas y escalera."""
+        m = self.m
+        out *= m
+        n = max(1, round(w / (0.42 * m)))
+        for i in range(n + 1):
+            u = -w / 2 + w * i / n
+            self.beam('timber', F @ Vector((u, out, 0)), F @ Vector((u + self.rnd.uniform(-0.015, 0.015), out, h)), 0.036 * m)
+        for z in levels:
+            for q in range(2):
+                self.box('plank', (w + 0.08 * m, out * 0.46, 0.022 * m), (0, out * (0.3 + 0.48 * q), z), M=F)
+            for i in range(n + 1):
+                self.beam('timber', F @ Vector((-w / 2 + w * i / n, 0, z - 0.025 * m)), F @ Vector((-w / 2 + w * i / n, out + 0.03, z - 0.025 * m)), 0.028 * m)
+            if z + 0.16 * m < h:
+                self.beam('plank', F @ Vector((-w / 2, out, z + 0.16 * m)), F @ Vector((w / 2, out, z + 0.16 * m)), 0.024 * m)
+        self.beam('timber', F @ Vector((-w / 2, out + 0.02, 0.03)), F @ Vector((-w / 2 + w / n, out + 0.02, h * 0.92)), 0.026 * m)
+        if ladder is not None:
+            z = levels[-1] + 0.1 * m
+            a = [F @ Vector((ladder + s * 0.065 * m, out + 0.11 * m, 0)) for s in (-1, 1)]
+            b = [F @ Vector((ladder + s * 0.065 * m, out - 0.02 * m, z)) for s in (-1, 1)]
+            for p, q in zip(a, b):
+                self.beam('plank', p, q, 0.026 * m)
+            k = max(3, round(z / (0.1 * m)))
+            for i in range(1, k):
+                self.beam('plank', a[0].lerp(b[0], i / k), a[1].lerp(b[1], i / k), 0.02 * m)
+
+    def crack(self, F, u, z0, z1, width=0.03, spread=0.09):
+        """Una grieta en zigzag, más ancha por arriba."""
+        m = self.m
+        k = 6
+        pts = [(u + (0 if i == 0 else self.rnd.choice((-1, 1)) * self.rnd.uniform(0.3, 1) * spread * m), z0 + (z1 - z0) * i / k) for i in range(k + 1)]
+        for i in range(k):
+            wa, wb = width * m * (0.25 + 0.75 * i / k), width * m * (0.25 + 0.75 * (i + 1) / k)
+            (a, za), (b, zb) = pts[i], pts[i + 1]
+            y = 0.052 * m
+            self.add('dark', [(a - wa, y, za), (a + wa, y, za), (b + wb, y, zb), (b - wb, y, zb)], [(0, 1, 2, 3)], F, tint=0)
+
+    def rubble(self, x, y, r, n, mats=('stone', 'stone', 'mortar', 'tile'), high=0.12):
+        """Un montón de escombros que se apoya en el suelo."""
+        rnd, m = self.rnd, self.m
+        for _ in range(n):
+            a, d = rnd.uniform(0, 2 * math.pi), math.sqrt(rnd.random())
+            s = rnd.uniform(0.04, 0.12) * m
+            z = high * m * (1 - d) * rnd.uniform(0.3, 1) + s * 0.25
+            L = Matrix.Translation((x + math.cos(a) * d * r, y + math.sin(a) * d * r, z)) @ Matrix.Rotation(rnd.uniform(0, 3), 4, 'Z') @ Matrix.Rotation(rnd.uniform(-0.6, 0.6), 4, 'X')
+            mat = rnd.choice(mats)
+            self.box(mat, (s * 1.3, s, s * (0.25 if mat in ('tile', 'shingle', 'plank') else 0.7)), M=L)
+
+    def lumber(self, x, y, rot, length, n=5, mat='plank'):
+        """Una pila de tablones."""
+        m = self.m
+        M = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(rot, 4, 'Z')
+        for i in range(n):
+            j, c = divmod(i, 3)
+            self.box(mat, (length * self.rnd.uniform(0.9, 1), 0.07 * m, 0.035 * m), (self.rnd.uniform(-0.02, 0.02), (c - 1) * 0.08 * m + j * 0.03 * m, (0.02 + 0.038 * j) * m), M=M)
+
+    def ashlar(self, x, y, n=7):
+        """Sillares apilados, listos para la obra."""
+        m = self.m
+        for i in range(n):
+            j = 0 if i < 4 else 1 if i < 6 else 2
+            c = i - (0, 4, 6)[j]
+            self.box('stone', (0.13 * m, 0.09 * m, 0.075 * m), (x + (c % 2 + 0.5 * (j % 2)) * 0.14 * m, y + (c // 2 if j == 0 else 0.4) * 0.1 * m, (0.04 + 0.078 * j) * m), self.rnd.uniform(-0.1, 0.1))
+
+    def rope(self, pts, h=0.13):
+        """El replanteo: estacas con una cuerda tensa."""
+        m = self.m
+        pts = [Vector((*p, 0)) for p in pts]
+        for p in pts:
+            self.beam('plank', p, p + UP * (h + 0.06) * m, 0.035 * m)
+        for a, b in zip(pts, pts[1:] + pts[:1]):
+            self.beam('cream', a + UP * h * m, b + UP * h * m, 0.013 * m)
+
+    def rag(self, p, h, lean=(0.1, 0.05)):
+        """Un palo vencido con un jirón de enseña: el color del dueño que queda en una ruina."""
+        m = self.m
+        a = Vector((*p, 0))
+        b = a + Vector((lean[0], lean[1], h))
+        self.bar('char', a, b, 0.02 * m)
+        d = Vector((1, -1, 0)).normalized()
+        t, q = b, b - (b - a) * 0.42
+        self.add('cloth', [t, t + d * 0.2 * m - UP * 0.05 * m, t + d * 0.11 * m - UP * 0.12 * m, t + d * 0.25 * m - UP * 0.2 * m, q + d * 0.07 * m, q], [(0, 1, 2, 3, 4, 5)], tint=0.5)

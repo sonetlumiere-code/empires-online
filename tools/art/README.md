@@ -13,7 +13,9 @@ blender -b -P tools/art/render.py -- --only villager --dirs s --anims walk   # p
   relleno suave) y los tres pases: color (sin suelo), sombra (suelo blanco, modelo invisible a la cámara, negro con
   alfa = cobertura) y máscara (luminancia del color, alfa = cobertura de las piezas `eo_mask`).
 - `models/`: la casa, el árbol y el tocón, y el aldeano (esqueleto de articulaciones y poses por fotograma).
-- `models/kit.py` y `models/town.py`: los edificios v2 (muestras, aún sin atlas), por piezas y paramétricos en la huella;
+- `models/kit.py` y `models/town.py`: los edificios de la ciudad a escala, por piezas y paramétricos en la huella. Sus atlas
+  (`house`, `market`, `city`) salen con `--e48 [house market city]` en `tools/art/out/atlas-e48/`, o en `--out <carpeta>`;
+  las hojas, siempre en `tools/art/out/atlas-e48/contact/`. El ancla es el centro de la huella.
   `samples.py` compone las maquetas de tamaño. Se generan con `--samples` (o `--samples detail D`, por ejemplo) en
   `tools/art/out/samples/`, sin tocar los atlas.
 - `pack.py`: recorte, reparto en estantes determinista (2 px entre recortes), PNG escrito a mano y hojas de contactos.
