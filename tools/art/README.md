@@ -31,6 +31,11 @@ blender -b -P tools/art/render.py -- --palette warrior      # pasa a paleta un a
   `models/villager.py` es el aldeano del piloto de E47: ya no se genera, sólo lo usan las muestras.
 - `sample_figures.py`, `sample_mounts.py` y `sample_units.py`: las muestras con las que se decidió la spec; cada uno se
   lanza con `blender -b -P tools/art/<script>.py` y escribe sus hojas en `tools/art/out/samples-e49/`.
+- Los edificios que faltan (SPEC-BUILDING-SPRITES, aún en `Draft`): `models/castle.py`, `models/workshop.py` (con las
+  piezas de `models/kit_extra.py`) y `models/wall.py` (la muralla en dos mitades alrededor del bloque) son las muestras
+  con las que se decide la spec; `sample_buildings.py` y `sample_wall.py` se lanzan cada uno con
+  `blender -b -P tools/art/<script>.py` y escriben sus hojas en `tools/art/out/samples-e50/`. No generan atlas.
+  `town.sprite(..., flags=False)` deja los mástiles sin paño, para la muestra de las enseñas.
 - `pack.py`: recorte, reparto en estantes determinista (2 px entre recortes), PNG escrito a mano y hojas de contactos.
 - Las hojas de contactos van a `tools/art/out/contact/` (sin versionar): `<tipo>.x1.png` (tamaño de imagen),
   `.x3.png` (ampliada, con el ancla en magenta), `.half.png` (lo que ve una pantalla de densidad 1) y

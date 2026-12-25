@@ -39,6 +39,15 @@ def _profile(rnd, scale, **sides):
     return height
 
 
+def _roof_flag(K, flags, *args):
+    """La bandera de lo alto; sin `flags`, sólo su mástil (mismo azar, para que nada más cambie)."""
+    kept = [len(q) for q in K.data.get('cloth', ((), (), ()))]
+    K.flag(*args)
+    if not flags:
+        for q, n in zip(K.data['cloth'], kept):
+            del q[n:]
+
+
 def _ground(kind, f):
     half = f / 2 * (0.99 if f > 1 else 1.1)
     soft = 0.17 * (0.6 if f == 1 else 1)
@@ -272,7 +281,7 @@ def _house_ruin(K, k, m, hs):
     return K
 
 
-def _center(f, v, state='ok'):
+def _center(f, v, state='ok', flags=True):
     """El centro urbano: un foro en pequeño. Dos naves en L sobre un basamento, pórtico de columnas
     al patio enlosado y, en el rincón del fondo, la torre con su matacán de madera y la bandera."""
     m, hs = SCALE[f]
@@ -379,7 +388,7 @@ def _center(f, v, state='ok'):
         K.box('gold', (0.09 * m, 0.012, 0.09 * m), (0, 0.075 * m, z1 - 0.02 * hs), math.pi / 4, M=T, axis='Y')
     K.tone = 0.36
     K.hip_roof((tx, ty), 2 * g, 2 * g, z2, 0.62 * hs, eave=0.12)
-    K.flag((tx, ty, z2 + 0.58 * hs), 0.62 * m, 0.52 * m, 0.27 * m)
+    _roof_flag(K, flags, (tx, ty, z2 + 0.58 * hs), 0.62 * m, 0.52 * m, 0.27 * m)
 
     # El patio: el pozo, género y dos estandartes en la entrada.
     K.well(-0.36 * k, -0.3 * k, 1.0 if f > 1 else 0.9)
@@ -409,7 +418,7 @@ def _tent(K, c, half, z, rise, over=0.04):
             K.add('cream' if i % 2 else 'cloth', [p, q, apex, q - drop, (p + q) / 2 - drop * 1.5, p - drop], [(0, 1, 2), (0, 5, 4, 3, 1)], tint=0.5)
 
 
-def _market(f, v, state='ok'):
+def _market(f, v, state='ok', flags=True):
     """El mercado: una lonja abierta de postes con cubierta de tablilla a cuatro aguas, un pabellón de
     lona en lo alto y puestos con toldo a rayas. Estados: los seis de `STATES`."""
     m, hs = SCALE[f]
@@ -480,7 +489,7 @@ def _market(f, v, state='ok'):
             kit.SOOT += [(c, c - half * 0.7, zp + rise * 0.3, 0.3 * m), (c - half * 0.7, c + 0.1, zp + rise * 0.26, 0.24 * m)]
         else:
             _tent(K, c, w * 1.15, zl, 0.34 * hs)
-            K.flag((c, c, zl + 0.3 * hs), 0.42 * m, 0.4 * m, 0.21 * m)
+            _roof_flag(K, flags, (c, c, zl + 0.3 * hs), 0.42 * m, 0.4 * m, 0.21 * m)
         for i in range(2 if f < 3 else 3):
             K.barrel(c - half + 0.2 * m + 0.23 * m * i, c - half + 0.2 * m, 1.05, 0.05 * hs)
             K.sack(c - half + 0.18 * m, c - 0.06 * k + 0.2 * m * i, 1.1, 0.05 * hs)
@@ -614,9 +623,10 @@ def _hip_frame(K, c, half, z, rise):
 BUILD = {'house': _house, 'center': _center, 'market': _market}
 
 
-def sprite(kind, footprint, zoom=1.0, variant=0, state='ok'):
+def sprite(kind, footprint, zoom=1.0, variant=0, state='ok', flags=True):
     """Los tres pases de un edificio: (color, máscara, sombra, origen). `zoom` lo dibuja más grande
-    sin cambiar el modelo (la opción A2)."""
+    sin cambiar el modelo (la opción A2). `flags=False`: el centro y el mercado, con el mástil de lo alto
+    sin su paño (las muestras de las enseñas)."""
     f = footprint
     tall = 80 * f + 60 if kind == 'center' else 0
     W, H = int((128 * f + 260 + tall) * zoom), int((190 * f + 190 + tall) * zoom)
@@ -632,7 +642,7 @@ def sprite(kind, footprint, zoom=1.0, variant=0, state='ok'):
     # Los lienzos altos ven más allá del suelo que recoge la sombra: sin esto, el vacío cuenta como sombra.
     bpy.data.objects['eo_ground'].scale = (3, 3, 1)
     kit.SOOT.clear()
-    K = BUILD[kind](f, variant, state)
+    K = BUILD[kind](f, variant, state, **({} if flags else {'flags': False}))
     if K.extent() > f / 2:
         print(f'AVISO: {kind} {state} se sale de su huella: {K.extent():.2f} > {f / 2}')
     K.flush()
