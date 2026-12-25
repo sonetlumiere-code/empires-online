@@ -28,6 +28,32 @@
       }
     },
     {
+      "id": "cataphract",
+      "json": "cataphract.json",
+      "image": "cataphract.png",
+      "unitType": "CATAPHRACT",
+      "provenance": {
+        "source": "tools/art/models/unit_mounted.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-25",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "cataphract-2",
+      "json": "cataphract-2.json",
+      "image": "cataphract-2.png",
+      "unitType": "CATAPHRACT",
+      "provenance": {
+        "source": "tools/art/models/unit_mounted.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-25",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
       "id": "city",
       "json": "city.json",
       "image": "city.png",
@@ -47,6 +73,19 @@
         "source": "tools/art/models/tree.py",
         "tool": "Blender 5.3.1",
         "generatedAt": "2026-12-23",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "horse_archer",
+      "json": "horse_archer.json",
+      "image": "horse_archer.png",
+      "unitType": "HORSE_ARCHER",
+      "provenance": {
+        "source": "tools/art/models/unit_mounted.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-25",
         "license": "Propio (Empires Online)",
         "thirdParty": []
       }
@@ -84,6 +123,19 @@
         "source": "tools/art/models/town.py",
         "tool": "Blender 5.3.1",
         "generatedAt": "2026-12-24",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "ram",
+      "json": "ram.json",
+      "image": "ram.png",
+      "unitType": "RAM",
+      "provenance": {
+        "source": "tools/art/models/unit_engines.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-25",
         "license": "Propio (Empires Online)",
         "thirdParty": []
       }

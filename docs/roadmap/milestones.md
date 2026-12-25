@@ -4250,6 +4250,12 @@ resto del arte de edificios, el suelo, mirar al objetivo, los proyectiles y ence
    caída: spec §9.1), con la mula de `tools/art/models/mount.py` y el carro de `engine.py`. **Visto en el navegador**
    (2026-12-25): el legionario con su imagen, pedida al aparecer. **Sin comprobar en el navegador:** el berserker y la
    caravana (ninguna a la vista en el mundo de desarrollo).
-4. **PENDIENTE** — Tercera entrega: el catafracto, el arquero a caballo y el ariete.
+4. **HECHO** — Tercera entrega: los atlas del catafracto (115 fotogramas en dos atlas, 833 KB; barda de bronce, jinete
+   de hierro y capa del dueño), del arquero a caballo (115, 549 KB) y del ariete (75, 308 KB), con el caballo de
+   `mount.py`, el jinete de `figure.py` sentado en su asiento (`unit_mounted.py`) y la cruz al 87 % de la altura de un
+   hombre. Todo el arte de imagen pesa 5,2 MB (Q5: 12 MB) y la descarga con una ciudad propia, 3,1 MB con el catafracto,
+   la unidad de civilización que más pesa (Q5: 4 MB). **Visto en el navegador** (2026-12-25): el ariete recién entrenado,
+   con su imagen y su peana grande. **Sin comprobar en el navegador:** el catafracto y el arquero a caballo (ninguno a la
+   vista en el mundo de desarrollo).
 5. **PENDIENTE** — Docs (spec §9.1, `frontend.md`), `pnpm run verify:full`, la prueba en vivo de cada tipo y la medida de
    los fps con una pelea de 200 unidades a la vista.
