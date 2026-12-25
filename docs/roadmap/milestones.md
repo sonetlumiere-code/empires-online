@@ -4245,7 +4245,11 @@ resto del arte de edificios, el suelo, mirar al objetivo, los proyectiles y ence
    (`unitPlace.ts`) y los dos topes de peso, con sus tests. **Visto en el navegador** (2026-12-25, con las imágenes
    encendidas): el aldeano nuevo junto a los edificios, parado, andando y talando; el atlas del guerrero pedido al
    entrenar el primero y pintado al llegar; el anillo de la selección; y el legionario, aún por código, a su lado.
-3. **PENDIENTE** — Segunda entrega: el legionario, el berserker y la caravana.
+3. **HECHO** — Segunda entrega: los atlas del legionario (115 fotogramas, 448 KB; con su capa corta del color del dueño),
+   del berserker (115, 348 KB; con el hacha a dos manos) y de la caravana (45, 258 KB; la mula y el carro con toldo, sin
+   caída: spec §9.1), con la mula de `tools/art/models/mount.py` y el carro de `engine.py`. **Visto en el navegador**
+   (2026-12-25): el legionario con su imagen, pedida al aparecer. **Sin comprobar en el navegador:** el berserker y la
+   caravana (ninguna a la vista en el mundo de desarrollo).
 4. **PENDIENTE** — Tercera entrega: el catafracto, el arquero a caballo y el ariete.
 5. **PENDIENTE** — Docs (spec §9.1, `frontend.md`), `pnpm run verify:full`, la prueba en vivo de cada tipo y la medida de
    los fps con una pelea de 200 unidades a la vista.

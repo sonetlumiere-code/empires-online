@@ -1,5 +1,6 @@
 """Las monturas: un caballo (o una mula) con esqueleto, arreos y barda, hecho por código.
 
+`root` no lleva escala: de él cuelga `caida` (que tiende al animal, `caer`) y de ella `cuerpo`, con la escala.
 La PIEL es una sola malla: lomo, cuello, cabeza y patas se levantan como tubos sobre las articulaciones y se
 funden con un remallado por vóxeles, así no se ven las juntas; se rehace en cada pose. Los arreos y el pelo son
 piezas rígidas que cuelgan de su articulación, con un tono por pieza como las de `kit.py`.
@@ -87,6 +88,8 @@ def materiales(pelaje='guerra'):
         'cuero': rico('cuero', '#4a2c18', '#7a4c2a', rough=0.7),
         'cueroD': rico('cueroD', '#2a1a10', '#3a2616', rough=0.8),
         'escama': rico('escama', '#5f676e', '#aeb6ba', grain_amt=0.15, ao=0.08, rough=0.68, metal=0.1),
+        'bronce': rico('bronce', '#5a4326', '#b3884a', grain_amt=0.18, ao=0.08, rough=0.62, metal=0.1),
+        'fieltro': rico('fieltro', '#b9a67e', '#d9c9a2', grain_amt=0.16),
         'laton': rico('laton', '#a87b2c', '#e0b654', rough=0.4, metal=0.2),
         'iron': rico('iron', '#4b4e52', '#7f8488', rough=0.45, metal=0.2),
         'cloth': rico('cloth', '#bcbcbc', '#d8d8d8', grain_amt=0.1, ao=0.25, mask=True),
@@ -158,6 +161,19 @@ def _tubo(anillos, segs):
     return vs, fs
 
 
+def suelo(objs):
+    """La altura del punto más bajo de unas mallas, en el mundo."""
+    bpy.context.view_layer.update()
+    low = 1e9
+    for o in objs:
+        n = len(o.data.vertices)
+        co = np.empty(n * 3)
+        o.data.vertices.foreach_get('co', co)
+        m = np.array(o.matrix_world)
+        low = min(low, float((co.reshape(n, 3) @ m[2, :3]).min() + m[2, 3]))
+    return low
+
+
 # ── La forma ──
 
 # El tronco, de la cola al pecho: y, centro z, medio ancho, medio alto.
@@ -180,7 +196,7 @@ def reposo():
     return {'cuello': 0.06, 'cabeza': 0.0, 'cola': 0.0, 'patas': {'DI': (-.035, 0, 0), 'DD': (.025, 0, 0), 'TI': (.03, 0, 0), 'TD': (-.055, .012, .35)}}
 
 
-def paso(t, zancada=0.23, alza=0.075):
+def paso(t, zancada=0.27, alza=0.08):
     """El trote: las patas van en diagonal. `t`, la fase del ciclo (0 a 1)."""
     patas = {}
     for k, f in (('DI', 0), ('TD', 0), ('DD', .5), ('TI', .5)):
@@ -191,7 +207,7 @@ def paso(t, zancada=0.23, alza=0.075):
             v = (u - .5) * 2
             patas[k] = (zancada * (.5 - v), alza * math.sin(math.pi * v) * (1 if k[0] == 'D' else .75), .9 * math.sin(math.pi * v))
     s = math.sin(4 * math.pi * t)
-    return {'sube': .008 * s, 'cuello': -.05 + .03 * s, 'cabeza': .04, 'cola': .45, 'patas': patas}
+    return {'sube': -.006 + .011 * s, 'cuello': -.04 + .035 * s, 'cabeza': .04 - .02 * s, 'cola': .42 + .08 * math.sin(2 * math.pi * t), 'patas': patas}
 
 
 class Montura:
@@ -201,15 +217,18 @@ class Montura:
         E = C.empty
         self.root = E('montura')
         self.escala = tuple(escala) if hasattr(escala, '__len__') else (escala,) * 3
-        self.root.scale = self.escala
+        self.caida = E('caida', parent=self.root)
+        self.cuerpo = E('cuerpo', parent=self.caida)
+        self.cuerpo.scale = self.escala
         self._soga = []
-        self.tronco = E('tronco', parent=self.root)
+        self.kc = .84 if tipo == 'mula' else 1.0      # el largo del cuello
+        self.tronco = E('tronco', parent=self.cuerpo)
         self.cuello = E('cuello', CRUZ, self.tronco)
-        self.cabeza = E('cabeza', NUCA, self.cuello)
+        self.cabeza = E('cabeza', NUCA * self.kc, self.cuello)
         self.cola = E('cola', (0, .33, .545), self.tronco)
         self.asiento = E('asiento', (0, .02, .66 if arreo == 'barda' else .645), self.tronco)
         self.rienda = E('rienda', (0, -.17, .745), self.tronco)
-        self.cascos = {k: E('casco' + k, parent=self.root) for k in PATAS}
+        self.cascos = {k: E('casco' + k, parent=self.cuerpo) for k in PATAS}
         self.piel = None
         self._pelo()
         for k in PATAS:
@@ -243,6 +262,7 @@ class Montura:
                 y, z = .045 - .2 * t + .07 * t * t, .085 + .21 * t
                 y, z = y + .012, z - .008
                 if mula:
+                    y, z = y * self.kc, z * self.kc
                     P.tubo('pelo', [(0, y + .02, z - .02, .012, .02), (0, y + .045, z + .018, .008, .012)], 6)
                     continue
                 for s, largo in ((1, 1.0), (-1, .7)):
@@ -276,7 +296,7 @@ class Montura:
         self.cola.rotation_euler.x = p.get('cola', 0)
         tr = Matrix.Translation((0, 0, p.get('sube', 0)))
         cu = tr @ Matrix.Translation(CRUZ) @ Matrix.Rotation(p.get('cuello', 0), 4, 'X')
-        ca = cu @ Matrix.Translation(NUCA) @ Matrix.Rotation(p.get('cabeza', 0), 4, 'X')
+        ca = cu @ Matrix.Translation(NUCA * self.kc) @ Matrix.Rotation(p.get('cabeza', 0), 4, 'X')
         vs, fs = [], []
 
         def junta(anillos, mat, segs=16):
@@ -286,7 +306,7 @@ class Montura:
             fs.extend(tuple(base + i for i in q) for q in f)
         junta(TRONCO, tr, 20)
         fino = {'ligero': .95, 'mula': 1.1}.get(self.tipo, 1.05)
-        junta([(y, z, a * fino, b * fino) for y, z, a, b in CUELLO], cu)
+        junta([(y * self.kc, z * self.kc, a * fino, b * fino) for y, z, a, b in CUELLO], cu)
         junta(CABEZA, ca)
         # La quijada, que da el perfil.
         for s in (-1, 1):
@@ -364,10 +384,33 @@ class Montura:
         if self.piel is None:
             self.piel = bpy.data.objects.new('piel', out)
             bpy.context.scene.collection.objects.link(self.piel)
-            self.piel.parent = self.root
+            self.piel.parent = self.cuerpo
         else:
             old, self.piel.data = self.piel.data, out
             bpy.data.meshes.remove(old)
+
+    # ── La caída ──
+
+    def caer(self, q, lado=1, centro=(0, 0), giro=0.0):
+        """Se le doblan las patas y se tiende sobre el costado. `q`, de 0 a 1; `lado`, hacia dónde cae el lomo (+1, su
+        izquierda); `centro`, dónde queda el centro del cuerpo tendido, y `giro`, cuánto se tuerce al caer."""
+        r = q * q * (3 - 2 * q)
+        dobla = min(1.0, q * 2.2)
+        self.caida.location = (0, 0, 0)
+        self.caida.rotation_euler = (0, 0, 0)
+        self.pose({'sube': -.13 * dobla * (1 - .7 * r), 'cuello': .30 * dobla + .30 * r, 'cabeza': -.25 * r, 'cola': .35 * r, 'patas': {
+            'DI': (-.10 * r - .02, .10 * dobla, 1.2 * dobla), 'DD': (.07 * r, .05 * r, .9 * r), 'TI': (-.13 * r, .07 * r, .7 * r), 'TD': (.03 * r, .02 * r, .3 * r)}})
+        fi = lado * 1.47 * r
+        self.caida.rotation_euler = (0, fi, giro * r)
+        medio = .33 * self.escala[2]
+        d = Matrix.Rotation(giro * r, 2) @ Vector((-math.sin(fi) * medio, 0))
+        self.caida.location = (centro[0] * r + d.x, centro[1] * r + d.y, 0)
+        self.caida.location.z = -suelo([self.piel, *(h for c in self.cascos.values() for h in c.children)]) + .012 * r
+        bpy.context.view_layer.update()
+
+    def en_pie(self):
+        """Deshace la caída."""
+        self.caida.location = self.caida.rotation_euler = (0, 0, 0)
 
     # ── Los arreos ──
 
@@ -468,7 +511,7 @@ class Montura:
         fin = Vector((0, .015, .165)) if mano is None else self.cuello.matrix_world.inverted() @ Vector(mano)
         P = Piezas(14)
         for s in (-1, 1):
-            a = NUCA + Vector((s * .04, -.108, -.135))
+            a = NUCA * self.kc + Vector((s * .04, -.108, -.135))
             b = fin + Vector((s * .010, 0, 0))
             pts = [a]
             for i in range(1, 6):       # una comba suave, por fuera del cuello
@@ -504,8 +547,8 @@ class Montura:
     def _manta(self):
         """El arreo del jinete de la estepa: manta larga hasta la grupa, con flecos, y correas con colgantes."""
         P = Piezas(12)
-        g = self._pano(P, 'cloth', -.15, .285, .27, .010, ny=14, borde=lambda t: .86 + .30 * t)
-        self._ribete(P, 'laton', g, .016)
+        g = self._pano(P, 'fieltro', -.15, .285, .27, .010, ny=14, borde=lambda t: .86 + .30 * t)
+        self._ribete(P, 'cloth', g, .032)
         # Los flecos del borde de abajo.
         for k0, s in ((0, -1), (-1, 1)):
             for i in range(len(g) - 1):
@@ -516,7 +559,7 @@ class Montura:
         for s in (-1, 1):
             for y in (.17, .245):
                 q = self.lomo(y, s * .175, .017, 1.45)
-                P.box('cream', (.006, .034, .034), q, math.pi / 4, axis='X', tint=.8)
+                P.box('cuero', (.006, .034, .034), q, math.pi / 4, axis='X', tint=.4)
         self._montar_silla(P, .012)
         self._correa(P, -.12, -.308, .50, .47, colgantes=2)
         self._correa(P, .24, .345, .52, .46, colgantes=3)
@@ -578,7 +621,7 @@ class Montura:
                 a, b = A[k % (2 * n)][0], A[(k + 2) % (2 * n)][0]
                 c, d = B[k % (2 * n)][0], B[(k + 2) % (2 * n)][0]
                 m = A[(k + 1) % (2 * n)][1]
-                self._placa(P, 'laton' if j == 6 else 'escama', a, b, c, d, m, .012, tint=rnd.uniform(.2, .95))
+                self._placa(P, 'cloth' if j == 6 else 'laton' if j in (5, 7) else 'bronce', a, b, c, d, m, .012, tint=rnd.uniform(.2, .95))
         # El faldón: lengüetas del color del dueño bajo un galón de latón.
         n = 30
         for z, m, off in ((.283, 'laton', .010), ):
@@ -586,7 +629,7 @@ class Montura:
             for i in range(60):
                 j = (i + 1) % 60
                 P.add(m, [A[i][0], A[j][0], B[j][0], B[i][0]], [(0, 1, 2, 3)], tint=.5)
-        A, B = self._vuelta(.282, .006, 2 * n), self._vuelta(.205, .012, 2 * n)
+        A, B = self._vuelta(.282, .006, 2 * n), self._vuelta(.195, .014, 2 * n)
         for i in range(n):
             a, b, c, d = A[2 * i][0], A[(2 * i + 2) % (2 * n)][0], B[2 * i][0], B[(2 * i + 2) % (2 * n)][0]
             c, d = c.lerp(d, .08), d.lerp(c, .08)
@@ -623,7 +666,7 @@ class Montura:
                 w0, w1 = (-W + 2 * W * (q - .5 * (j % 2)) / m for q in (k, k + 1))
                 t1 = max(0, t - .175)
                 (a, u), (b, _), (c, _), (d, _) = en(t, w0, .007), en(t, w1, .007), en(t1, w0, .010), en(t1, w1, .010)
-                self._placa(P, 'escama', a, b, c, d, en(t, (w0 + w1) / 2, 0)[1], .012, tint=rnd.uniform(.2, .95))
+                self._placa(P, 'cloth' if j == 7 else 'bronce', a, b, c, d, en(t, (w0 + w1) / 2, 0)[1], .012, tint=rnd.uniform(.2, .95))
         P.volcar(self.mats, self.cuello)
         # La testera: una chapa sobre la cara, con el nervio de latón, y un penacho del color del dueño.
         rows = []
@@ -642,7 +685,8 @@ class Montura:
         P.bar('laton', (0, -.02, .04), (0, -.02, .075), .012, 8)
         for i in range(5):
             f = i / 4 - .5
-            P.tubo('cloth', [(0, -.02 + f * .02, .07, .010, .010), (0, .0 + f * .09, .125, .015, .016), (0, .05 + f * .11, .15 - abs(f) * .03, .010, .012), (0, .09 + f * .10, .125, .003, .003)], 6)
+            for g in (-1, 0, 1):
+                P.tubo('cloth', [(0, -.02 + f * .02, .07, .012, .012), (g * .022, .0 + f * .10, .135, .019, .018), (g * .038, .055 + f * .12, .165 - abs(f) * .03, .014, .014), (g * .045, .10 + f * .11, .135, .004, .004)], 6)
         self._bridas(P)
         P.volcar(self.mats, self.cabeza)
 

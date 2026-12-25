@@ -2,6 +2,32 @@
   "version": 1,
   "atlases": [
     {
+      "id": "berserker",
+      "json": "berserker.json",
+      "image": "berserker.png",
+      "unitType": "BERSERKER",
+      "provenance": {
+        "source": "tools/art/models/unit_foot.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-25",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "caravan",
+      "json": "caravan.json",
+      "image": "caravan.png",
+      "unitType": "CARAVAN",
+      "provenance": {
+        "source": "tools/art/models/unit_engines.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-25",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
       "id": "city",
       "json": "city.json",
       "image": "city.png",
@@ -33,6 +59,19 @@
         "source": "tools/art/models/town.py",
         "tool": "Blender 5.3.1",
         "generatedAt": "2026-12-24",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "legionary",
+      "json": "legionary.json",
+      "image": "legionary.png",
+      "unitType": "LEGIONARY",
+      "provenance": {
+        "source": "tools/art/models/unit_foot.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-25",
         "license": "Propio (Empires Online)",
         "thirdParty": []
       }

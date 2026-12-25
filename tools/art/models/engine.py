@@ -2,7 +2,7 @@
 
 Miran a -Y y pisan z = 0. El ancla (el origen de `root`) es el centro del tile.
 
-    A = Ariete();    A.pose(golpe=0.0, rueda=0.0)   # golpe: -0.4 (atrás) a 1 (el tronco, adelantado del todo)
+    A = Ariete();    A.caer(q); A.pose(golpe=0.0, rueda=0.0)   # golpe: -0.4 (atrás) a 1 (el tronco, adelantado del todo)
     V = Caravana();  V.pose(t=None)                  # t: la fase del paso (0 a 1); None, parada
     S.face(A.root, 'sw')
 
@@ -13,7 +13,7 @@ echado sobre el caballete y su estandarte; en la caravana, las franjas del toldo
 import math
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Euler, Matrix, Vector
 
 from models import common as C
 from models import mount
@@ -41,6 +41,7 @@ def _rueda(parent, mats, c, r, seed, ancho=.045, radios=6):
 
 
 class Ariete:
+    """Se arma por grupos (`g`), cada uno en su vacío, para poder deshacerlo al caer (`caer`)."""
     L = .46         # medio largo del cobertizo
     W = .245        # medio ancho del bastidor
     ALERO, CABALLETE = .47, .80
@@ -48,14 +49,16 @@ class Ariete:
     def __init__(self):
         self.mats = M = mount.materiales()
         self.root = C.empty('ariete')
+        self.g = {n: C.empty(n, parent=self.root) for n in ('base', 'costado-1', 'costado1', 'agua-1', 'agua1', 'tijera0', 'tijera1', 'tijera2', 'viga', 'estandarte', 'tronco', 'astillas')}
         self.radio = .125
-        self.ruedas = [_rueda(self.root, M, (s * (self.W + .045), y, self.radio), self.radio, 40 + i)
-                       for i, (s, y) in enumerate((s, y) for s in (-1, 1) for y in (-.31, .31))]
+        self.sitio = [(s * (self.W + .045), y, self.radio) for s in (-1, 1) for y in (-.31, .31)]
+        self.ruedas = [_rueda(self.root, M, c, self.radio, 40 + i) for i, c in enumerate(self.sitio)]
         self._bastidor()
         self._cubierta()
         self._pano()
-        self.tronco = C.empty('tronco', parent=self.root)
+        self.tronco = self.g['tronco']
         self._tronco()
+        self._astillas()
         self.sogas = []
         self.pose()
 
@@ -63,7 +66,6 @@ class Ariete:
         P = Piezas(5)
         L, W = self.L, self.W
         for s in (-1, 1):
-            P.box('timber', (.055, 2 * L + .06, .065), (s * W, 0, .17), tint=.7)
             P.box('timber', (.05, 2 * L + .04, .05), (s * W, 0, self.ALERO - .01), tint=.5)
             for y in (-L + .03, -.15, .15, L - .03):
                 P.box('timber', (.048, .048, .32), (s * W, y, .32), tint=None)
@@ -76,17 +78,30 @@ class Ariete:
             P.box('timber', (.018, 2 * L, .034), (s * (W + .044), 0, .37), tint=.9)
             for i in range(0, n, 2):
                 P.blob('iron', .010, (s * (W + .056), -L + .06 + (2 * L - .12) * i / (n - 1), .37), tint=.9)
+            P.volcar(self.mats, self.g[f'costado{s}'])
+        for s in (-1, 1):
+            P.box('timber', (.055, 2 * L + .06, .065), (s * W, 0, .17), tint=.7)
         for y in (-L + .02, -.31, .31, L - .02):
             P.box('timber', (2 * W + .06, .05, .05), (0, y, .15), tint=.4)
         for y in (-.31, .31):
             P.bar('iron', (-W - .08, y, self.radio), (W + .08, y, self.radio), .016, 6)
+        P.volcar(self.mats, self.g['base'])
         # Los hastiales: tijera, puntal y la viga del caballete.
-        for y in (-L, 0, L):
+        for i, y in enumerate((-L, 0, L)):
             for s in (-1, 1):
                 P.beam('timber', (s * (W + .06), y, self.ALERO - .04), (0, y, self.CABALLETE - .015), .046)
             P.box('timber', (2 * W, .04, .04), (0, y, self.ALERO + .10), tint=.4)
+            P.volcar(self.mats, self.g[f'tijera{i}'])
         P.bar('timber', (0, -L - .07, self.CABALLETE - .03), (0, L + .07, self.CABALLETE - .03), .03, 8, tint=.8)
-        P.volcar(self.mats, self.root)
+        P.volcar(self.mats, self.g['viga'])
+
+    def _astillas(self):
+        """Tablas rotas por el suelo, que sólo se ven en los restos."""
+        P = Piezas(12)
+        for x, y, a, l in ((-.30, -.40, .5, .20), (.36, -.12, 1.2, .24), (.12, -.44, -.5, .18), (-.42, .08, 1.9, .20), (.30, .40, .2, .22), (-.12, .44, -.9, .16)):
+            P.box('plank', (.055, l, .016), (x, y, .012), a)
+            P.box('plank', (.026, l * .5, .015), (x + .05, y + .06, .010), a + .5)
+        self.sueltas = P.volcar(self.mats, self.g['astillas'])
 
     def _agua(self, s, v, y, off):
         """Un punto del faldón `s`: v = 0 en el caballete, 1 en el alero."""
@@ -125,11 +140,12 @@ class Ariete:
                     P.add('hide', vs, [(r * w + q, r * w + q + 1, (r + 1) * w + q + 1, (r + 1) * w + q) for r in range(3) for q in range(k)])
                     for q in (1, 4, k - 1):
                         P.blob('iron', .009, lo[q].lerp(hi[q], .08), tint=.9)
+            P.volcar(self.mats, self.g[f'agua{s}'])
         P.bar('timber', (0, -L - .02, self.CABALLETE + .035), (0, L + .02, self.CABALLETE + .035), .026, 8, tint=.9)
         for i in range(7):
             y = -L + .05 + (2 * L - .1) * i / 6
             P.lathe('rope', [(.034, -.012), (.034, .012)], M=Matrix.Translation((0, y, self.CABALLETE + .035)) @ Matrix.Rotation(math.pi / 2, 4, 'X'), segs=8)
-        P.volcar(self.mats, self.root)
+        P.volcar(self.mats, self.g['viga'])
 
     def _pano(self):
         """El paño del dueño, echado sobre el caballete y caído a los dos lados, y su estandarte detrás."""
@@ -153,10 +169,10 @@ class Ariete:
             for a, b in (((.36, 0), (.52, .075)), ((.52, .075), (.68, 0)), ((.68, 0), (.52, -.075)), ((.52, -.075), (.36, 0))):
                 P.beam('laton', self._agua(s, *a, .076), self._agua(s, *b, .076), .016, tint=.8)
             P.blob('laton', .018, c, tint=.9)
-        P.volcar(self.mats, self.root)
+            P.volcar(self.mats, self.g[f'agua{s}'])
         # El estandarte: un mástil en el hastial de atrás, con su bandera a lo largo.
         y = self.L + .055
-        P.bar('timber', (0, y, .45), (0, y, 1.13), .015, 7, tint=.8)
+        P.bar('timber', (0, y, .45), (0, y, 1.13), .019, 7, tint=.8)
         P.blob('laton', .026, (0, y, 1.145), tint=.9)
         n = 6
         top = [Vector((.022 * math.sin(i * 1.25), y + .27 * i / n, 1.115 - .02 * math.sin(i * .8))) for i in range(n + 1)]
@@ -166,7 +182,7 @@ class Ariete:
         m = top[n].lerp(bot[n], .5)
         P.add('cloth', top[:n + 1] + bot[:n + 1] + [top[-1], bot[-1], m],
               [(i, i + 1, n + 2 + i, n + 1 + i) for i in range(n)] + [(n, 2 * n + 2, 2 * n + 4), (2 * n + 1, 2 * n + 4, 2 * n + 3)], tint=.8)
-        P.volcar(self.mats, self.root)
+        P.volcar(self.mats, self.g['estandarte'])
 
     def _tronco(self):
         P = Piezas(9)
@@ -182,6 +198,12 @@ class Ariete:
 
     def pose(self, golpe=0.0, rueda=0.0):
         """`golpe`: adónde va el tronco (0, colgado a plomo). `rueda`: giro, en radianes."""
+        for n, o in self.g.items():
+            o.matrix_basis = Matrix.Identity(4)
+        for o, c in zip(self.ruedas, self.sitio):
+            o.location, o.rotation_euler = c, (0, 0, 0)
+        for o in self.sueltas:
+            o.hide_render = True
         d = -.27 * golpe
         alto = .43
         sube = alto - math.sqrt(alto * alto - d * d)
@@ -200,20 +222,56 @@ class Ariete:
         self.sogas = P.volcar(self.mats, self.root)
         bpy.context.view_layer.update()
 
+    # Dónde acaba cada grupo: (pivote, desplazamiento, giro XYZ).
+    RESTOS = {
+        'base': ((0, 0, .17), (0, 0, -.125), (0, 0, .05)),
+        'costado-1': ((-.245, 0, .17), (-.02, .02, -.135), (0, -1.50, .06)),
+        'costado1': ((.245, 0, .17), (.02, 0, -.10), (0, -.95, -.05)),
+        'agua-1': ((0, 0, .80), (-.02, -.05, -.66), (.05, .74, .16)),
+        'agua1': ((0, 0, .80), (.05, .06, -.47), (-.05, -.30, -.12)),
+        'tijera0': ((0, -.46, .5), (.05, .03, -.36), (.75, .10, .2)),
+        'tijera1': ((0, 0, .5), (0, 0, -.40), (.3, .2, 0)),
+        'tijera2': ((0, .46, .5), (0, -.02, -.36), (-.80, -.08, -.15)),
+        'viga': ((0, 0, .78), (.04, .02, -.44), (.10, 0, .30)),
+        'estandarte': ((0, .515, .45), (-.02, -.02, -.40), (.95, -.12, 0)),
+        'tronco': ((0, -.17, .315), (.06, .16, -.10), (.10, 0, .62)),
+    }
+    # Las ruedas: (lugar, giro): dos planas en el suelo y dos vencidas contra el bastidor.
+    RUEDAS_ROTAS = (((-.40, -.30, .075), (0, 1.50, 0)), ((-.36, .33, .10), (0, .95, .2)), ((.37, -.33, .085), (0, -.85, -.2)), ((.42, .27, .03), (0, 1.57, 0)))
+
+    def caer(self, q):
+        """Se desarma, de 0 a 1: cede el techo, se abren los costados y el tronco queda encima."""
+        self.pose()
+        for n, (p, d, r) in self.RESTOS.items():
+            # Lo de arriba cae antes; los costados, detrás.
+            k = min(1.0, q * (1.0 if n.startswith('costado') or n == 'base' else 1.12))
+            k = k * k * (3 - 2 * k) if n != 'tronco' else k * k
+            p, d = Vector(p), Vector(d)
+            self.g[n].matrix_basis = Matrix.Translation(p + d * k) @ Euler([a * k for a in r]).to_matrix().to_4x4() @ Matrix.Translation(-p)
+        for o, c, (d, r) in zip(self.ruedas, self.sitio, self.RUEDAS_ROTAS):
+            k = q * q
+            o.location = Vector(c).lerp(Vector(d), k)
+            o.rotation_euler = [a * k for a in r]
+        for o in self.sogas:
+            o.hide_render = q > .25
+        for o in self.sueltas:
+            o.hide_render = q < .6
+        bpy.context.view_layer.update()
+
 
 class Caravana:
-    MULA, CARRO = -.40, .335    # dónde cae el centro de cada uno, a lo largo
+    MULA, CARRO = -.385, .365    # dónde cae el centro de cada uno, a lo largo
 
     def __init__(self):
         self.root = C.empty('caravana')
-        self.mula = Montura('mula', 'tiro', escala=.84)
+        self.mula = Montura('mula', 'tiro', escala=(.90, .95, .98))
         self.mula.root.parent = self.root
         self.mula.root.location.y = self.MULA
         self.mats = self.mula.mats
         self.carro = C.empty('carro', (0, self.CARRO, 0), self.root)
         self.radio = .135
-        self.ruedas = [_rueda(self.root, self.mats, (s * .222, self.CARRO + y, self.radio), self.radio, 60 + i)
-                       for i, (s, y) in enumerate((s, y) for s in (-1, 1) for y in (-.185, .185))]
+        self.sitio = [(s * .222, y, self.radio) for s in (-1, 1) for y in (-.185, .185)]
+        self.ruedas = [_rueda(self.carro, self.mats, c, self.radio, 60 + i) for i, c in enumerate(self.sitio)]
         self._caja()
         self._toldo()
         self.pose()
@@ -226,8 +284,8 @@ class Caravana:
         for s in (-1, 1):
             P.box('timber', (.04, 2 * L, .045), (s * .11, 0, .185), tint=.5)
             # Las varas, hasta la collera de la mula.
-            P.beam('timber', (s * .11, -L + .02, .19), (s * .135, -L - .16, .34), .028, tint=.8)
-            P.beam('timber', (s * .135, -L - .155, .335), (s * .125, self.MULA - self.CARRO - .16, .40), .028, tint=.9)
+            P.beam('timber', (s * .11, -L + .02, .19), (s * .155, -L - .16, .37), .028, tint=.8)
+            P.beam('timber', (s * .155, -L - .155, .365), (s * .145, self.MULA - self.CARRO - .17, .45), .028, tint=.9)
             for k in range(3):
                 P.box('plank', (.02, 2 * L, .055), (s * (W + .008 * k), 0, z + .03 + .061 * k))
             for y in (-L + .03, 0, L - .03):
@@ -276,7 +334,13 @@ class Caravana:
         P.volcar(self.mats, self.carro, suave=('cloth', 'cream'))
 
     def pose(self, t=None):
-        self.mula.pose(mount.reposo() if t is None else mount.paso(t, .20, .06))
-        for o in self.ruedas:
-            o.rotation_euler.x = 0 if t is None else t * 2 * math.pi / 6 + .3
+        """Parada (`None`) o en el momento `t` del paso, de 0 a 1."""
+        self.mula.pose(mount.reposo() if t is None else mount.paso(t, .25, .07))
+        self.carro.location, self.carro.rotation_euler = (0, self.CARRO, 0), (0, 0, 0)
+        for i, (o, c) in enumerate(zip(self.ruedas, self.sitio)):
+            # Media vuelta por ciclo: con seis radios cierra sin salto y no parece girar al revés.
+            o.location, o.rotation_euler = c, (.3 * i + (0 if t is None else t * math.pi), 0, 0)
+        if t is not None:       # el traqueteo
+            self.carro.location.z = .003 * math.sin(4 * math.pi * t)
+            self.carro.rotation_euler.y = .012 * math.sin(2 * math.pi * t)
         bpy.context.view_layer.update()
