@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "image": "castle.png",
+  "width": 1024,
+  "height": 1084,
+  "resolution": 2,
+  "frames": {
+    "img.building.castle.site": {"x":0,"y":640,"w":244,"h":185,"ax":122,"ay":124,"fx":122,"fy":5,"shadow":{"x":702,"y":827,"w":262,"h":125,"ax":121,"ay":64}},
+    "img.building.castle.site2": {"x":242,"y":327,"w":240,"h":271,"ax":120,"ay":209,"fx":73,"fy":52,"shadow":{"x":343,"y":827,"w":357,"h":125,"ax":119,"ay":63}},
+    "img.building.castle.site3": {"x":484,"y":0,"w":240,"h":322,"ax":120,"ay":260,"fx":76,"fy":5,"shadow":{"x":0,"y":827,"w":341,"h":130,"ax":119,"ay":68}},
+    "img.building.castle.ok": {"x":0,"y":0,"w":240,"h":325,"ax":120,"ay":263,"fx":76,"fy":5,"mask":{"x":242,"y":0},"shadow":{"x":246,"y":640,"w":360,"h":139,"ax":119,"ay":78}},
+    "img.building.castle.worn": {"x":726,"y":0,"w":240,"h":311,"ax":120,"ay":249,"fx":76,"fy":5,"mask":{"x":0,"y":327},"shadow":{"x":608,"y":640,"w":306,"h":133,"ax":119,"ay":72}},
+    "img.building.castle.ruin": {"x":484,"y":327,"w":240,"h":266,"ax":120,"ay":204,"fx":76,"fy":5,"mask":{"x":726,"y":327},"shadow":{"x":0,"y":959,"w":256,"h":124,"ax":119,"ay":62}}
+  }
+}

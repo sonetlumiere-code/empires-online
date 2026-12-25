@@ -1,12 +1,15 @@
-"""El castillo (muestras de E50): la defensa de la ciudad, a huella de 2 × 2.
+"""El castillo (E50): la defensa de la ciudad, a huella de 2 × 2.
 
+El del juego es el A (SPEC-BUILDING-SPRITES Q1); el B queda para las muestras.
 Diseño propio, a partir de la arquitectura militar románica y bizantina. Dos variantes:
 - 0 (A): una torre del homenaje alta, con su escalera en una torrecilla, dentro de un recinto bajo
-  y almenado con cubos en las esquinas y un portón de arco.
+  y almenado, con machones en las esquinas y un portón de arco. Chapitel de pizarra y piedra parda,
+  más oscura que la de la muralla.
 - 1 (B): un fuerte compacto de cuatro torres cuadradas y un patio con su sala.
 
 Interfaz, como la de `town.py`: `sprite(variant, state)` → (color, máscara, sombra, origen), con el
-origen en el centro de la huella. Estados: 'site2', 'ok', 'worn' y 'ruin'.
+origen en el centro de la huella. Los estados, en `STATES`; `generate(atlas_id)`
+da los seis fotogramas del atlas, con el punto de la enseña.
 Ejes: -X es la cara iluminada (abajo a la izquierda) y -Y la de sombra (abajo a la derecha).
 """
 import math
@@ -15,17 +18,34 @@ from mathutils import Matrix, Vector
 
 from models import kit
 from models.kit import UP
-from models.kit_extra import BACK_L, BACK_R, LEFT, RIGHT, Kit2, begin, render
+from models.kit_extra import BACK_L, BACK_R, LEFT, RIGHT, Kit2, begin, frames, render
 from models.town import _profile
 
 VARIANTS = {0: 'A', 1: 'B'}
-STATES = {0: ('site2', 'ok', 'worn', 'ruin'), 1: ('site2', 'ok', 'worn', 'ruin')}
+STATES = {0: ('site', 'site2', 'site3', 'ok', 'worn', 'ruin'), 1: ('site2', 'ok', 'worn', 'ruin')}
 
 # La torre del homenaje de A, su altura hasta la corona, y el adarve del recinto.
 KX0, KX1, KY0, KY1 = -0.12, 0.74, -0.12, 0.74
-KZ, CZ = 1.9, 0.62
-C = 0.75  # el centro de los cubos de esquina
-WALL = 0.87  # la cara exterior del recinto
+KZ, CZ = 1.9, 0.5
+C = 0.745  # el centro de los machones de esquina
+WALL = 0.86  # la cara exterior del recinto
+
+
+class Fort(Kit2):
+    """La piedra de A: la misma sillería, más oscura y parda que la de la muralla."""
+    alias = {'ashlar': 'dun', 'ashlarC': 'dunC', 'pale': 'dunP'}
+
+
+def _pier(K, sx, sy, h, cap=True):
+    """Un machón de esquina del recinto: cuadrado, macizo y con albardilla en punta. No es una
+    torre: así el recinto no se confunde con los cubos almenados de la muralla."""
+    x, y, r = sx * C, sy * C, 0.145
+    K.tower(x - r, x + r, y - r, y + r, 0, h, plinth=min(0.2, h * 0.7))
+    if cap:
+        K.box('pale', (2 * r + 0.07, 2 * r + 0.07, 0.04), (x, y, h + 0.02), tint=0.4)
+        g = r + 0.025
+        K.add('pale', [(x - g, y - g, h + 0.04), (x + g, y - g, h + 0.04), (x + g, y + g, h + 0.04), (x - g, y + g, h + 0.04), (x, y, h + 0.17)],
+              [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], tint=0.7)
 
 
 def _curtain(K, side, a, b, z=CZ, t=0.15, ok=None, top=None, merlon=True):
@@ -52,8 +72,8 @@ def _curtain(K, side, a, b, z=CZ, t=0.15, ok=None, top=None, merlon=True):
 
 def _gate(K, y, worn=False):
     """El portón: un cuerpo saliente con arco, almenas propias y las hojas de tablas."""
-    x0, w, z = -WALL - 0.04, 0.52, 0.86
-    dw, dh = 0.27, 0.42
+    x0, w, z = -WALL - 0.04, 0.5, 0.76
+    dw, dh = 0.26, 0.38
     K.block(x0, x0 + 0.24, y - w / 2, y + w / 2, 0, z, 'ashlarC')
     F = K.face((x0, y, 0), LEFT)
     K.masonry(F, w, 0, z, [(-dw / 2 - 0.05, dw / 2 + 0.05, 0, dh + dw * 0.72)], 'ashlar')
@@ -90,20 +110,30 @@ def _turret(K, z0, z1, roof=True, mast=True, burnt=False):
     if roof:
         K.box('pale', (0.4, 0.4, 0.045), (*c, z1 + 0.02))
         K.tone = 0.5
-        K.hip_roof(c, 0.36, 0.36, z1 + 0.05, 0.42, eave=0.07)
+        # El chapitel, de pizarra: el rojo es de los tejados del centro urbano.
+        old = K.alias
+        K.alias = {**old, 'shingle': 'slate', 'shingleD': 'slate'}  # el tablero, del mismo tono: por las juntas no asoma negro
+        K.wear = -0.12  # ni una pizarra de menos: a este tamaño, un hueco es una mancha
+        K.hip_roof(c, 0.36, 0.36, z1 + 0.05, 0.46, eave=0.08, style='shingle')
+        K.wear = 0.0
+        K.alias = old
         if mast:
-            K.mast((*c, z1 + 0.42), 0.3)
+            K.mast((*c, z1 + 0.46), 0.3)
     elif burnt:
         # El chapitel, quemado: quedan las limas.
         for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
             K.beam('char', (c[0] + sx * 0.18, c[1] + sy * 0.18, z1), (c[0] + sx * 0.02, c[1] + sy * 0.02, z1 + 0.36), 0.04)
+        # El mástil aguanta, más corto: ahí sigue la enseña.
+        K.mast((*c, z1), 0.58)
     return c
 
 
 def _castle_a(state):
-    K = Kit2(501)
-    if state == 'site2':
-        return _a_site(K)
+    K = Fort(501)
+    if state in ('site', 'site2'):
+        return _a_site(K, state)
+    if state == 'site3':
+        return _a_site3(K)
     if state == 'ruin':
         return _a_ruin(K)
     worn = state == 'worn'
@@ -116,14 +146,14 @@ def _castle_a(state):
         # La brecha del lienzo de la derecha.
         _curtain(K, 'R', -C, 0.02, ok=lambda u: u > 0.05)
         _curtain(K, 'R', 0.5, C, ok=lambda u: False)
-        for a, h in ((0.05, 0.44), (0.12, 0.24), (0.2, 0.12), (0.4, 0.2), (0.46, 0.42)):
+        for a, h in ((0.05, 0.38), (0.12, 0.22), (0.2, 0.12), (0.4, 0.18), (0.46, 0.36)):
             K.box('ashlar', (0.1, 0.14, h), (a, -WALL + 0.075, h / 2))
     else:
         G = _curtain(K, 'R', -C, C)
         for u in (0.42, -0.42):
-            K.loop(G, u, 0.36)
-        K.banner(G, 0, 0.56, 0.2, 0.42)
-    K.loop(F, -0.42, 0.36)
+            K.loop(G, u, 0.3, 0.2)
+        K.banner(G, 0, 0.47, 0.2, 0.36)
+    K.loop(F, -0.42, 0.3, 0.2)
     # La torre del homenaje.
     if worn:
         _a_keep_worn(K)
@@ -134,7 +164,7 @@ def _castle_a(state):
         _keep_top(K)
         _turret(K, 0, 2.28)
         # La cara a la luz: el matacán de madera y la enseña larga; una ventana geminada abajo.
-        K.gallery(L, -0.1, 1.36, 0.44, 0.27)
+        K.gallery(L, -0.13, 1.36, 0.44, 0.27)
         K.loop(L, -0.1, 0.92, 0.26, cross=True)
         # La cara de sombra: la enseña, saeteras y ventana.
         K.banner(R, 0, 1.68, 0.28, 0.72)
@@ -142,29 +172,24 @@ def _castle_a(state):
             K.loop(R, u, 1.3, 0.26, cross=True)
         for u in (0.3, -0.3):
             K.loop(R, u, 0.8, 0.22)
-        # Un cobertizo de teja arrimado a la torre.
+        # Un cobertizo de tablilla arrimado a la torre.
         for x in (0.1, 0.42, 0.7):
-            K.beam('timber', (x, -0.56, 0), (x, -0.56, 0.62), 0.05)
+            K.beam('timber', (x, -0.5, 0), (x, -0.5, 0.52), 0.05)
         K.tone = 0.6
-        K.slope((0.4, -0.62, 0.6), (1, 0, 0), (0, 0.5, 0.24), 0.76, 0.76)
-    # Los cubos.
-    for x, y, r, h in ((C, C, 0.17, 0.84), (-C, C, 0.18, 0.84), (C, -C, 0.18, 0.84), (-C, -C, 0.2, 0.96)):
-        if worn and (x, y) == (C, -C):
-            K.drum(x, y, r, 0, 0.7, top=lambda a: 0.36 + 0.26 * math.cos(a - 0.6))
+        K.slope((0.4, -0.56, 0.5), (1, 0, 0), (0, 0.44, 0.24), 0.76, 0.76, 'shingle')
+    # Los machones de las esquinas.
+    for sx, sy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+        if worn and (sx, sy) == (1, -1):
+            _pier(K, sx, sy, 0.3, cap=False)
             continue
-        K.drum(x, y, r, 0, h)
-        K.drum_crown(x, y, r, h, ok=(lambda a: math.cos(a + 1.2) < 0.3) if worn and (x, y) == (-C, -C) else None, phase=0.25)
-        if x < 0 or y < 0:
-            for n in (LEFT, RIGHT):
-                if not (x > 0 and n == LEFT) and not (y > 0 and n == RIGHT):
-                    K.loop(K.face((x + n[0] * (r + 0.012), y + n[1] * (r + 0.012), 0), n), 0, h * 0.58, 0.2)
+        _pier(K, sx, sy, 0.68)
     _gate(K, 0.12, worn)
     if worn:
         # Los cascotes, los jirones y las grietas.
-        K.crack(F, 0.52, 0.02, 0.6, 0.03)
+        K.crack(F, 0.5, 0.02, 0.5, 0.03)
         K.rubble(0.27, -0.8, 0.1, 40, ('ashlar', 'ashlar', 'ashlarC'), 0.12)
         K.rubble(0.3, -0.6, 0.22, 40, ('ashlar', 'ashlar', 'ashlarC', 'char'), 0.2)
-        K.rubble(0.74, -0.74, 0.13, 26, ('ashlar', 'ashlarC'), 0.2)
+        K.rubble(0.74, -0.74, 0.13, 26, ('ashlar', 'ashlarC'), 0.36)
         K.rubble(-0.5, -0.5, 0.2, 16, ('ashlar', 'ashlarC'), 0.06)
     else:
         K.barrel(-0.5, 0.5)
@@ -210,40 +235,116 @@ def _a_keep_worn(K):
     K.add('cloth', [(-0.0, y, 1.7), (0.25, y, 1.74), (0.25, y + 0.01, 1.2), (0.2, y + 0.01, 1.32), (0.16, y + 0.01, 1.12), (0.09, y + 0.01, 1.4), (0.03, y + 0.01, 1.3)], [tuple(range(7))], R, tint=0.5)
 
 
-def _a_site(K):
-    """A medio hacer: el recinto a distintas alturas, la torre a media altura con andamio, y la grúa."""
-    rnd = K.rnd
-    K.shell(-WALL, WALL, -WALL, WALL, _profile(rnd, 1.0, l=[0.4, 0.5, 0.6, 0.6], r=[0.3, 0.45, 0.6], L=[0.3, 0.34, 0.0, 0.0, 0.3, 0.42, 0.3], R=[0.3, 0.2, 0.14, 0.12, 0.3]), 0.15, mat='ashlar', core='ashlarC')
-    for x, y, h in ((C, C, 0.7), (-C, C, 0.5), (C, -C, 0.42), (-C, -C, 0.5)):
-        K.drum(x, y, 0.18, 0, h)
-        K.lathe('ashlar', [(0.18, 0), (0.18, 0.02)], (x, y, h), 14, tint=0.7)
-    K.tower(KX0, KX1, KY0, KY1, 0, 0.5, plinth=0.3)
-    K.shell(KX0, KX1, KY0, KY1, _profile(rnd, 1.0, l=[1.0, 1.1, 1.35, 1.3], r=[1.15, 1.35, 1.3], L=[0.72, 0.8, 1.0, 1.15], R=[0.72, 0.64, 0.8, 1.0]), 0.12, mat='ashlar', core='ashlarC', z0=0.5)
-    K.block(KX0 + 0.1, KX1 - 0.1, KY0 + 0.1, KY1 - 0.1, 0.5, 0.52, 'dark')
-    for y in (0.04, 0.2, 0.36, 0.52):
-        K.beam('plank', (KX0 + 0.05, y, 0.66), (KX1 - 0.05, y, 0.66), 0.05)
-    L, R = K.face((KX0, 0.31, 0), LEFT), K.face((0.31, KY0, 0), RIGHT)
-    K.scaffold(L, 0.86, 1.45, (0.5, 0.95), 0.2, ladder=0.18)
-    K.scaffold(R, 0.86, 1.3, (0.45, 0.88), 0.18)
-    # La grúa de rueda: el mástil sobre el muro del fondo, la pluma y un sillar colgando.
-    b = Vector((0.52, 0.52, 0.6))
-    t = Vector((0.52, 0.52, 1.95))
+def _crane(K, foot, head):
+    """La grúa de rueda: el mástil, la pluma hacia la derecha de la pantalla y un sillar colgando."""
+    b, t = Vector((0.5, 0.5, foot)), Vector((0.5, 0.5, head))
     K.beam('timber', b, t, 0.075)
-    for q in ((0.2, 0.62), (0.62, 0.2)):
-        K.beam('timber', (*q, 0.66), b.lerp(t, 0.55), 0.045)
-    tip = Vector((1.0, 0.04, 2.3))
-    butt = Vector((0.36, 0.68, 1.84))
+    for q in ((0.18, 0.62), (0.62, 0.18)):
+        K.beam('timber', (*q, foot + 0.02), b.lerp(t, 0.55), 0.045)
+    tip, butt = Vector((0.98, 0.02, head + 0.35)), Vector((0.34, 0.66, head - 0.11))
     K.beam('plank', butt, tip, 0.06)
     K.beam('plank', b.lerp(t, 0.66), butt.lerp(tip, 0.5), 0.04)
-    K.bar('cream', tip, tip - UP * 0.8, 0.011)
-    K.box('pale', (0.17, 0.12, 0.1), tip - UP * 0.86)
+    K.bar('cream', tip, tip - UP * 0.7, 0.011)
+    K.box('pale', (0.17, 0.12, 0.1), tip - UP * 0.76)
     K.bar('cream', tip + UP * 0.03, butt + UP * 0.03, 0.01)
-    K.wheel((0.46, 0.46, 1.6), 0.2, (1, 1, 0))
+    K.wheel((0.44, 0.44, foot + (head - foot) * 0.74), 0.19, (1, 1, 0))
+
+
+def _a_site(K, state):
+    """`site`: el replanteo, las zanjas y las primeras hiladas. `site2`: el recinto a distintas
+    alturas, la torre a media altura con andamio, y la grúa."""
+    rnd = K.rnd
+    if state == 'site':
+        t = 0.16
+        w = WALL
+        for bx in ((-w, w, -w, -w + t), (-w, w, w - t, w), (-w, -w + t, -w, w), (w - t, w, -w, w)):
+            K.block(*bx, 0, 0.014, 'soil')
+        K.block(KX0 - 0.05, KX1 + 0.05, KY0 - 0.05, KY1 + 0.05, 0, 0.016, 'soil')
+        K.shell(-w, w, -w, w, _profile(rnd, 1.0, l=[0.0, 0.1, 0.13, 0.14], r=[0.0, 0.12, 0.14], L=[0.0, 0.0, 0.0, 0.0], R=[0.0, 0.0, 0.0]), 0.14, mat='ashlar', core='ashlarC')
+        # El arranque de la torre: el alambor, con una esquina ya en su tercera hilada.
+        K.shell(KX0 - 0.04, KX1, KY0 - 0.04, KY1, _profile(rnd, 1.0, l=[0.13, 0.24, 0.36], r=[0.24, 0.26, 0.36], L=[0.12, 0.13, 0.24], R=[0.12, 0.1, 0.13]), 0.15, mat='ashlar', core='ashlarC')
+        e = 0.93
+        K.rope([(-e, -e), (e, -e), (e, e), (-e, e)], 0.2)
+        K.ashlar(-0.7, -0.46, 7)
+        K.ashlar(-0.36, -0.7, 6)
+        K.ashlar(0.2, 0.2, 5)
+        K.lumber(0.34, -0.5, 0.2, 0.6, 6)
+        K.lathe('soil', [(0.2, 0), (0.15, 0.08), (0.05, 0.14), (0.01, 0.15)], (-0.5, 0.1, 0), 11)
+        K.beam('plank', (-0.5, 0.1, 0.1), (-0.42, 0.02, 0.44), 0.024)
+        K.barrel(-0.56, 0.52, 0.95)
+        # El asta de la enseña, en la esquina que ya sube.
+        K.mast((KX1 - 0.08, KY1 - 0.08, 0.3), 0.68)
+        return K
+    K.shell(-WALL, WALL, -WALL, WALL, _profile(rnd, 1.0, l=[0.3, 0.4, 0.5, 0.5], r=[0.3, 0.4, 0.5], L=[0.26, 0.3, 0.0, 0.0, 0.26, 0.36, 0.3], R=[0.26, 0.2, 0.14, 0.12, 0.26]), 0.15, mat='ashlar', core='ashlarC')
+    for sx, sy, h in ((1, 1, 0.56), (-1, 1, 0.42), (1, -1, 0.34), (-1, -1, 0.42)):
+        _pier(K, sx, sy, h, cap=False)
+    K.tower(KX0, KX1, KY0, KY1, 0, 0.5, plinth=0.3)
+    K.shell(KX0, KX1, KY0, KY1, _profile(rnd, 1.0, l=[0.9, 1.0, 1.15, 1.15], r=[1.0, 1.1, 1.15], L=[0.66, 0.72, 0.86, 1.0], R=[0.66, 0.6, 0.72, 0.9]), 0.12, mat='ashlar', core='ashlarC', z0=0.5)
+    K.block(KX0 + 0.1, KX1 - 0.1, KY0 + 0.1, KY1 - 0.1, 0.5, 0.52, 'dark')
+    for y in (0.04, 0.2, 0.36, 0.52):
+        K.beam('plank', (KX0 + 0.05, y, 0.62), (KX1 - 0.05, y, 0.62), 0.05)
+    L, R = K.face((KX0, 0.31, 0), LEFT), K.face((0.31, KY0, 0), RIGHT)
+    K.scaffold(L, 0.86, 1.2, (0.42, 0.8), 0.2, ladder=0.18)
+    K.scaffold(R, 0.86, 1.1, (0.4, 0.74), 0.18)
+    _crane(K, 0.6, 1.85)
+    K.mast((KX0 + 0.06, KY1 - 0.06, 0.8), 0.95)
     K.ashlar(-0.62, -0.5, 7)
     K.ashlar(-0.34, -0.66, 6)
     K.lumber(-0.5, 0.36, 1.4, 0.55, 6)
     K.barrel(-0.6, -0.16, 0.95)
     K.lathe('soil', [(0.15, 0), (0.1, 0.06), (0.02, 0.1)], (0.3, -0.55, 0), 10)
+    return K
+
+
+def _a_site3(K):
+    """Casi terminado: la torre a su altura, sin corona ni chapitel, andamiada arriba; el recinto
+    cerrado, con las almenas a medio poner."""
+    K.paving(-0.72, 0.72, -0.72, 0.72, skip=0.6, size=1.1)
+    for side in 'lr':
+        _curtain(K, side, -C, C)
+    _curtain(K, 'L', -C, C, ok=lambda u: u < 0.1)
+    _curtain(K, 'R', -C, C, ok=lambda u: u > 0.2)
+    for sx, sy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+        _pier(K, sx, sy, 0.68 if sx < 0 else 0.56, cap=sx < 0)
+    # El cuerpo de la torre, entero, con la última hilada a medias.
+    L, R = K.tower(KX0, KX1, KY0, KY1, 0, 1.72, plinth=0.3)
+    K.quoins(KX0, KY0, 0.32, 1.62)
+    K.shell(KX0, KX1, KY0, KY1, lambda s, q: KZ if (s in 'lr' or q > 0.55) else 1.8 if q > 0.2 else 1.72, 0.12, mat='ashlar', core='ashlarC', z0=1.7)
+    K.loop(L, -0.1, 0.92, 0.26, cross=True)
+    for u in (0.3, -0.3):
+        K.loop(R, u, 1.3, 0.26, cross=True)
+        K.loop(R, u, 0.8, 0.22)
+    # La torrecilla, con las limas del chapitel ya puestas.
+    c = _turret(K, 0, 2.2, roof=False)
+    for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        K.beam('plank', (c[0] + sx * 0.2, c[1] + sy * 0.2, 2.2), (c[0], c[1], 2.72), 0.036)
+    K.mast((*c, 2.2), 0.8)
+    for q in (0.3, 0.62):
+        g = 0.2 * (1 - q)
+        for a, b in (((-g, -g), (g, -g)), ((-g, -g), (-g, g))):
+            K.beam('plank', (c[0] + a[0], c[1] + a[1], 2.2 + 0.52 * q), (c[0] + b[0], c[1] + b[1], 2.2 + 0.52 * q), 0.024)
+    # El andamio de arriba, volado sobre las dos caras, y la escalera de mano.
+    for F in (L, R):
+        for u in (-0.4, -0.13, 0.13, 0.4):
+            if F is L and u > 0.2:
+                continue
+            K.beam('timber', F @ Vector((u, 0, 1.42)), F @ Vector((u, 0.2, 1.42)), 0.034)
+            K.beam('timber', F @ Vector((u, 0.02, 1.2)), F @ Vector((u, 0.18, 1.41)), 0.028)
+            K.beam('timber', F @ Vector((u, 0.18, 1.4)), F @ Vector((u, 0.18, 1.98)), 0.032)
+        a, b = (-0.44, 0.16) if F is L else (-0.44, 0.44)
+        for z in (1.44, 1.72):
+            for q in (0.06, 0.15):
+                K.box('plank', (b - a, 0.085, 0.022), ((a + b) / 2, q, z), M=F)
+        K.beam('plank', F @ Vector((a, 0.18, 1.88)), F @ Vector((b, 0.18, 1.88)), 0.024)
+    a = [R @ Vector((0.02 + s * 0.06, 0.3, 0.3)) for s in (-1, 1)]
+    b = [R @ Vector((0.02 + s * 0.06, 0.2, 1.52)) for s in (-1, 1)]
+    for p, q in zip(a, b):
+        K.beam('plank', p, q, 0.026)
+    for i in range(1, 12):
+        K.beam('plank', a[0].lerp(b[0], i / 12), a[1].lerp(b[1], i / 12), 0.02)
+    _gate(K, 0.12)
+    K.ashlar(-0.5, -0.5, 7)
+    K.lumber(0.4, -0.52, 0.1, 0.55, 6)
     return K
 
 
@@ -254,14 +355,17 @@ def _a_ruin(K):
     K.block(-0.8, 0.8, -0.8, 0.8, 0, 0.015, 'ash')
     K.shell(-WALL, WALL, -WALL, WALL, _profile(rnd, 1.0, l=[0.1, 0.3, 0.5, 0.6], r=[0.42, 0.24, 0.5, 0.6], L=[0.34, 0.16, 0.0, 0.0, 0.3, 0.5, 0.42], R=[0.34, 0.42, 0.12, 0.0, 0.0, 0.14]), 0.14, mat='ashlar', core='ashlarC')
     K.shell(KX0, KX1, KY0, KY1, _profile(rnd, 1.0, l=[0.66, 0.86, 0.6, 0.98, 1.22], r=[1.62, 1.5, 1.06, 1.0, 1.22], L=[0.3, 0.42, 0.7, 1.3], R=[0.3, 0.56, 0.44, 0.66]), 0.13, mat='ashlar', core='ashlarC')
-    for x, y, hi, lo, ph in ((C, C, 0.6, 0.4, 0), (-C, C, 0.66, 0.22, 0.9), (C, -C, 0.5, 0.12, 1.2), (-C, -C, 0.62, 0.16, 2.2)):
-        K.drum(x, y, 0.18, 0, 0.75, top=lambda a, hi=hi, lo=lo, ph=ph: (hi + lo) / 2 + (hi - lo) / 2 * math.cos(a - ph))
-        K.rubble(x, y, 0.12, 10, ('ashlar', 'ashlarC'), 0.25)
+    for sx, sy, h in ((1, 1, 0.5), (-1, 1, 0.62), (1, -1, 0.26), (-1, -1, 0.4)):
+        _pier(K, sx, sy, h, cap=(sx, sy) == (-1, 1))
+        if h < 0.6:
+            K.rubble(sx * 0.7, sy * 0.7, 0.12, 14, ('ashlar', 'ashlarC'), 0.3)
     # El tocón de la torrecilla, con un merlón que aguanta; las ventanas del muro del fondo.
     x0, y0 = KX0 - 0.075, KY1 - 0.255
     L, _ = K.tower(x0, x0 + 0.33, y0, y0 + 0.33, 0, 1.5)
     K.shell(x0, x0 + 0.33, y0, y0 + 0.33, _profile(rnd, 1.0, l=[1.62, 1.7], r=[1.95, 1.72], L=[1.6, 1.72, 1.95], R=[1.6, 1.55]), 0.08, mat='ashlar', core='ashlarC', z0=1.5)
-    K.loop(L, 0, 1.2, 0.22)
+    K.loop(L, 0, 1.24, 0.22)
+    K.banner(L, 0, 1.0, 0.19, 0.34)
+    K.mast((x0 + 0.24, y0 + 0.24, 1.5), 0.72)
     for F, u in ((K.face((KX1 - 0.13, 0.31, 0), LEFT), -0.12), (K.face((0.31, KY1 - 0.13, 0), RIGHT), 0.0)):
         K.loop(F, u, 0.72, 0.24)
     for x in (0.1, 0.34, 0.56):
@@ -273,14 +377,13 @@ def _a_ruin(K):
     K.rubble(-0.42, 0.24, 0.26, 40, mats, 0.14)
     K.rubble(0.44, -0.5, 0.28, 60, mats + ('tile',), 0.16)
     K.rubble(-0.46, -0.44, 0.28, 40, mats, 0.1)
-    K.rubble(-0.82, 0.02, 0.12, 18, mats, 0.08)
+    K.rubble(-0.77, 0.02, 0.12, 18, mats, 0.08)
     # Una hoja del portón, caída.
     K.pre = Matrix.Translation((-0.6, -0.02, 0.1)) @ Matrix.Rotation(0.5, 4, 'Z') @ Matrix.Rotation(1.25, 4, 'Y')
     for i in range(4):
         K.box('plank', (0.03, 0.07, 0.46 - 0.05 * (i % 2)), (0, (i - 1.5) * 0.076, 0.2))
     K.box('iron', (0.045, 0.3, 0.03), (0, 0, 0.12), tint=0.1)
     K.pre = None
-    K.rag((-0.28, -0.3), 0.7, (-0.1, 0.04))
     return K
 
 
@@ -489,3 +592,8 @@ def sprite(variant=0, state='ok'):
     begin()
     K = _castle_a(state) if variant == 0 else _castle_b(state)
     return render(K, 2, f'castle-{VARIANTS[variant]}.{state}', right=160)
+
+
+def generate(atlas_id='castle'):
+    """Los fotogramas del atlas del juego (la variante A) y el lado de su huella."""
+    return frames(atlas_id, STATES[0], _castle_a, 2, 160)

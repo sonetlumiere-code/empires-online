@@ -1,15 +1,16 @@
 """Las muestras de E50: el castillo y el taller con imágenes, dos variantes de cada uno.
 
-    blender -b -P tools/art/sample_buildings.py -- [castillo] [taller] [ciudad] [paleta] [--cache]
+    blender -b -P tools/art/sample_buildings.py -- [castillo] [taller] [ciudad] [muralla] [publicado] [--cache]
     blender -b -P tools/art/sample_buildings.py -- --solo castle:0:ok workshop:1:ok   # hoja de prueba
 
-Sin nombres, las cuatro hojas. `--cache` reutiliza los recortes ya hechos (tools/art/out/tmp/e50);
+Sin nombres, todas las hojas. `--cache` reutiliza los recortes ya hechos (tools/art/out/tmp/e50);
 sin él se rehacen los que use la hoja. Se componen como lo hace el cliente (`samples.Sheet`) y van a
 tools/art/out/samples-e50/: `<hoja>.png` (densidad 2), `.half.png` (densidad 1) y `.x2.png`.
 Los atlas de apps/web/public/art sólo se leen.
 """
 import argparse
 import os
+import pickle
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -24,10 +25,10 @@ from models import castle, workshop  # noqa: E402
 OUT = os.path.join(HERE, 'out', 'samples-e50')
 CACHE = os.path.join(HERE, 'out', 'tmp', 'e50')
 MODELS = {'castle': castle, 'workshop': workshop}
-RECOMMENDED = {'castle': 1, 'workshop': 0}
+RECOMMENDED = {'castle': 0, 'workshop': 0}
 TITLES = {('castle', 0): 'Castillo A · torre del homenaje y recinto', ('castle', 1): 'Castillo B · fuerte de cuatro torres',
           ('workshop', 0): 'Taller A · nave con fragua y cobertizo', ('workshop', 1): 'Taller B · patio de artesanos y horno'}
-STATE = {'site2': 'a medio hacer (site2)', 'ok': 'entero (ok)', 'worn': 'con daño (worn)', 'ruin': 'en ruinas (ruin)'}
+STATE = {'site': 'replanteo (site)', 'site3': 'casi terminado (site3)', 'site2': 'a medio hacer (site2)', 'ok': 'entero (ok)', 'worn': 'con daño (worn)', 'ruin': 'en ruinas (ruin)'}
 BLUE, RED = pack.TEAM['blue'], pack.TEAM['red']
 
 _done = {}
@@ -99,12 +100,16 @@ def cell(kind, variant, state, team, text, w=460, h=470):
 
 
 def building_sheet(kind, name):
-    rec = RECOMMENDED[kind]
-    rows = [np.concatenate([cell(kind, v, 'ok', t, TITLES[(kind, v)] + (' (azul)' if t == BLUE else ' (rojo)')) for v in (0, 1) for t in (BLUE, RED)], axis=1),
-            np.concatenate([cell(kind, rec, s, BLUE, f'{"AB"[rec]} (recomendada) · {STATE[s]}') for s in ('site2', 'ok', 'worn', 'ruin')], axis=1)]
-    if len(MODELS[kind].STATES[1 - rec]) > 1:
-        rows.append(np.concatenate([cell(kind, 1 - rec, s, BLUE, f'{"BA"[rec]} · {STATE[s]}') for s in ('site2', 'ok', 'worn', 'ruin')], axis=1))
-    save(name, np.concatenate(rows, axis=0))
+    """Arriba, las dos variantes enteras en los dos colores; debajo, los estados de la elegida y los de la otra."""
+    rec, letter = RECOMMENDED[kind], 'AB'
+    rows = [[cell(kind, v, 'ok', t, TITLES[(kind, v)] + (' (azul)' if t == BLUE else ' (rojo)')) for v in (0, 1) for t in (BLUE, RED)]]
+    for v in (rec, 1 - rec):
+        states = MODELS[kind].STATES[v]
+        for i in range(0, len(states), 4):
+            if len(states) > 1:
+                rows.append([cell(kind, v, s, BLUE, f'{letter[v]} · {STATE[s]}') for s in states[i:i + 4]])
+    blank = np.full_like(rows[0][0], 0.18)
+    save(name, np.concatenate([np.concatenate(r + [blank] * (4 - len(r)), axis=1) for r in rows], axis=0))
 
 
 def spot(dx, dy):
@@ -141,6 +146,52 @@ def city(variant=None):
     b = city_panel('El castillo en el hueco del fondo', base + [((-2, -2), fort)], units)
     label(a, f'Castillo {"AB"[variant]} y taller A', 14, 54, 18)
     save('ciudad-e50' if variant == RECOMMENDED['castle'] else 'ciudad-e50-alternativa', np.concatenate([a, np.full((a.shape[0], 10, 3), 0.12, np.float32), b], axis=1), 0)
+
+
+def walled():
+    """La ciudad entera dentro de la muralla del juego, para ver si el castillo se separa de ella."""
+    from models import wall
+    path = os.path.join(CACHE, 'muralla.pkl')
+    if not (use_cache and os.path.exists(path)):
+        cuts = {h: tuple(samples._cut(a, o) for a in (shadow, color, mask)) for h, (color, mask, shadow, o) in wall.sprites('C', 'ok').items()}
+        with open(path, 'wb') as fh:
+            pickle.dump(cuts, fh)
+    with open(path, 'rb') as fh:
+        ring = pickle.load(fh)
+    p = {k: samples.pilot(k, f'img.building.{k}.ok') for k in ('house', 'market', 'city')}
+    fort, shop = sprite('castle', RECOMMENDED['castle']), sprite('workshop', RECOMMENDED['workshop'])
+    panels = []
+    for title, slots in (('El castillo, en el lado derecho del frente', {(2, 0): fort, (2, -2): shop, (2, 2): p['house'], (0, 2): p['house'], (-2, 2): p['market'], (0, -2): p['house']}),
+                         ('El castillo, en el lado derecho del fondo', {(0, -2): fort, (0, 2): shop, (2, 2): p['house'], (2, 0): p['house'], (-2, 2): p['market'], (2, -2): p['house']})):
+        sh = samples.Sheet(1140, 860, 570, 470)
+        sh.grid(True)
+        sh.put(ring['back'], 0, 0, 100)
+        sh.put(ring['front'], 0, 0, -100)
+        sh.put(p['city'], 0, 0, -3)
+        for anchor, sp in slots.items():
+            x, y, d = spot(*anchor)
+            sh.put(sp, x, y, d)
+        sh.put(samples.pilot('warrior', 'img.unit.WARRIOR.s.idle.0'), -1.5, -4.4, -200)
+        sh.put(samples.pilot('villager', 'img.unit.VILLAGER.s.idle.0'), -4.4, 1.2, -200)
+        rgb = sh.finish()
+        label(rgb, title, 14, 12, 22)
+        panels.append(rgb)
+    save('ciudad-e50-muralla', np.concatenate([panels[0], np.full((860, 10, 3), 0.12, np.float32), panels[1]], axis=1), 0)
+
+
+def published(kind='castle', name='img.building.castle.ok'):
+    """El recorte del atlas publicado, ya con paleta, junto al render sin ella: a ×3."""
+    full = sprite(kind, RECOMMENDED[kind])[1][2]
+    atlas = samples.pilot(kind, name)[1][2]
+    cells = []
+    for text, a in (('Render, color completo', full), ('Atlas publicado, con paleta', atlas)):
+        big = a.repeat(3, 0).repeat(3, 1)
+        c = np.empty((big.shape[0] + 90, big.shape[1] + 60, 3), np.float32)
+        c[:] = pack._rgb(pack.GRASS)
+        pack._over(c, 30, 60, big[..., :3], big[..., 3])
+        label(c, text, 12, 10, 26)
+        cells.append(c)
+    save('paleta-' + kind, np.concatenate(cells, axis=1), 0)
 
 
 def palette():
@@ -193,7 +244,7 @@ def weights():
 def main():
     global use_cache
     ap = argparse.ArgumentParser()
-    ap.add_argument('hojas', nargs='*', help='castillo, taller, ciudad, ciudad-alternativa, paleta, pesos')
+    ap.add_argument('hojas', nargs='*', help='castillo, taller, ciudad, ciudad-alternativa, muralla, publicado, paleta, pesos')
     ap.add_argument('--solo', nargs='*', help='tipo:variante:estado, a una hoja de prueba')
     ap.add_argument('--cache', action='store_true')
     a = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
@@ -207,7 +258,7 @@ def main():
             cells.append(cell(kind, int(v), state, BLUE, q))
         return save('prueba', np.concatenate(cells, axis=1), 2)
     sheets = {'castillo': lambda: building_sheet('castle', 'castillo'), 'taller': lambda: building_sheet('workshop', 'taller'), 'ciudad': city, 'ciudad-alternativa': lambda: city(1 - RECOMMENDED['castle']),
-              'paleta': palette, 'pesos': weights}
+              'muralla': walled, 'publicado': published, 'paleta': palette, 'pesos': weights}
     for name in a.hojas or sheets:
         sheets[name]()
 

@@ -28,6 +28,10 @@ def _ember(name, base, glow, strength):
 EXTRA = {
     'ashlar': lambda: rich('ashlar', '#7f7a6d', '#cbc4b1', ao=0.1),
     'ashlarC': lambda: rich('ashlarC', '#6a655a', '#6a655a'),
+    # La piedra del castillo: más oscura y más parda que la de la muralla ('stone' y 'pale').
+    'dun': lambda: rich('dun', '#655948', '#aa987c', ao=0.1),
+    'dunC': lambda: rich('dunC', '#52493c', '#52493c'),
+    'dunP': lambda: rich('dunP', '#8f7e64', '#bba886', grain_amt=0.2),
     'slate': lambda: rich('slate', '#54534f', '#98948a', grain=22, grain_amt=0.22, ao=0.14),
     'slateD': lambda: rich('slateD', '#383734', '#45433f'),
     'brick': lambda: rich('brick', '#87492d', '#bd7852', grain=18),
@@ -42,6 +46,7 @@ EXTRA = {
 
 class Kit2(Kit):
     alias = {}
+    flag_at = None  # la punta del asta (x, y, z) de la que el cliente cuelga la enseña
 
     def add(self, mat, *a, **kw):
         super().add(self.alias.get(mat, mat), *a, **kw)
@@ -60,7 +65,7 @@ class Kit2(Kit):
         """`Kit.shell` sólo pone sillares si el material es 'stone': con otro, se le cambia el nombre."""
         old = self.alias
         if mat != 'stone':
-            self.alias = {**old, 'stone': mat}
+            self.alias = {**old, 'stone': old.get(mat, mat)}
         super().shell(*a, **kw)
         self.alias = old
 
@@ -200,6 +205,7 @@ class Kit2(Kit):
         p = Vector(p)
         self.bar('timber', p, p + UP * h, 0.018)
         self.blob('gold', 0.032, p + UP * (h + 0.015))
+        self.flag_at = tuple(p + UP * h)
 
     def bale(self, x, y, s=1.0, rot=0.0, z=0.0, mat='sack'):
         """Un fardo atado con dos cuerdas."""
@@ -219,12 +225,34 @@ class Kit2(Kit):
             self.lathe('dark', [(0.08 * s, 0), (0.08 * s, 0.004)], (x, y, z + 0.441 * s), 12, tint=0)
 
 
+def _canvas(f, right):
+    return 128 * f + 260 + right, 190 * f + 190, 64 * f + 60, 158 * f + 160
+
+
+def project(p, f):
+    """Un punto del modelo (tiles) a píxeles del lienzo, el mismo sistema que el origen."""
+    _, _, ox, oy = _canvas(f, 0)
+    return ox + (p[0] - p[1]) * 64, oy - (p[0] + p[1]) * 32 - p[2] * S.PX_PER_UNIT * math.cos(S.ELEVATION)
+
+
+def frames(atlas_id, states, build, f, right):
+    """Los fotogramas de un atlas, con el punto de la enseña en cada uno."""
+    import pack
+    out = []
+    for state in states:
+        begin()
+        K = build(state)
+        color, mask, shadow, origin = render(K, f, f'{atlas_id}.{state}', right)
+        flag = None if K.flag_at is None else project(K.flag_at, f)
+        out.append(pack.Frame(f'img.building.{atlas_id}.{state}', origin, color, mask, shadow, flag=flag))
+    return out, f
+
+
 def render(K, footprint, name, right=0):
     """Los tres pases de un modelo ya montado, con la luz y el lienzo de `town.sprite`: (color,
     máscara, sombra, origen). Hay que llamar antes a `begin`. `right`: píxeles de más para la sombra."""
     f = footprint
-    W, H = 128 * f + 260 + right, 190 * f + 190
-    OX, OY = 64 * f + 60, 158 * f + 160
+    W, H, OX, OY = _canvas(f, right)
     S.setup(W, H, OX, OY, samples=48)
     sun = bpy.data.objects['sun'].data
     sun.energy, sun.color = 4.6, (1.0, 0.93, 0.8)

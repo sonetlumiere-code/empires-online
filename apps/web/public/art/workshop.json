@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "image": "workshop.png",
+  "width": 512,
+  "height": 1556,
+  "resolution": 2,
+  "frames": {
+    "img.building.workshop.site": {"x":0,"y":842,"w":233,"h":139,"ax":120,"ay":83,"fx":21,"fy":6,"shadow":{"x":270,"y":1448,"w":227,"h":99,"ax":118,"ay":63}},
+    "img.building.workshop.site2": {"x":0,"y":252,"w":232,"h":219,"ax":119,"ay":163,"fx":109,"fy":5,"shadow":{"x":0,"y":1224,"w":293,"h":110,"ax":117,"ay":64}},
+    "img.building.workshop.site3": {"x":234,"y":252,"w":232,"h":209,"ax":119,"ay":153,"fx":32,"fy":33,"shadow":{"x":0,"y":1109,"w":323,"h":113,"ax":107,"ay":68}},
+    "img.building.workshop.ok": {"x":0,"y":0,"w":235,"h":250,"ax":122,"ay":194,"fx":35,"fy":74,"mask":{"x":237,"y":0},"shadow":{"x":0,"y":983,"w":354,"h":124,"ax":120,"ay":69}},
+    "img.building.workshop.worn": {"x":0,"y":473,"w":235,"h":197,"ax":122,"ay":141,"fx":35,"fy":21,"mask":{"x":237,"y":473},"shadow":{"x":0,"y":1448,"w":268,"h":105,"ax":107,"ay":64}},
+    "img.building.workshop.ruin": {"x":0,"y":672,"w":226,"h":168,"ax":113,"ay":112,"fx":16,"fy":7,"mask":{"x":228,"y":672},"shadow":{"x":0,"y":1336,"w":265,"h":110,"ax":109,"ay":61}}
+  }
+}

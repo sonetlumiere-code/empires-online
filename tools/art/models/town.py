@@ -626,7 +626,7 @@ BUILD = {'house': _house, 'center': _center, 'market': _market}
 def sprite(kind, footprint, zoom=1.0, variant=0, state='ok', flags=True):
     """Los tres pases de un edificio: (color, máscara, sombra, origen). `zoom` lo dibuja más grande
     sin cambiar el modelo (la opción A2). `flags=False`: el centro y el mercado, con el mástil de lo alto
-    sin su paño (las muestras de las enseñas)."""
+    sin su paño y, en los demás estados del mercado, con un palo para la enseña (`POLES`)."""
     f = footprint
     tall = 80 * f + 60 if kind == 'center' else 0
     W, H = int((128 * f + 260 + tall) * zoom), int((190 * f + 190 + tall) * zoom)
@@ -643,6 +643,8 @@ def sprite(kind, footprint, zoom=1.0, variant=0, state='ok', flags=True):
     bpy.data.objects['eo_ground'].scale = (3, 3, 1)
     kit.SOOT.clear()
     K = BUILD[kind](f, variant, state, **({} if flags else {'flags': False}))
+    if kind == 'market' and not flags and state in POLES:
+        _pole(K, state)
     if K.extent() > f / 2:
         print(f'AVISO: {kind} {state} se sale de su huella: {K.extent():.2f} > {f / 2}')
     K.flush()
@@ -657,12 +659,40 @@ def sprite(kind, footprint, zoom=1.0, variant=0, state='ok', flags=True):
 ATLASES = {'house': ('house', 2, STATES), 'market': ('market', 2, STATES), 'city': ('center', 3, ('ok',))}
 
 
+# El palo de la enseña del mercado en cada estado sin su mástil: (pie, punta, material), a huella 2.
+POLES = {
+    'site': ((0.78, 0.78, 0.9), (0.78, 0.78, 1.3), 'timber'),
+    'site2': ((0.78, 0.78, 0.9), (0.78, 0.78, 1.42), 'timber'),
+    'site3': ((0.36, 0.36, 1.5), (0.36, 0.36, 2.02), 'timber'),
+    'worn': ((0.36, 0.36, 1.9), (0.38, 0.34, 2.34), 'timber'),
+    'ruin': ((0.0, 0.0, 0.0), (0.07, -0.03, 1.62), 'char'),
+}
+POMMEL = 0.035
+
+
+def _pole(K, state):
+    """Un palo con su pomo, clavado en la obra o entre los escombros. De su punta cuelga la enseña."""
+    a, b, mat = POLES[state]
+    K.bar(mat, a, b, 0.02)
+    K.blob('gold', POMMEL, b)
+
+
 def generate(atlas_id):
-    """Los fotogramas de un atlas, con el origen en el centro de la huella."""
+    """Los fotogramas de un atlas, con el origen en el centro de la huella. El centro urbano y el mercado
+    llevan el mástil desnudo (o, en obras y con daño, un palo) y dicen dónde está su punta: de ahí cuelga
+    el cliente la enseña (SPEC-BUILDING-SPRITES §4.4). La casa no tiene: la lleva sobre la cumbrera."""
     import pack
     kind, f, states = ATLASES[atlas_id]
     frames = []
     for state in states:
-        color, mask, shadow, origin = sprite(kind, f, state=state)
-        frames.append(pack.Frame(f'img.building.{atlas_id}.{state}', origin, color, mask, shadow))
+        color, mask, shadow, origin = sprite(kind, f, state=state, flags=kind == 'house')
+        flag = None
+        if kind != 'house':
+            if state in POLES:
+                x, y, z = POLES[state][1]
+                flag = (origin[0] + (x - y) * 64, origin[1] - (x + y) * 32 - (z * math.cos(S.ELEVATION) + POMMEL) * S.PX_PER_UNIT)
+            else:
+                # El mástil está en el eje del ancla y su punta es lo más alto del dibujo.
+                flag = (origin[0], pack.bbox(color[..., 3])[1])
+        frames.append(pack.Frame(f'img.building.{atlas_id}.{state}', origin, color, mask, shadow, flag=flag))
     return frames, f

@@ -4297,8 +4297,12 @@ del castillo, rehacer el daño de la casa y del mercado, y encender las imágene
 1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones y `RN-LOOK-020` a `RN-LOOK-023`. Las precisiones de
    [SPEC-CITY-SCALE](../specs/city-scale.md) (la enseña y su Q6), [SPEC-UNIT-SPRITES](../specs/unit-sprites.md) (su Q6) y
    [SPEC-WORLD-SPRITES](../specs/world-sprites.md) (`RN-LOOK-014`).
-2. **PENDIENTE** — Primera entrega: el castillo, el taller y la enseña única, con el centro urbano y el mercado
-   regenerados sin paño y los atlas de edificios con paleta.
+2. **HECHO** — Primera entrega: los atlas del castillo (173 KB) y del taller (138 KB), con sus seis estados; el centro
+   urbano, el mercado y la casa regenerados, los dos primeros con el mástil desnudo, y todos con paleta (de 1,19 MB a
+   0,37 MB entre los tres); el punto de la enseña en el JSON de cada fotograma (`fx`, `fy`), también en obras y en ruinas;
+   y en el cliente, el castillo y el taller con imagen y la enseña única colgada de ese punto (`buildingPlace.ts`), con
+   sus tests. El castillo se separa de la muralla con una piedra parda, el chapitel de pizarra y machones en vez de
+   torrecillas en su recinto.
 3. **PENDIENTE** — Segunda entrega: la muralla en dos mitades y el interruptor de vuelta.
 4. **PENDIENTE** — Docs (spec §9.1, `frontend.md`), `pnpm run verify:full`, la prueba en vivo y la medida de los fps, de
    la que depende encender las imágenes para todos (Q5).

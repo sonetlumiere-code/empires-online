@@ -1,14 +1,15 @@
-"""El taller (muestras de E50): donde se elabora el bien de la civilización, a huella de 2 × 2.
+"""El taller (E50): donde se elabora el bien de la civilización, a huella de 2 × 2.
 
 Diseño propio, a partir de los obradores antiguos y medievales. Vale para las cuatro
 civilizaciones (vino, seda, especias y pieles): los enseres son de oficio, no de un solo género.
 - 0 (A): una nave de piedra con tejado de pizarra y lucernario, portón abierto, y delante una
-  fragua de chimenea ancha con un cobertizo, su banco y su yunque.
+  fragua de chimenea ancha y un cobertizo con la prensa y las tinajas. Es el del juego (Q2).
 - 1 (B): un patio de artesanos: un porche de teja en escuadra, con telar, prensa de viga, tinajas
   y fardos, y en el rincón un horno de botella.
 
 Interfaz, como la de `castle.py`: `sprite(variant, state)` → (color, máscara, sombra, origen), con
-el origen en el centro de la huella. Estados: 'site2', 'ok', 'worn' y 'ruin' (B, sólo 'ok').
+el origen en el centro de la huella. Los estados, en `STATES`; `generate(atlas_id)` da
+los seis fotogramas del atlas, con la punta del asta de la enseña.
 """
 import math
 
@@ -16,24 +17,27 @@ from mathutils import Matrix, Vector
 
 from models import kit
 from models.kit import UP
-from models.kit_extra import LEFT, RIGHT, Kit2, begin, render
+from models.kit_extra import LEFT, RIGHT, Kit2, begin, frames, render
 from models.town import _profile
 
 VARIANTS = {0: 'A', 1: 'B'}
-STATES = {0: ('site2', 'ok', 'worn', 'ruin'), 1: ('ok',)}
+STATES = {0: ('site', 'site2', 'site3', 'ok', 'worn', 'ruin'), 1: ('ok',)}
 
 # La nave de A: cumbrera de izquierda a fondo (eje X), hastial a la luz.
 X0, X1, Y0, Y1 = -0.84, 0.86, 0.14, 0.84
 ZW, RISE = 0.86, 0.46
 # La fragua: el macizo de la chimenea, delante de la nave.
 FX0, FX1, FY0 = 0.34, 0.82, -0.36
+SX0 = -0.62  # el arranque del cobertizo
+# El asta de la enseña, corta, en la cumbrera del hastial: (pie, alto).
+POLE = ((X0 - 0.03, (Y0 + Y1) / 2, ZW + RISE), 0.36)
 
 
 class Shop(Kit2):
     alias = {'shingle': 'slate', 'shingleD': 'slateD'}
 
 
-def _stack(K, top, broken=False, glow=True):
+def _stack(K, top, broken=False, glow=True, cap=True):
     """La fragua y su chimenea: un macizo con el hogar abierto a la izquierda y el cañón ancho."""
     zb = 0.92
     hole = (-0.13, 0.13, 0.2, 0.52)
@@ -63,6 +67,8 @@ def _stack(K, top, broken=False, glow=True):
         return
     K.tower(cx - w, cx + w, cy - w, cy + w, zb, top, mat='stone')
     K.quoins(cx - w, cy - w, zb + 0.12, top - 0.06)
+    if not cap:
+        return
     # El remate: dos cornisas de ladrillo y el tiro.
     for g, z, m in ((0.03, 0.0, 'brick'), (0.06, 0.05, 'pale')):
         K.box(m, (2 * w + 2 * g, 2 * w + 2 * g, 0.05), (cx, cy, top + z + 0.025), tint=0.6)
@@ -74,13 +80,14 @@ def _stack(K, top, broken=False, glow=True):
 
 
 def _portal(K, G, open_=True):
-    """El portón de arco de la nave, abierto, con la lumbre dentro y las hojas a los lados."""
+    """El portón de arco de la nave, abierto, con tinajas en el umbral y las hojas a los lados."""
     w, h = 0.4, 0.42
     K.archway(G, 0, w, h)
     if open_:
-        K.lathe('glow', [(0.13, 0), (0.13, 0.012)], M=G @ Matrix.Translation((0, 0.04, 0.08)) @ Matrix.Rotation(-math.pi / 2, 4, 'X'), segs=14)
-        for i in range(5):
-            K.blob('ember', 0.028, G @ Vector((-0.06 + 0.03 * i, 0.06, 0.05 + 0.015 * (i % 2))), 0.8)
+        # Dentro, el género: una tinaja y un fardo en el umbral.
+        for u, r in ((0.09, 0.5), (-0.07, 0.42)):
+            p = G @ Vector((u, 0.068, 0))
+            K.dolium(p.x, p.y, r)
         for s in (-1, 1):
             K.pre = G @ Matrix.Translation((s * (w / 2 + 0.05), 0.05, 0)) @ Matrix.Rotation(s * 0.5, 4, 'Z')
             for i in range(3):
@@ -88,13 +95,6 @@ def _portal(K, G, open_=True):
             for z in (0.1, 0.36):
                 K.box('iron', (0.18, 0.034, 0.026), (s * 0.09, 0, z), tint=0.2)
             K.pre = None
-
-
-def _anvil(K, x, y):
-    K.lathe('timber', [(0.075, 0), (0.07, 0.17)], (x, y, 0), 10)
-    K.box('iron', (0.07, 0.07, 0.05), (x, y, 0.195), tint=0.1)
-    K.box('iron', (0.2, 0.08, 0.05), (x, y, 0.245), tint=0.9)
-    K.lathe('iron', [(0.036, 0), (0.004, 0.09)], M=Matrix.Translation((x - 0.1, y, 0.25)) @ Matrix.Rotation(-math.pi / 2, 4, 'Y'), tint=0.8)
 
 
 def _bench(K, x0, x1, y, tools=True):
@@ -177,8 +177,8 @@ def _nave(K, state):
 
 def _shed(K, worn=False):
     """El cobertizo abierto, entre la fragua y el portón, con su faldón de tabla."""
-    x0, x1, yf, zf, zb = -0.6, FX0 - 0.02, FY0 - 0.02, 0.76, 0.96
-    for x in (x0 + 0.04, (x0 + x1) / 2 - 0.02, x1 - 0.05):
+    x0, x1, yf, zf, zb = SX0, FX0 - 0.02, FY0 - 0.02, 0.84, 1.0
+    for x in (x0 + 0.04,):  # por la derecha, la carrera se apoya en la fragua
         K.beam('timber', (x, yf, 0), (x, yf, zf), 0.055)
         for s in (-1, 1):
             if x0 < x + s * 0.13 < x1:
@@ -186,7 +186,7 @@ def _shed(K, worn=False):
     K.beam('timber', (x0 - 0.03, yf, zf), (x1, yf, zf), 0.055)
     c, n = (x0 + x1) / 2, 11
     pw = (x1 - x0 + 0.08) / n
-    a, b = Vector((0, yf - 0.09, zf + 0.0)), Vector((0, Y0 + 0.02, zb + 0.02))
+    a, b = Vector((0, yf - 0.09, zf + 0.0)), Vector((0, Y0 + 0.1, zb + 0.02))
     for i in range(n):
         if worn and i in (3, 4, 7, 8, 9):
             if i != 8:
@@ -203,24 +203,46 @@ def _shed(K, worn=False):
     if not worn:
         for y, z in ((a.y + 0.05, a.z + 0.03), ((a.y + b.y) / 2, (a.z + b.z) / 2 + 0.03)):
             K.box('timber', (x1 - x0 + 0.06, 0.03, 0.02), (c, y, z))
-    # El guardapolvo de tela que cuelga del alero: el color del dueño.
-    F = K.face((c, yf - 0.09, 0), RIGHT)
-    k, w = 7, (x1 - x0 + 0.06)
+    # La lona del dueño: cubre la mitad del faldón que da a la luz y cuelga por el alero.
+    d = (b - a) / 4
+    u0, u1 = x0 - 0.07, x0 + 0.56
+    n = 6
+    cols = [u0 + (u1 - u0) * i / n for i in range(n + 1)]
+
+    def at(i, j):
+        """Un punto de la lona: j = -1, el borde que cuelga; de 0 a 4, por el faldón."""
+        if j < 0:
+            return Vector((cols[i], a.y - 0.03, a.z - (0.05 if i % 2 else 0.1)))
+        return Vector((cols[i], 0, 0)) + a + d * j + UP * (0.075 + 0.01 * math.sin(i * 1.9 + j * 1.3))
+    for i in range(n):
+        for j in range(-1, 4):
+            if worn and (j > 2 or (i + 2 * j) % 5 == 1 or (i > 3 and j > 0)):
+                continue
+            K.add('cloth', [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], [(0, 1, 2, 3)], tint=0.5)
+    if not worn:
+        for x in (u0 + 0.01, u1 - 0.01):
+            K.beam('cream', Vector((x, 0, 0.05)) + a, Vector((x, 0, 0.05)) + a + d * 4, 0.014)
+    # Y el guardapolvo, en el resto del alero.
+    F = K.face((0, yf - 0.09, 0), RIGHT)
+    k, w = 4, x1 + 0.03 - u1
     for i in range(k):
-        u0, u1 = -w / 2 + i * w / k, -w / 2 + (i + 1) * w / k
-        if worn and i in (1, 2, 5):
+        q0, q1 = -(u1 + i * w / k), -(u1 + (i + 1) * w / k)
+        if worn and i != 2:
             continue
-        h = 0.15 if not worn else (0.2, 0, 0, 0.1, 0.17, 0, 0.12)[i]
-        K.add('cloth', [(u0, 0.012, zf + 0.0), (u1, 0.012, zf + 0.0), (u1, 0.02, zf - h * 0.7), ((u0 + u1) / 2, 0.022, zf - h), (u0, 0.02, zf - h * 0.7)], [(0, 1, 2, 3, 4)], F, tint=0.5)
+        h = 0.15
+        K.add('cloth', [(q0, 0.012, zf), (q1, 0.012, zf), (q1, 0.02, zf - h * 0.7), ((q0 + q1) / 2, 0.022, zf - h), (q0, 0.02, zf - h * 0.7)], [(0, 1, 2, 3, 4)], F, tint=0.5)
 
 
 def _workshop_a(state):
     K = Shop(721)
-    if state == 'site2':
-        return _wa_site(K)
+    if state in ('site', 'site2'):
+        return _wa_site(K, state)
+    if state == 'site3':
+        return _wa_site3(K)
     if state == 'ruin':
         return _wa_ruin(K)
     worn = state == 'worn'
+    K.mast(*POLE)
     if worn:
         kit.SOOT += [(0.1, Y0, ZW + 0.1, 0.28), (0.6, Y0, 0.86, 0.26), (X0, 0.34, 0.75, 0.2), (0.5, -0.1, 1.2, 0.2)]
     K.paving(-0.62, 0.34, -0.42, 0.14, skip=0.4, size=1.1)
@@ -229,12 +251,12 @@ def _workshop_a(state):
         _louver(K, -0.36, 0.1)
     _stack(K, 1.34 if worn else 1.86, broken=worn, glow=not worn)
     _shed(K, worn)
-    K.banner(G, 0, ZW + RISE * 0.58, 0.17, 0.2 if worn else 0.32)
+    K.banner(G, 0, ZW + RISE * 0.6, 0.2, 0.22 if worn else 0.36)
     if worn:
         K.crack(G, 0.3, 0.05, 0.8, 0.03)
         K.crack(K.face(((FX0 + FX1) / 2, FY0, 0), RIGHT), 0.0, 0.05, 0.9, 0.035)
         K.tipped(-0.1, -0.24, 0.5, lambda: _bench(K, -0.2, 0.2, 0, False), 0.16)
-        _anvil(K, 0.12, -0.56)
+        K.dolium(-0.44, -0.2, 0.75)
         K.rubble(0.56, -0.52, 0.16, 40, ('stone', 'brick', 'mortar', 'stone'), 0.14)
         K.rubble(-0.2, -0.56, 0.22, 24, ('slate', 'slate', 'plank', 'char'), 0.04)
         K.rubble(-0.74, -0.14, 0.14, 18, ('slate', 'stone', 'plank'), 0.05)
@@ -243,29 +265,48 @@ def _workshop_a(state):
         K.bale(0.02, -0.82, 0.95, 0.9)
         K.crate(0.72, -0.76, 0.2, 0.7)
         return K
-    # Bajo el cobertizo: el banco, el yunque y la pila de agua.
-    _bench(K, -0.5, 0.02, -0.18)
-    _anvil(K, 0.14, -0.5)
-    K.barrel(0.24, -0.72, 0.95)
-    K.lathe('water', [(0.066, 0), (0.066, 0.004)], (0.24, -0.72, 0.24), 12)
+    # La prensa de viga, en la boca del cobertizo (más adentro la tapa el alero), y sus tinajas.
+    _press(K, -0.2, -0.61)
+    K.dolium(-0.44, -0.06, 0.8, lid=True)
+    K.dolium(-0.76, -0.42, 0.75)
+    # La cuba del tinte y el agua.
+    K.lathe('plank', [(0.13, 0), (0.15, 0.18)], (0.52, -0.78, 0), 14)
+    K.lathe('iron', [(0.148, 0.09), (0.15, 0.112)], (0.52, -0.78, 0), 14, tint=0.2)
+    K.lathe('madder', [(0.125, 0), (0.125, 0.004)], (0.52, -0.78, 0.181), 14)
     # El patio: pieles y paños en el bastidor, tinajas, fardos y leña.
-    _hide_rack(K, (-0.86, -0.42), (-0.6, -0.68), 0.5)
-    K.dolium(-0.74, -0.08, 0.85, lid=True)
-    K.dolium(-0.52, -0.42 - 0.12, 0.7)
-    K.bale(-0.3, -0.76, 1.0, 0.3, mat='wool')
-    K.bale(-0.06, -0.8, 1.0, -0.2)
-    K.bale(-0.18, -0.77, 0.95, 0.1, 0.15, mat='sack')
+    _hide_rack(K, (-0.9, 0.02), (-0.76, -0.22), 0.42)
+    K.bale(-0.76, -0.76, 0.95, 0.5, mat='wool')
+    K.bale(-0.54, -0.86, 0.95, -0.1)
     R = K.face(((FX0 + FX1) / 2, FY0, 0), RIGHT)
     K.woodpile(R, 0.0, 0.44, 4, 0.2)
-    K.crate(0.52, -0.8, 0.2, 0.15, load='clay')
     K.sack(0.76, -0.76)
     K.sack(0.86, -0.62, 0.9)
     return K
 
 
-def _wa_site(K):
-    """A medio hacer: muros de la nave, la fragua a media altura y las primeras cerchas."""
+def _wa_site(K, state):
+    """`site`: el replanteo, las zanjas y las primeras hiladas. `site2`: muros de la nave a medias, la
+    fragua a media altura y las primeras cerchas."""
     rnd = K.rnd
+    if state == 'site':
+        t = 0.13
+        for bx in ((X0, X1, Y0, Y0 + t), (X0, X1, Y1 - t, Y1), (X0, X0 + t, Y0, Y1), (X1 - t, X1, Y0, Y1), (FX0, FX1, FY0, Y0)):
+            K.block(*bx, 0, 0.014, 'soil')
+        K.shell(X0, X1, Y0, Y1, _profile(rnd, 1.0, l=[0.13, 0.24, 0.26], r=[0.1, 0.14, 0.24, 0.26], L=[0.0, 0.0, 0.0, 0.12], R=[0.0, 0.0, 0.1, 0.13]), 0.1)
+        # La solera de la fragua, la primera en levantarse.
+        K.shell(FX0, FX1, FY0, Y0, _profile(rnd, 1.0, l=[0.2, 0.26], r=[0.24, 0.26], L=[0.12, 0.22], R=[0.12, 0.24]), 0.1)
+        for x in (SX0 + 0.04, -0.1):
+            K.box('soil', (0.12, 0.12, 0.02), (x, FY0, 0.01), tint=0)
+        e = 0.07
+        K.rope([(X0 - e, Y0 - e), (FX0 - e, Y0 - e), (FX0 - e, FY0 - e), (X1 + e, FY0 - e), (X1 + e, Y1 + e), (X0 - e, Y1 + e)], 0.2)
+        K.ashlar(-0.66, -0.36, 7)
+        K.ashlar(-0.2, -0.6, 6)
+        K.lumber(0.0, 0.48, 0.15, 0.6, 6)
+        K.lathe('soil', [(0.19, 0), (0.14, 0.07), (0.05, 0.13), (0.01, 0.14)], (-0.14, -0.16, 0), 11)
+        K.beam('plank', (-0.14, -0.16, 0.1), (-0.06, -0.24, 0.42), 0.024)
+        K.barrel(0.3, -0.74, 0.95)
+        K.mast((X0 + 0.07, Y1 - 0.07, 0), 0.98)
+        return K
     K.block(X0, X1, Y0, Y1, 0, 0.02, 'soil')
     K.shell(X0, X1, Y0, Y1, _profile(rnd, 1.0, l=[0.7, 0.76, 0.84, 0.84], r=[0.62, 0.8, 0.84], L=[0.5, 0.3, 0.0, 0.0, 0.3, 0.6], R=[0.5, 0.36, 0.4, 0.56, 0.7]), 0.1)
     # Dos cerchas, plantadas al fondo.
@@ -277,6 +318,7 @@ def _wa_site(K):
         K.beam('plank', (x, c, ZW), (x, c, ZW + RISE), 0.045)
         K.beam('plank', (x, Y0 + 0.04, 0.5), (x, Y0 + 0.04, ZW), 0.055)
     K.beam('timber', (0.28, c, ZW + RISE), (0.84, c, ZW + RISE), 0.055)
+    K.mast((0.34, c, ZW + RISE), 0.36)
     K.tower(FX0, FX1, FY0, Y0, 0, 0.56, mat='stone', holes_l=[(-0.13, 0.13, 0.2, 0.52)])
     K.box('dark', (0.26, 0.02, 0.32), (0, 0.004, 0.36), M=K.face((FX0, (FY0 + Y0) / 2, 0), LEFT), tint=0)
     K.shell(FX0, FX1, FY0, Y0, _profile(rnd, 1.0, l=[0.8, 0.98], r=[0.8, 0.98], L=[0.62, 0.72], R=[0.62, 0.7]), 0.1, z0=0.56)
@@ -294,6 +336,48 @@ def _wa_site(K):
             K.box('slate', (0.1, 0.12, 0.022), (-0.42 + 0.13 * q, -0.12, 0.014 + 0.026 * j), rnd.uniform(-0.08, 0.08))
     K.barrel(0.24, -0.82, 0.95)
     K.lathe('soil', [(0.13, 0), (0.09, 0.05), (0.02, 0.09)], (0.72, -0.78, 0), 10)
+    return K
+
+
+def _wa_site3(K):
+    """Casi terminado: los muros enteros, la armadura completa con la pizarra subiendo desde el alero,
+    la chimenea sin remate entre andamios y el cobertizo en pies derechos."""
+    w, c = Y1 - Y0, ((X0 + X1) / 2, (Y0 + Y1) / 2)
+    G, S = K.tower(X0, X1, Y0, Y1, 0, ZW, mat='stone', holes_l=[(-0.26, 0.26, 0, 0.68)])
+    K.quoins(X0, Y0, 0, ZW)
+    _portal(K, G, False)
+    K.mast(*POLE)
+    K.window(S, 0.42, 0.62, 0.15, 0.2, shutters=False)
+    K.block(X0 + 0.05, X1 - 0.05, Y0 + 0.05, Y1 - 0.05, ZW, ZW + 0.01, 'dark')
+    K.truss(c, w, X1 - X0, ZW, RISE, 'X', eave=0.1, over=0.07, battens=False)
+    k = RISE / (w / 2)
+    # Los listones, y las primeras hiladas de pizarra: más arriba en la mitad de la izquierda.
+    e = w / 2 + 0.1
+    for q in (0.3, 0.5, 0.7, 0.88):
+        K.beam('timber', (X0 - 0.05, c[1] - e * (1 - q), ZW - 0.1 * k + e * k * q + 0.03), (X1 + 0.05, c[1] - e * (1 - q), ZW - 0.1 * k + e * k * q + 0.03), 0.022)
+    K.tone = 0.5
+    for x0, x1, q in ((X0 - 0.07, -0.2, 0.62), (-0.2, X1 + 0.07, 0.34)):
+        K.slope(((x0 + x1) / 2, c[1] - e, ZW - 0.1 * k), (1, 0, 0), (0, e * q, e * k * q), x1 - x0, x1 - x0, 'shingle')
+    # La fragua y el cañón, sin remate, con su andamio.
+    _stack(K, 1.5, glow=False, cap=False)
+    R = K.face(((FX0 + FX1) / 2, FY0, 0), RIGHT)
+    K.scaffold(R, 0.5, 1.62, (0.5, 0.94, 1.32), 0.17, ladder=0.02)
+    # El cobertizo: pies, carrera y pares, sin tablas.
+    x0, x1, yf, zf = SX0, FX0 - 0.02, FY0 - 0.02, 0.84
+    for x in (x0 + 0.04, x1 - 0.05):
+        K.beam('plank', (x, yf, 0), (x, yf, zf), 0.055)
+    K.beam('plank', (x0 - 0.03, yf, zf), (x1, yf, zf), 0.055)
+    for i in range(5):
+        x = x0 + 0.02 + i * (x1 - x0 - 0.06) / 4
+        K.beam('plank', (x, yf - 0.09, zf), (x, Y0 + 0.06, 1.0), 0.04)
+    # Lo que queda por poner: pizarra y tablas, y la primera tinaja.
+    for q in range(3):
+        for j in range(6):
+            K.box('slate', (0.1, 0.12, 0.022), (-0.74 + 0.13 * q, -0.24, 0.014 + 0.026 * j), K.rnd.uniform(-0.08, 0.08))
+    K.lumber(-0.36, -0.72, -0.35, 0.6, 7)
+    K.ashlar(0.0, -0.66, 5)
+    K.dolium(-0.12, -0.08, 0.75)
+    K.barrel(0.26, -0.84, 0.95)
     return K
 
 
@@ -316,11 +400,11 @@ def _wa_ruin(K):
     K.rubble(0.58, 0.5, 0.26, 40, mats, 0.2)
     K.rubble(0.4, -0.6, 0.26, 50, ('stone', 'brick', 'stone', 'mortar'), 0.14)
     K.rubble(-0.5, -0.56, 0.28, 30, mats, 0.05)
-    _anvil(K, 0.08, -0.36)
     K.tipped(-0.76, -0.4, 1.9, lambda: K.dolium(0, 0, 0.75), 0.12)
     K.lathe('clay', [(0.06, 0), (0.12, 0.1), (0.13, 0.16)], (-0.64, -0.1, 0), 12)
     K.lathe('dark', [(0.11, 0), (0.11, 0.004)], (-0.64, -0.1, 0.158), 12, tint=0)
-    K.rag((-0.3, -0.56), 0.68, (-0.1, 0.05))
+    K.banner(K.face((X0, (Y0 + Y1) / 2, 0), LEFT), 0.26, 0.66, 0.15, 0.3)
+    K.mast((X0 + 0.07, Y1 - 0.09, 0.6), 0.75)
     return K
 
 
@@ -464,3 +548,8 @@ def sprite(variant=0, state='ok'):
     begin()
     K = _workshop_a(state) if variant == 0 else _workshop_b(state)
     return render(K, 2, f'workshop-{VARIANTS[variant]}.{state}', right=100)
+
+
+def generate(atlas_id='workshop'):
+    """Los fotogramas del atlas del juego (la variante A) y el lado de su huella."""
+    return frames(atlas_id, STATES[0], _workshop_a, 2, 100)
