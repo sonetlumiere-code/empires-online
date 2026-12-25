@@ -270,7 +270,9 @@ Ningún evento ni mensaje nuevo. La precisión de `x, y` (§4.7) se anota en
   toca el suelo y avisa si se sale de la huella.
 - **El mercado** lleva cubierta de tablilla y un pabellón de lona, para no confundirse con la casa.
 - **La enseña del dueño** (`RN-LOOK-004`) se pinta por código sobre lo más alto de cada imagen. El centro urbano y el
-  mercado ya traen un mástil ahí: se ven dos banderas.
+  mercado ya traen un mástil ahí: se ven dos banderas. **Precisión (2026-12-25).**
+  [SPEC-BUILDING-SPRITES](building-sprites.md) (Q4) deja una sola: los modelos pierden el paño y la enseña va en la punta
+  de su mástil. Y da imagen al taller, al castillo y a la muralla, que la Q6 dejaba para el slice siguiente.
 - **Lo flojo:** la casa dañada conserva la silueta de la entera; el tejado caído del mercado en ruinas parece una pila de
   maderas; la casa de paja existe como modelo y no como atlas.
 

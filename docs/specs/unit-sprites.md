@@ -164,7 +164,8 @@ las unidades, alrededor de media hora. El tope de 3 MB de la Q6 de [SPEC-WORLD-S
 
 Las imágenes siguen apagadas mientras nadie las encienda (`RN-LOOK-014`). Con este slice todas las unidades tienen
 imagen, pero el castillo, el taller, la muralla y el suelo no: el interruptor se queda hasta que los tres edificios
-la tengan (Q6).
+la tengan (Q6). **Precisión (2026-12-25).** [SPEC-BUILDING-SPRITES](building-sprites.md) se la da, y su Q5 añade una
+condición antes de encender: medir los fps.
 
 ### 4.8 Reglas
 

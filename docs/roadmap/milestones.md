@@ -4273,3 +4273,32 @@ resto del arte de edificios, el suelo, mirar al objetivo, los proyectiles y ence
    es una figura estrecha; el tiro del arquero a caballo se nota poco; al andar, los pies y los cascos resbalan algo; en
    el segundo fotograma de la caída, de espaldas, el cuerpo parece flotar un instante; y las caras no se distinguen a
    tamaño de pantalla.
+
+## E50 — Los edificios que faltan
+
+**Estado: EN CURSO (2026-12-25)**, en la rama `claude/slice-edificios-imagen`, abierta sobre la de E49 (que sigue sin
+fusionar, como las de E47 y E48). Contrato: [SPEC-BUILDING-SPRITES](../specs/building-sprites.md), propuesta y aceptada el
+2026-12-25: la persona usuaria pidió seguir con los edificios, vio las muestras (dos castillos, dos talleres, tres
+alturas de muralla con sus estados, tres opciones de enseña y la ciudad completa) y aceptó las ocho decisiones con la
+recomendación del agente. Sin ADR ni invariantes: sólo cambian el cliente web y la herramienta de arte.
+
+**Objetivo.** Que el castillo, el taller y la muralla tengan imagen, como el resto de la ciudad, y que cada edificio
+lleve una sola enseña.
+
+**Alcance.** En `tools/art`: el castillo (torre del homenaje sobre un recinto), el taller (nave con horno y cobertizo) y
+la muralla (alta detrás y baja delante, en dos mitades), con sus estados; el centro urbano y el mercado sin el paño de
+su mástil; y todos los atlas de edificios con paleta de 256 colores. En `apps/web`: los edificios nuevos y la muralla en
+dos mitades (`RN-LOOK-020`, `RN-LOOK-021`), la enseña en la punta del mástil (`RN-LOOK-022`) y el interruptor de vuelta,
+`?arte=codigo` (`RN-LOOK-023`). **No entra** (spec §2): el servidor, el protocolo, la base, los bots, el suelo, la flecha
+del castillo, rehacer el daño de la casa y del mercado, y encender las imágenes sin medir los fps.
+
+### Entregables
+
+1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones y `RN-LOOK-020` a `RN-LOOK-023`. Las precisiones de
+   [SPEC-CITY-SCALE](../specs/city-scale.md) (la enseña y su Q6), [SPEC-UNIT-SPRITES](../specs/unit-sprites.md) (su Q6) y
+   [SPEC-WORLD-SPRITES](../specs/world-sprites.md) (`RN-LOOK-014`).
+2. **PENDIENTE** — Primera entrega: el castillo, el taller y la enseña única, con el centro urbano y el mercado
+   regenerados sin paño y los atlas de edificios con paleta.
+3. **PENDIENTE** — Segunda entrega: la muralla en dos mitades y el interruptor de vuelta.
+4. **PENDIENTE** — Docs (spec §9.1, `frontend.md`), `pnpm run verify:full`, la prueba en vivo y la medida de los fps, de
+   la que depende encender las imágenes para todos (Q5).

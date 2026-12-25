@@ -6,13 +6,13 @@ juego de modelos de la casa, el mercado y el centro urbano, y cada edificio llev
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-BUILDING-SPRITES` |
-| Estado | Draft (2026-12-25). Espera las decisiones de producto de §10; nada se implementa hasta entonces. |
-| Milestone | E50 Los edificios que faltan (se abre al aceptarla) |
+| Estado | Accepted (2026-12-25). Propuesta en `Draft` el mismo día; la persona usuaria vio las muestras y aceptó las ocho recomendaciones de §10. |
+| Milestone | E50 Los edificios que faltan |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [city-scale.md](city-scale.md) (los huecos y los tres primeros edificios), [world-sprites.md](world-sprites.md), [unit-sprites.md](unit-sprites.md) (los topes de peso y la paleta) |
 | Decisiones | [ADR-054](../decisions/ADR-054-art-asset-pipeline.md) y [ADR-055](../decisions/ADR-055-city-footprint-and-slots.md) siguen valiendo. No pide ADR nuevo. No cambia el servidor, ni el protocolo, ni la base. |
-| Reemplaza a | — (si se acepta, precisa [city-scale.md](city-scale.md): su Q6 y la enseña de su §9.1; y, según la Q5, la regla `RN-LOOK-014` de [world-sprites.md](world-sprites.md)) |
-| Invariantes | No asigna invariantes. Reglas nuevas propuestas: `RN-LOOK-020` a `RN-LOOK-023` (§4.7), que continúan la familia de [world-look.md](world-look.md). Cita [INV-SEC-001](../invariants/security.md#inv-sec-001) (§8). |
+| Reemplaza a | — (precisa [city-scale.md](city-scale.md): su Q6 y la enseña de su §9.1; [unit-sprites.md](unit-sprites.md): su Q6; y, cuando se cumpla la condición de la Q5, la regla `RN-LOOK-014` de [world-sprites.md](world-sprites.md)) |
+| Invariantes | No asigna invariantes. Reglas nuevas: `RN-LOOK-020` a `RN-LOOK-023` (§4.7), que continúan la familia de [world-look.md](world-look.md). Cita [INV-SEC-001](../invariants/security.md#inv-sec-001) (§8). |
 
 ## 1. Objetivo
 
@@ -63,8 +63,8 @@ banderas y deja decidido si las imágenes pasan a verse sin interruptor.
 
 Un edificio de 2 × 2, como la casa: lo que toca el suelo cabe en su hueco y el ancla es el centro. Es la defensa de la
 ciudad y tiene que leerse así: sillería, almenas, saeteras. No pasa de lo alto del centro urbano, y se mira cuánto tapa
-el hueco de detrás. Tiene que distinguirse de la muralla, que es de la misma familia. Su diseño se elige con muestras
-(Q1).
+el hueco de detrás. Tiene que distinguirse de la muralla, que es de la misma familia: es una torre del homenaje sobre un
+recinto bajo, con el chapitel de pizarra y una piedra algo más oscura (Q1).
 
 Los estados son los de siempre: en obras por tres tramos, entero, con daño y en ruinas. El daño y la ruina cambian la
 silueta, no sólo la textura.
@@ -74,7 +74,8 @@ silueta, no sólo la textura.
 Un edificio de 2 × 2 donde se elabora el bien de la civilización
 ([SPEC-CIVILIZATION-GOODS](civilization-goods.md)). Hay una sola serie de edificios para las cuatro civilizaciones, así
 que sus enseres son de oficio y no de un bien concreto. Se distingue de un vistazo de la casa y del mercado: otra
-silueta de tejado, una chimenea de horno, el trabajo a la vista. Su diseño se elige con muestras (Q2).
+silueta de tejado, una chimenea de horno, el trabajo a la vista: una nave con tejado de pizarra y un cobertizo abierto
+con la lumbre, una prensa y tinajas (Q2).
 
 ### 4.3 La muralla
 
@@ -85,8 +86,8 @@ La muralla pertenece al tile del centro y rodea el bloque de 7 × 7
   delante. Las dos se anclan en el centro del bloque y casan en las esquinas de los lados.
 - **Es de piedra,** con torres en las esquinas y una puerta en el frente. La puerta es adorno: las unidades siguen sin
   entrar en el bloque.
-- **La mitad del frente tapa la ciudad.** Con casas de 2 × 2 y personas de 0,86 tiles, cuánto se levanta es lo que decide
-  si la ciudad se ve o no (Q3).
+- **La mitad del frente tapa la ciudad,** así que es baja: un pretil de 0,55 tiles, que deja ver los edificios salvo sus
+  bajos. La del fondo no tapa nada y es alta, 1,18 tiles, con torres de hasta 1,66 (Q3).
 - **Sus estados:** en obras, entera, con daño y en ruinas. En ruinas queda abierta, con un boquete: es lo que dice que
   ya no protege las casas ([SPEC-SIEGE-ENGINES](siege-engines.md)).
 - **El clic no cambia:** mira la huella y no el dibujo (`RN-LOOK-005`). Un edificio medio tapado por la muralla se
@@ -97,8 +98,9 @@ La muralla pertenece al tile del centro y rodea el bloque de 7 × 7
 
 `RN-LOOK-004` pide que el dueño se sepa sin el color: en los edificios, por la forma de la enseña (cola de golondrina la
 propia, triangular la ajena). Los modelos del centro urbano y del mercado traen además una bandera en su mástil, igual
-para todos. Cómo se queda en una sola se elige con muestras (Q4). Los paños colgados y los toldos del color del dueño
-no son enseñas y se quedan.
+para todos. Se queda la del cliente: el modelo trae el mástil desnudo y dice dónde está su punta, y el cliente pinta
+ahí la enseña, algo mayor que hoy (Q4). Un edificio sin mástil la lleva donde su modelo diga o, si no dice nada, sobre
+lo más alto. Los paños colgados y los toldos del color del dueño no son enseñas y se quedan.
 
 ### 4.5 El peso
 
@@ -107,14 +109,15 @@ propia en pantalla. Hoy hay 5,2 MB y 3,1 MB. Las dos mitades de la muralla son l
 bloque mide 896 píxeles de ancho al doble de densidad).
 
 - Los atlas de edificios se piden al encender, como hoy: una ciudad a la vista los necesita todos.
-- En color completo lo nuevo no cabe en el tope de descarga; con la paleta de 256 colores de las unidades, sí, si además
-  la llevan los tres edificios que ya hay (Q6).
+- En color completo lo nuevo no cabe en el tope de descarga. Todos los atlas de edificios, los nuevos y los que ya hay,
+  van con la paleta de 256 colores de las unidades (Q6).
 
 ### 4.6 El interruptor
 
 Con este slice todo lo que se levanta del suelo tiene imagen: unidades, edificios, árboles. El suelo sigue por código.
 `RN-LOOK-014` deja las imágenes apagadas mientras nadie las encienda; la Q6 de
-[SPEC-UNIT-SPRITES](unit-sprites.md) las ató a estos tres edificios (Q5).
+[SPEC-UNIT-SPRITES](unit-sprites.md) las ató a estos tres edificios. Se encienden para todos cuando la medida de los
+fps lo permita; el slice deja hecho el interruptor de vuelta, `?arte=codigo` (Q5).
 
 ### 4.7 Reglas
 
@@ -123,9 +126,9 @@ Con este slice todo lo que se levanta del suelo tiene imagen: unidades, edificio
 | `RN-LOOK-020` | Los seis edificios y la muralla tienen imagen, con sus estados, y cada uno cabe en su huella. |
 | `RN-LOOK-021` | La muralla se pinta en dos mitades, una detrás de los edificios de su ciudad y otra delante; ni tapa clics ni cambia el orden de las unidades de fuera. |
 | `RN-LOOK-022` | Un edificio lleva una sola enseña, y su forma dice de quién es sin el color. |
-| `RN-LOOK-023` | (Según la Q5.) Las imágenes se ven sin pedirlas; el dibujo por código queda como respaldo y tras su interruptor. |
+| `RN-LOOK-023` | Las imágenes se ven sin pedirlas desde que la medida de los fps lo permite (Q5); el dibujo por código queda como respaldo y tras su interruptor. Hasta entonces vale `RN-LOOK-014`. |
 
-`RN-LOOK-001` a `RN-LOOK-019` siguen valiendo, salvo lo que la Q5 cambie de `RN-LOOK-014`.
+`RN-LOOK-001` a `RN-LOOK-019` siguen valiendo; `RN-LOOK-014`, hasta que se cumpla la condición de la Q5.
 
 ## 5. Errores
 
@@ -157,21 +160,22 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
 | Unit (Vitest, `apps/web/src/render/art`) | Cada JSON de atlas del repo, como hoy, y los dos topes de peso. |
 | En vivo | La ciudad propia y una ajena con los seis edificios y la muralla, encendido y apagado; levantar cada uno por sus tramos; la muralla golpeada por un ariete hasta abrirse; el edificio del hueco del fondo y su clic con la muralla delante; la enseña propia y la ajena; y la medida de los fps de una ciudad, que la Q5 necesita. La generación no corre en la CI: se repasa con las hojas de contactos. |
 
-## 10. Preguntas de producto (pendientes)
+## 10. Decisiones de producto (2026-12-25)
 
-La persona usuaria decide; cada fila lleva la recomendación del agente (en negrita) y las alternativas. Las muestras
-están renderizadas en `tools/art/out/samples-e50/` (fuera del repo).
+La persona usuaria vio las muestras (`tools/art/out/samples-e50/`, fuera del repo) y aceptó el 2026-12-25 las ocho
+recomendaciones del agente. Cada fila deja la decisión (en negrita) y las alternativas que se descartaron. Son
+decisiones de producto, no de ingeniería: cambiarlas es cambiar la spec.
 
-| # | Pregunta | Recomendación |
+| # | Pregunta | Decisión |
 |---|---|---|
-| Q1 | ¿Cómo es el castillo? | **El A: una torre del homenaje sobre un recinto bajo y almenado, con dos retoques: el chapitel de pizarra en vez de teja roja y una piedra algo más oscura que la de la muralla.** Dentro de la muralla nueva (`ciudad-completa`), la torre ancha es lo que lo separa de ella y se reconoce también a tamaño de pantalla; con la teja roja su remate se confunde con el tejado del centro urbano, y con la misma piedra su recinto se empasta con el pretil. Muestras: `castillo`, `ciudad-e50`, `ciudad-completa`. Alternativa: el B, un fuerte de cuatro torres con patio (es la silueta que el castillo tiene hoy por código y queda bien solo, pero junto a la muralla se lee como un racimo de torres más). |
-| Q2 | ¿Cómo es el taller? | **El A: una nave de obrador con tejado de pizarra, una chimenea ancha de horno y un cobertizo abierto con la lumbre a la vista, y con la prensa y las tinajas del B en el cobertizo.** Su tejado gris y su chimenea lo separan de un vistazo de la casa y del mercado. Tal como sale en la muestra se lee «herrería» antes que vino o seda: los enseres del B lo corrigen. Muestra: `taller`. Alternativa: el B, un patio de artesanos con prensa, telar y horno de botella (mejores enseres y más color del dueño, pero su tejado de teja roja se acerca al de la casa). |
-| Q3 | ¿Cuánto se levanta la muralla? | **La C: alta por detrás (1,18 tiles, con torres de hasta 1,66) y baja por delante (0,55).** Por delante tapa sólo los bajos de los edificios (un 24 % de la casa de la esquina, un 17 % del mercado), como la A, y es la que más se lee como ciudad amurallada. Lo que se paga: una unidad pegada por fuera a los dos lados del fondo queda oculta tras el muro, como ya pasa en parte con la muralla por código. Muestras: `muralla-variantes`, `muralla-estados`, `muralla-ajena`. Alternativas: la A, un pretil de 0,55 por los cuatro lados (esa unidad se ve a medias; la muralla impone menos); la B, 1,04 por los cuatro lados (deja la casa de la esquina casi en el tejado: tapa la mitad). |
-| Q4 | ¿Cómo queda una sola enseña? | **La 2: el modelo trae el mástil desnudo y el cliente pinta en su punta la enseña, con su forma según el dueño** (cola de golondrina la propia, triangular la ajena), algo mayor que hoy (unos 14 píxeles de vuelo) para que no se pierda en ese mástil. Cumple `RN-LOOK-004` y vale igual para los edificios sin mástil, que la llevan sobre lo más alto. Obliga a regenerar el centro urbano y el mercado sin el paño. Muestra: `ensenas`. Alternativas: la 1, como hoy, con dos banderas; la 3, sólo la bandera del modelo (el dueño se sabría sólo por el color: incumple `RN-LOOK-004`). |
-| Q5 | ¿Se encienden las imágenes para todos al terminar? | **Sí, en cuanto se midan los fps:** las imágenes pasan a verse sin pedirlas y el dibujo por código queda tras `?arte=codigo` y como respaldo de lo que no llegue. Es lo que la Q6 de [SPEC-UNIT-SPRITES](unit-sprites.md) dejó atado a estos tres edificios. La condición es la Q6 de [SPEC-WORLD-SPRITES](world-sprites.md): no ser peor que el dibujo por código y 60 fps con una ciudad a la vista, que sigue sin medirse porque pide el panel del navegador a la vista. Si la medida no llega o no da, el interruptor se queda como está y decide la persona. Alternativas: encenderlas sin medir; dejarlas apagadas hasta que el suelo tenga imagen. |
-| Q6 | ¿Qué se hace con el peso? | **Todos los atlas de edificios pasan a la paleta de 256 colores, los tres nuevos y los tres que ya hay, y los topes no se tocan.** En color completo lo nuevo pesa unos 4,2 MB (la muralla sola, 3) y la descarga con una ciudad propia subiría de 3,1 a unos 7,3 MB, con el tope en 4. Con paleta lo nuevo son unos 1,5 MB y los tres edificios de E48 bajan de 1,2 a unos 0,4: la descarga queda hacia 3,8 MB y el repo en unos 6 de 12. La prueba sobre el castillo (`paleta-edificios`) no enseña bandas en la piedra, la teja ni la tela; el borde de tierra que se funde con la hierba queda algo más granulado. Alternativas: color completo y subir el tope de descarga a 8 MB; pedir cada estado de la muralla sólo cuando hace falta (más código en el cliente). |
-| Q7 | ¿Entra rehacer el daño de la casa y las ruinas del mercado? | **No en este slice.** Son retoques de dos atlas que ya existen y no bloquean nada; se apuntan para un repaso del arte cuando todo se haya visto en movimiento. Alternativa: hacerlos aquí, ya que se tocan los estados de los otros tres edificios (un día más de arte). |
-| Q8 | ¿En cuántas entregas? | **Dos:** primero el castillo, el taller y la enseña; después la muralla y el interruptor. Alternativa: una sola. |
+| Q1 | ¿Cómo es el castillo? | **El A: una torre del homenaje sobre un recinto bajo y almenado, con el chapitel de pizarra en vez de teja roja y una piedra algo más oscura que la de la muralla.** Descartada: el B, un fuerte de cuatro torres con patio (junto a la muralla se lee como un racimo de torres más). |
+| Q2 | ¿Cómo es el taller? | **El A: una nave de obrador con tejado de pizarra, una chimenea ancha de horno y un cobertizo abierto con la lumbre a la vista, y con la prensa y las tinajas del B en el cobertizo.** Descartada: el B, un patio de artesanos con horno de botella (su tejado de teja roja se acerca al de la casa). |
+| Q3 | ¿Cuánto se levanta la muralla? | **La C: alta por detrás (1,18 tiles, con torres de hasta 1,66) y baja por delante (0,55).** Una unidad pegada por fuera a los dos lados del fondo queda oculta tras el muro; se acepta. Descartadas: la A, un pretil de 0,55 por los cuatro lados; la B, 1,04 por los cuatro lados (tapa la mitad de la casa de la esquina). |
+| Q4 | ¿Cómo queda una sola enseña? | **La 2: el modelo trae el mástil desnudo y el cliente pinta en su punta la enseña, con su forma según el dueño, algo mayor que hoy (unos 14 píxeles de vuelo).** Obliga a regenerar el centro urbano y el mercado sin el paño. Descartadas: la 1, como hoy, con dos banderas; la 3, sólo la bandera del modelo (incumple `RN-LOOK-004`). |
+| Q5 | ¿Se encienden las imágenes para todos al terminar? | **Sí, en cuanto se midan los fps:** las imágenes pasan a verse sin pedirlas y el dibujo por código queda tras `?arte=codigo` y como respaldo. La condición es la Q6 de [SPEC-WORLD-SPRITES](world-sprites.md) (no ser peor que el dibujo por código y 60 fps con una ciudad a la vista), que pide el panel del navegador a la vista. Si la medida no llega o no da, el interruptor se queda como está y decide la persona. Descartadas: encenderlas sin medir; dejarlas apagadas hasta que el suelo tenga imagen. |
+| Q6 | ¿Qué se hace con el peso? | **Todos los atlas de edificios pasan a la paleta de 256 colores, los tres nuevos y los tres que ya hay, y los topes no se tocan** (12 MB en el repo y 4 MB de descarga con una ciudad propia). Descartadas: color completo y subir el tope de descarga a 8 MB; pedir cada estado de la muralla sólo cuando hace falta. |
+| Q7 | ¿Entra rehacer el daño de la casa y las ruinas del mercado? | **No en este slice:** se apuntan para un repaso del arte cuando todo se haya visto en movimiento. Descartada: hacerlos aquí. |
+| Q8 | ¿En cuántas entregas? | **Dos:** primero el castillo, el taller y la enseña; después la muralla y el interruptor. Descartada: una sola. |
 
 ## 11. Documentos relacionados
 
