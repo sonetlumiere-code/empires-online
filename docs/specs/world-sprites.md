@@ -146,6 +146,9 @@ El fotograma sigue saliendo del reloj del servidor (`RN-LOOK-003`). Al morir, la
 cadáver que se desvanece en 10 s. El cadáver es adorno del cliente: no es una entidad, no se selecciona, no tapa clics y
 desaparece si se sale de la vista. Con `prefers-reduced-motion` la caída se queda, porque informa (`RN-LOOK-006`).
 
+**Precisión (2026-12-25).** [SPEC-UNIT-SPRITES](unit-sprites.md) rehace el aldeano y trae las otras siete unidades que §2
+dejaba fuera: añade el golpe, el pico y la carga de piedra, y los restos de cada tipo (su §4.3 y §4.5).
+
 ### 4.8 El zoom
 
 Con la rueda, o con `+` y `−`, en pasos fijos entre 0,5 y 2, el rango que ya prevé
@@ -180,6 +183,10 @@ que costó cada tipo, lo que pesa y los fps. Y decide: seguir así con el resto 
   con 200 unidades a la vista), con el panel del navegador visible.
 - **Después:** los mismos dos casos con las imágenes encendidas, a zoom 1 y a 0,5.
 - **El peso:** cada atlas, 2048 × 2048 como mucho; lo que se descarga para el piloto, medido y con tope (Q6).
+
+**Precisión (2026-12-25).** Los 3 MB de la Q6 eran del piloto. Con las ocho unidades,
+[SPEC-UNIT-SPRITES](unit-sprites.md) (su Q5) los cambia por dos topes: 12 MB en el repo para todo el arte de imagen y
+4 MB de descarga con una ciudad propia en pantalla, con los atlas de unidades pedidos cuando hacen falta.
 
 ### 4.11 Reglas
 
@@ -248,6 +255,9 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
 - **Los tests de los ficheros reales** (`publicArt.test.ts`) piden además que la fuente de la procedencia exista en el repo
   y que el total no pase de 3 MB (Q6). El empaquetado se hace en el script de Blender, no en Node: no tiene tests
   propios, y lo que genera lo validan éstos.
+- **Precisión (2026-12-25).** Con [SPEC-UNIT-SPRITES](unit-sprites.md) el aldeano necesita 235 nombres y hay siete
+  tipos de unidad más; los atlas de unidades llevan `unitType` en el índice, se piden cuando hacen falta y van con
+  paleta de 256 colores; y el tope ya no son 3 MB sino los dos de su Q5 (su §9.1).
 
 **El color, la sombra y las direcciones.**
 

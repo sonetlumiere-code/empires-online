@@ -2,6 +2,58 @@
   "version": 1,
   "atlases": [
     {
+      "id": "berserker",
+      "json": "berserker.json",
+      "image": "berserker.png",
+      "unitType": "BERSERKER",
+      "provenance": {
+        "source": "tools/art/models/unit_foot.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-25",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "caravan",
+      "json": "caravan.json",
+      "image": "caravan.png",
+      "unitType": "CARAVAN",
+      "provenance": {
+        "source": "tools/art/models/unit_engines.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-25",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "cataphract",
+      "json": "cataphract.json",
+      "image": "cataphract.png",
+      "unitType": "CATAPHRACT",
+      "provenance": {
+        "source": "tools/art/models/unit_mounted.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-25",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "cataphract-2",
+      "json": "cataphract-2.json",
+      "image": "cataphract-2.png",
+      "unitType": "CATAPHRACT",
+      "provenance": {
+        "source": "tools/art/models/unit_mounted.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-25",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
       "id": "city",
       "json": "city.json",
       "image": "city.png",
@@ -26,6 +78,19 @@
       }
     },
     {
+      "id": "horse_archer",
+      "json": "horse_archer.json",
+      "image": "horse_archer.png",
+      "unitType": "HORSE_ARCHER",
+      "provenance": {
+        "source": "tools/art/models/unit_mounted.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-25",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
       "id": "house",
       "json": "house.json",
       "image": "house.png",
@@ -33,6 +98,19 @@
         "source": "tools/art/models/town.py",
         "tool": "Blender 5.3.1",
         "generatedAt": "2026-12-24",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "legionary",
+      "json": "legionary.json",
+      "image": "legionary.png",
+      "unitType": "LEGIONARY",
+      "provenance": {
+        "source": "tools/art/models/unit_foot.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-25",
         "license": "Propio (Empires Online)",
         "thirdParty": []
       }
@@ -50,13 +128,40 @@
       }
     },
     {
+      "id": "ram",
+      "json": "ram.json",
+      "image": "ram.png",
+      "unitType": "RAM",
+      "provenance": {
+        "source": "tools/art/models/unit_engines.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-25",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
       "id": "villager",
       "json": "villager.json",
       "image": "villager.png",
+      "unitType": "VILLAGER",
       "provenance": {
-        "source": "tools/art/models/villager.py",
+        "source": "tools/art/models/unit_foot.py",
         "tool": "Blender 5.3.1",
-        "generatedAt": "2026-12-23",
+        "generatedAt": "2026-12-25",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "warrior",
+      "json": "warrior.json",
+      "image": "warrior.png",
+      "unitType": "WARRIOR",
+      "provenance": {
+        "source": "tools/art/models/unit_foot.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-25",
         "license": "Propio (Empires Online)",
         "thirdParty": []
       }

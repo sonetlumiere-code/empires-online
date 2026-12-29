@@ -13,6 +13,7 @@
  */
 import {
   chunkAt,
+  terrainAt,
   type BuildingView,
   type CityView,
   type TerritoryView,
@@ -31,6 +32,7 @@ import type {
 } from './sceneData';
 import { assaultTone, standardTone } from '../state/cityFall';
 import { withTag } from '../state/clans';
+import { TERRAIN_FOREST, TERRAIN_HILL } from '../state/economy';
 import { buildingPlace } from './cityGeometry';
 
 /** Lo que la proyección lee del store. */
@@ -49,6 +51,17 @@ export type ProjectableState = Pick<
   | 'clans'
 >;
 
+/**
+ * Qué recoge una unidad que trabaja (RN-LOOK-017). El servidor no manda `carryingResource`
+ * mientras trabaja (aún no carga nada, y el store guarda el del viaje anterior), pero sólo se
+ * trabaja sobre el propio tile del recurso: lo dice su terreno.
+ */
+function workResourceOf(u: UnitView, state: ProjectableState): SceneUnit['workResource'] {
+  if (u.status !== 'WORKING' || !state.world) return null;
+  const terrain = terrainAt(state.terrain, state.world.chunkSize, u.x, u.y);
+  return terrain === TERRAIN_HILL ? 'STONE' : terrain === TERRAIN_FOREST ? 'WOOD' : null;
+}
+
 function toSceneUnit(u: UnitView, state: ProjectableState): SceneUnit {
   const ownId = state.playerId;
   const selectedUnitId = state.selectedUnitId;
@@ -60,7 +73,9 @@ function toSceneUnit(u: UnitView, state: ProjectableState): SceneUnit {
     isOwn: u.playerId === ownId,
     isSelected: selectedUnitId === u.id,
     working: u.status === 'WORKING',
+    workResource: workResourceOf(u, state),
     carrying: u.carrying,
+    carryingResource: u.carryingResource,
     unitType: u.unitType,
     attacking: u.status === 'ATTACKING',
     hpRatio: u.maxHp > 0 ? Math.max(0, Math.min(1, u.hp / u.maxHp)) : 1,

@@ -158,7 +158,7 @@ export class ImageTextures {
   }
 }
 
-/** La red y la imagen del navegador para `loadImageArt`. */
+/** La red y la imagen del navegador para `ImageArtLoader`. */
 export const browserImageDeps: ImageLoadDeps<ImageBitmap> = {
   async fetchJson(url) {
     const r = await fetch(url);

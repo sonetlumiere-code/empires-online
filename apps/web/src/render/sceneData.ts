@@ -17,10 +17,17 @@ export interface SceneUnit {
   readonly movement: ActiveMovement | null;
   readonly isOwn: boolean;
   readonly isSelected: boolean;
-  /** Trabaja en un bosque (`WORKING`, SPEC-ECON-WOOD): se dibuja con su marca. */
+  /** Trabaja en un bosque o en una colina (`WORKING`, SPEC-ECON-WOOD): se dibuja con su marca. */
   readonly working: boolean;
-  /** Madera que lleva encima; 0 si nada. */
+  /**
+   * Qué recoge mientras trabaja, por el terreno de su tile (RN-LOOK-017); `null` si no
+   * trabaja o si ese terreno no ha llegado o no da nada.
+   */
+  readonly workResource: 'WOOD' | 'STONE' | null;
+  /** Lo que lleva encima; 0 si nada. */
   readonly carrying: number;
+  /** El recurso de `carrying`, tal cual lo envió el servidor; `null` si no lo dijo. */
+  readonly carryingResource: string | null;
   /**
    * Su tipo (`UnitType`): cada uno tiene su silueta. El aldeano es un círculo, el
    * guerrero un rombo, la caravana un carro (SPEC-CARAVANS) y cada unidad de

@@ -4215,3 +4215,61 @@ edificios nuevos, el resto del arte de edificios y la medida de los fps de E47.
    **Sin comprobar en el navegador:** la muralla
    ampliada, el edificio del hueco del fondo y su clic, el daño y las ruinas de las imágenes nuevas, una ciudad ajena y
    una protegida, el contorno del asalto, la caída de una ciudad y fundar una ciudad nueva.
+
+## E49 — Las unidades con imágenes
+
+**Estado: EN CURSO (2026-12-25)**, en la rama `claude/slice-unidades-imagen`, abierta sobre la de E48 (que sigue sin
+fusionar, como la de E47). Contrato: [SPEC-UNIT-SPRITES](../specs/unit-sprites.md), propuesta y aceptada el 2026-12-25: la
+persona usuaria pidió «un aldeano y unas unidades a la altura de los edificios», vio las muestras (tres variantes del
+aldeano, la infantería, los jinetes, las máquinas y las ocho unidades juntas en dos proporciones) y aceptó las ocho
+decisiones con la recomendación del agente. Sin ADR ni invariantes: sólo cambian el cliente web y la herramienta de arte.
+
+**Objetivo.** Que las ocho unidades tengan imagen, con una figura humana a la altura de los edificios de E48.
+
+**Alcance.** En `tools/art`: el juego de piezas de las figuras (proporción C), el caballo y la mula, el ariete y la
+caravana, y un atlas por tipo. En `apps/web`: el golpe (`RN-LOOK-016`), la herramienta y la carga del aldeano
+(`RN-LOOK-017`), las imágenes mayores que su casilla (`RN-LOOK-018`), los atlas de unidades pedidos cuando hacen falta
+(`RN-LOOK-019`) y los dos topes de peso (Q5). **No entra** (spec §2): el servidor, el protocolo, la base, los bots, el
+resto del arte de edificios, el suelo, mirar al objetivo, los proyectiles y encender las imágenes por defecto.
+
+### Entregables
+
+1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones y `RN-LOOK-015` a `RN-LOOK-019`. Las precisiones de
+   [SPEC-WORLD-SPRITES](../specs/world-sprites.md) (el tope de peso y las animaciones) y de
+   [SPEC-CIVILIZATION-UNITS](../specs/civilization-units.md) (el hacha del berserker y la capa del legionario).
+2. **HECHO** — Primera entrega: el juego de piezas de las figuras (`tools/art/models/figure.py`, proporción C) y los atlas
+   del aldeano (235 fotogramas, 597 KB) y del guerrero (115, 408 KB), con paleta de 256 colores (spec §9.1: sin ella
+   pesaban el triple y no cabían en los 4 MB de la Q5). En el cliente: los ocho tipos y sus animaciones
+   (`imageNames.ts`), el golpe al ritmo del servidor, la herramienta por el terreno y la carga por el recurso, los atlas
+   de unidades pedidos cuando hacen falta (`ImageArtLoader`), la peana, el anillo y la altura de la barra por tipo
+   (`unitPlace.ts`) y los dos topes de peso, con sus tests. **Visto en el navegador** (2026-12-25, con las imágenes
+   encendidas): el aldeano nuevo junto a los edificios, parado, andando y talando; el atlas del guerrero pedido al
+   entrenar el primero y pintado al llegar; el anillo de la selección; y el legionario, aún por código, a su lado.
+3. **HECHO** — Segunda entrega: los atlas del legionario (115 fotogramas, 448 KB; con su capa corta del color del dueño),
+   del berserker (115, 348 KB; con el hacha a dos manos) y de la caravana (45, 258 KB; la mula y el carro con toldo, sin
+   caída: spec §9.1), con la mula de `tools/art/models/mount.py` y el carro de `engine.py`. **Visto en el navegador**
+   (2026-12-25): el legionario con su imagen, pedida al aparecer. **Sin comprobar en el navegador:** el berserker y la
+   caravana (ninguna a la vista en el mundo de desarrollo).
+4. **HECHO** — Tercera entrega: los atlas del catafracto (115 fotogramas en dos atlas, 833 KB; barda de bronce, jinete
+   de hierro y capa del dueño), del arquero a caballo (115, 549 KB) y del ariete (75, 308 KB), con el caballo de
+   `mount.py`, el jinete de `figure.py` sentado en su asiento (`unit_mounted.py`) y la cruz al 87 % de la altura de un
+   hombre. Todo el arte de imagen pesa 5,2 MB (Q5: 12 MB) y la descarga con una ciudad propia, 3,1 MB con el catafracto,
+   la unidad de civilización que más pesa (Q5: 4 MB). **Visto en el navegador** (2026-12-25): el ariete recién entrenado,
+   con su imagen y su peana grande. **Sin comprobar en el navegador:** el catafracto y el arquero a caballo (ninguno a la
+   vista en el mundo de desarrollo).
+5. **A MEDIAS** — Docs (spec §9.1, `frontend.md`, `tools/art/README.md`, la precisión de
+   [SPEC-WORLD-SPRITES](../specs/world-sprites.md) §9.1), hechas; `pnpm run verify:full` pasa entero el 2026-12-25; el humo
+   con `--incursion` pasa contra el servidor y la web vivos (27 comprobaciones). **Visto en el navegador** (2026-12-25, con
+   las imágenes encendidas, además de lo de cada entrega): las unidades ajenas en rojo; la caída de un guerrero enemigo
+   fotograma a fotograma y sus restos con el escudo al lado; la barra de vida sobre la cabeza del guerrero y no sobre la
+   punta de la lanza; y los atlas pedidos uno a uno, sólo los de los tipos a la vista. El panel del navegador estuvo
+   oculto todo el rato: cada captura fuerza un fotograma, así que se vieron poses y no el movimiento. **Sin comprobar en
+   el navegador:** las animaciones en movimiento (el paso, el golpe a su ritmo, si las piezas finas parpadean); el pico
+   y el capazo de piedra (las colinas quedan a 160 tiles); el berserker, la caravana, el catafracto y el arquero a
+   caballo, con sus peanas grandes; los restos del ariete y de los jinetes; el fardo del botín sobre una imagen; el fallo
+   de un atlas y `prefers-reduced-motion`. **Pendientes:** la medida de los fps (spec §9), que necesita el panel a la
+   vista, como la de E47; y el juicio de la persona usuaria con todo en movimiento. **Lo flojo del arte**, para ese
+   juicio: de frente y de espaldas los golpes se leen poco (la lanza y la espada salen cortas o de canto) y el caballo
+   es una figura estrecha; el tiro del arquero a caballo se nota poco; al andar, los pies y los cascos resbalan algo; en
+   el segundo fotograma de la caída, de espaldas, el cuerpo parece flotar un instante; y las caras no se distinguen a
+   tamaño de pantalla.

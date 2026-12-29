@@ -35,7 +35,7 @@ La spec es la primera casilla, no la última.
 
 ## 2. Índice de especificaciones
 
-Éstas son las cincuenta y siete specs que existen hoy en el directorio. No hay ninguna más: si un documento cita una
+Éstas son las cincuenta y ocho specs que existen hoy en el directorio. No hay ninguna más: si un documento cita una
 spec que no aparece en esta tabla, la cita está rota.
 
 | Spec | Archivo | Milestone | Estado | Alcance |
@@ -97,6 +97,7 @@ spec que no aparece en esta tabla, la cita está rota.
 | El aspecto del mundo | [world-look.md](world-look.md) | E46 El aspecto del mundo | Accepted | Terreno, edificios y unidades con dibujo propio y animación, hechos por código en el cliente, con un catálogo por nombre que deja sustituir cada dibujo; sin cambios en el servidor |
 | Los sprites de imagen | [world-sprites.md](world-sprites.md) | E47 Los sprites de imagen | Accepted | El catálogo pinta imágenes además de dibujos por código, con color de jugador por máscara, sombra aparte, ocho direcciones, cadáver y zoom, y un piloto de arte (aldeano, casa y árbol) decide cómo se hace el resto; sin cambios en el servidor |
 | La ciudad a escala | [city-scale.md](city-scale.md) | E48 La ciudad a escala | Accepted | El bloque de la ciudad crece con las mismas reglas (un centro y ocho huecos) para que los edificios tengan el tamaño del género, con las distancias que dependen de él, la migración de las ciudades que existen y los tres primeros edificios con imágenes |
+| Las unidades con imágenes | [unit-sprites.md](unit-sprites.md) | E49 Las unidades con imágenes | Accepted | Las ocho unidades pasan a imagen con una figura humana más rica que la del piloto, sus monturas y sus máquinas: el golpe, la herramienta y la carga del aldeano, los restos de cada tipo, las unidades mayores que su casilla y un tope de peso nuevo con los atlas pedidos cuando hacen falta; sin cambios en el servidor |
 
 **No existe `world.md`.** El grid, los chunks y la generación determinista desde `EO_WORLD_SEED` están
 documentados hoy en [../invariants/world.md](../invariants/world.md) y en

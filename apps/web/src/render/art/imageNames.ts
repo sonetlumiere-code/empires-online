@@ -1,6 +1,6 @@
 /**
- * Los nombres de las imágenes (SPEC-WORLD-SPRITES §4.1, §4.6, §4.7, §4.9) y lo que cada tipo
- * necesita para pintarse con ellas (RN-LOOK-008). Es el único sitio con estas listas: el
+ * Los nombres de las imágenes (SPEC-WORLD-SPRITES §4.1, §4.6, §4.7, §4.9; SPEC-UNIT-SPRITES
+ * §4.3) y lo que cada tipo necesita para pintarse con ellas (RN-LOOK-008). Es el único sitio con estas listas: el
  * catálogo, la escena y el test de los ficheros de `public/art/` las toman de aquí. Puro.
  */
 
@@ -25,14 +25,36 @@ const MIRROR: Readonly<Record<Dir8, { readonly dir: ImageDir; readonly mirror: b
 /** La imagen que se pinta para una dirección, y si va en espejo. */
 export const imageDirOf = (dir: Dir8): { readonly dir: ImageDir; readonly mirror: boolean } => MIRROR[dir];
 
-/** Las animaciones de una unidad con imágenes. `carry` es andar con carga: el fardo va en la imagen. */
-export const IMAGE_ANIMS = ['idle', 'walk', 'carry', 'work', 'die'] as const;
+/**
+ * Las animaciones de una unidad con imágenes. `carry` y `carry_stone` son andar con carga (un
+ * tronco, un capazo de piedra): va en la imagen. `work` es el hacha y `work_pick`, el pico.
+ */
+export const IMAGE_ANIMS = ['idle', 'walk', 'carry', 'carry_stone', 'work', 'work_pick', 'attack', 'die'] as const;
 export type ImageAnim = (typeof IMAGE_ANIMS)[number];
 
-/** Los tipos del protocolo que tienen imágenes, y cuántos fotogramas por dirección (§4.7). */
-export const IMAGE_UNIT_FRAMES: Readonly<Record<string, Readonly<Record<ImageAnim, number>>>> = {
-  VILLAGER: { idle: 1, walk: 8, carry: 8, work: 8, die: 6 },
+type UnitFrames = Readonly<Record<ImageAnim, number>>;
+const NO_FRAMES: UnitFrames = { idle: 0, walk: 0, carry: 0, carry_stone: 0, work: 0, work_pick: 0, attack: 0, die: 0 };
+const FIGHTER: UnitFrames = { ...NO_FRAMES, idle: 1, walk: 8, attack: 8, die: 6 };
+
+/**
+ * Los tipos del protocolo que tienen imágenes, y cuántos fotogramas por dirección
+ * (SPEC-UNIT-SPRITES §4.3); con 0, ese tipo no tiene esa animación. Lo mismo que `UNIT_FRAMES`
+ * de `tools/art/render.py`.
+ */
+export const IMAGE_UNIT_FRAMES: Readonly<Record<string, UnitFrames>> = {
+  VILLAGER: { ...NO_FRAMES, idle: 1, walk: 8, carry: 8, carry_stone: 8, work: 8, work_pick: 8, die: 6 },
+  WARRIOR: FIGHTER,
+  LEGIONARY: FIGHTER,
+  BERSERKER: FIGHTER,
+  CATAPHRACT: FIGHTER,
+  HORSE_ARCHER: FIGHTER,
+  RAM: { ...NO_FRAMES, idle: 1, walk: 4, attack: 6, die: 4 },
+  // Sin caída: el servidor nunca la da por muerta (se captura, llega o se pierde; RN-CARAVAN-006).
+  CARAVAN: { ...NO_FRAMES, idle: 1, walk: 8 },
 };
+
+/** Cuántos fotogramas de imagen tiene una animación de un tipo; 0 si no la tiene, o si el tipo no tiene imágenes. */
+export const imageFrames = (type: string, anim: ImageAnim): number => IMAGE_UNIT_FRAMES[type]?.[anim] ?? 0;
 
 /** Los estados de un edificio con imágenes: los mismos que el dibujo por código. */
 export const IMAGE_BUILDING_STATES = ['site', 'site2', 'site3', 'ok', 'worn', 'ruin'] as const;

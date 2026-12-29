@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { ActiveMovement } from '../../state/interpolation';
 import { worldToIso } from '../iso';
+import type { SceneUnit } from '../sceneData';
 import { layout } from './atlas';
 import { CITY_IMAGE, buildingImage, buildingImageKind } from './buildingArt';
 import { CODE_SHEET, decorMesh, decorMeshes, decorOf, planFrame, type Sheet } from './chunkMesh';
@@ -13,16 +14,19 @@ import {
   Corpses,
   DEFAULT_DIR8,
   FALL_MS,
-  IMAGE_FRAME_MS,
+  attackCycleMs,
   corpseLook,
   dir8Of,
   facing8Of,
   imageAnimOf,
+  imageFrameMs,
   imageFrameOf,
+  leavesCorpse,
+  loadApart,
   ownerTint,
   unitImage,
 } from './imageFrames';
-import { imagesEnabled, loadImageArt, startImageArt, type ImageLoadDeps } from './imageLoad';
+import { ImageArtLoader, imagesEnabled, startImageArt, type ImageLoadDeps } from './imageLoad';
 import {
   DIRS8,
   IMAGE_ANIMS,
@@ -34,6 +38,7 @@ import {
   kindOfImage,
   unitKind,
 } from './imageNames';
+import { UNIT_TYPES } from './units';
 
 const T = 1_757_376_000_000;
 
@@ -72,10 +77,31 @@ const parsed = (raw: unknown): ImageAtlas => {
 const VILLAGER = unitKind('VILLAGER');
 
 describe('los nombres de las imágenes (SPEC-WORLD-SPRITES §4.6, §4.7, §4.9)', () => {
-  it('cada tipo con su lista entera: el aldeano, 5 direcciones × 31 fotogramas; la casa, 6 estados; árbol y tocón, 4', () => {
-    expect([...IMAGE_KINDS.keys()].sort()).toEqual(['building.city', 'building.house', 'building.market', 'decor.stump', 'decor.tree', 'unit.VILLAGER']);
-    expect(IMAGE_UNIT_FRAMES.VILLAGER).toEqual({ idle: 1, walk: 8, carry: 8, work: 8, die: 6 });
-    expect(namesOf(VILLAGER)).toHaveLength(5 * 31);
+  it('RN-LOOK-015: las ocho unidades tienen imágenes, cada una con sus fotogramas por dirección (SPEC-UNIT-SPRITES §4.3)', () => {
+    const perDir: Record<string, Record<string, number>> = {
+      VILLAGER: { idle: 1, walk: 8, carry: 8, carry_stone: 8, work: 8, work_pick: 8, die: 6 },
+      WARRIOR: { idle: 1, walk: 8, attack: 8, die: 6 },
+      LEGIONARY: { idle: 1, walk: 8, attack: 8, die: 6 },
+      BERSERKER: { idle: 1, walk: 8, attack: 8, die: 6 },
+      CATAPHRACT: { idle: 1, walk: 8, attack: 8, die: 6 },
+      HORSE_ARCHER: { idle: 1, walk: 8, attack: 8, die: 6 },
+      RAM: { idle: 1, walk: 4, attack: 6, die: 4 },
+      CARAVAN: { idle: 1, walk: 8 },
+    };
+    expect(Object.keys(perDir).sort()).toEqual([...UNIT_TYPES].sort());
+    for (const type of UNIT_TYPES) {
+      const want = IMAGE_DIRS.flatMap((d) =>
+        Object.entries(perDir[type]!).flatMap(([a, n]) => Array.from({ length: n }, (_, i) => `img.unit.${type}.${d}.${a}.${i}`)));
+      expect([...namesOf(unitKind(type))].sort(), type).toEqual(want.sort());
+      // Sin uno solo de sus nombres, el tipo no está completo (RN-LOOK-008).
+      expect(completeKinds(new Set(want))).toEqual(new Set([unitKind(type)]));
+      expect(completeKinds(new Set(want.slice(1))).size).toBe(0);
+    }
+  });
+
+  it('cada tipo con su lista entera: la casa, 6 estados; árbol y tocón, 4', () => {
+    expect([...IMAGE_KINDS.keys()].filter((k) => !k.startsWith('unit.')).sort()).toEqual(['building.city', 'building.house', 'building.market', 'decor.stump', 'decor.tree']);
+    expect(namesOf(VILLAGER)).toHaveLength(5 * 47);
     expect(namesOf(VILLAGER)).toContain('img.unit.VILLAGER.nw.die.5');
     for (const b of ['house', 'market']) {
       expect(namesOf(`building.${b}`)).toEqual(['site', 'site2', 'site3', 'ok', 'worn', 'ruin'].map((s) => `img.building.${b}.${s}`));
@@ -87,12 +113,13 @@ describe('los nombres de las imágenes (SPEC-WORLD-SPRITES §4.6, §4.7, §4.9)'
     expect(new Set(all).size).toBe(all.length);
     for (const [kind, names] of IMAGE_KINDS) for (const n of names) expect(kindOfImage(n)).toBe(kind);
     expect(kindOfImage('img.unit.VILLAGER.se.walk.0')).toBeNull(); // las de espejo no se generan
-    expect(kindOfImage('img.unit.WARRIOR.s.idle.0')).toBeNull();
+    expect(kindOfImage('img.unit.CARAVAN.s.attack.0')).toBeNull(); // no golpea
+    expect(kindOfImage('img.unit.CARAVAN.s.die.0')).toBeNull(); // ni muere
   });
 
   it('cinco direcciones generadas y tres en espejo', () => {
     expect(IMAGE_DIRS).toEqual(['s', 'sw', 'w', 'nw', 'n']);
-    expect(IMAGE_ANIMS).toEqual(['idle', 'walk', 'carry', 'work', 'die']);
+    expect(IMAGE_ANIMS).toEqual(['idle', 'walk', 'carry', 'carry_stone', 'work', 'work_pick', 'attack', 'die']);
     expect(DIRS8.map((d) => imageDirOf(d))).toEqual([
       { dir: 's', mirror: false }, { dir: 'sw', mirror: false }, { dir: 'w', mirror: false }, { dir: 'nw', mirror: false },
       { dir: 'n', mirror: false }, { dir: 'nw', mirror: true }, { dir: 'w', mirror: true }, { dir: 'sw', mirror: true },
@@ -219,6 +246,16 @@ describe('el índice y su procedencia (RN-LOOK-013)', () => {
     expect(parseIndex({ version: 1, atlases: [] })).toEqual({ ok: true, value: { version: 1, atlases: [] } });
     const p = parseIndex({ version: 1, atlases: [entry] });
     expect(p.ok && p.value.atlases[0]).toEqual(entry);
+    expect(p.ok && 'unitType' in p.value.atlases[0]!).toBe(false);
+  });
+
+  it('una fila puede decir de qué unidad es, varias del mismo tipo, y sólo de una con imágenes', () => {
+    const rows = [{ ...entry, unitType: 'VILLAGER' }, { ...entry, id: 'villager-2', unitType: 'VILLAGER' }];
+    const p = parseIndex({ version: 1, atlases: rows });
+    expect(p.ok && p.value.atlases.map((a) => a.unitType)).toEqual(['VILLAGER', 'VILLAGER']);
+    for (const unitType of ['DRAGON', 'toString', '', null, 7]) {
+      expect(parseIndex({ version: 1, atlases: [{ ...entry, unitType }] }).ok, String(unitType)).toBe(false);
+    }
   });
 
   it('un atlas sin su procedencia completa no vale', () => {
@@ -285,7 +322,7 @@ describe('el interruptor y la carga (RN-LOOK-014, RN-LOOK-007)', () => {
     const json = atlasJson(namesOf('decor.tree'), { image: 'decor.png' });
     const { d, fetched, warn } = deps({ '/art/index.json': index('decor'), '/art/decor.json': json }, { '/art/decor.png': [json.width, json.height] });
     const onAtlas = vi.fn();
-    expect(await startImageArt(true, d, onAtlas)).toBe(1);
+    expect(await startImageArt(true, d, onAtlas)!.started).toBe(1);
     expect(fetched.sort()).toEqual(['/art/decor.json', '/art/decor.png', '/art/index.json']);
     expect(onAtlas).toHaveBeenCalledTimes(1);
     expect(onAtlas.mock.calls[0]![0].entry.id).toBe('decor');
@@ -295,7 +332,7 @@ describe('el interruptor y la carga (RN-LOOK-014, RN-LOOK-007)', () => {
 
   it('con el índice vacío de hoy no pasa nada, ni avisa', async () => {
     const { d, warn } = deps({ '/art/index.json': index() });
-    expect(await loadImageArt(d, vi.fn())).toBe(0);
+    expect(await new ImageArtLoader(d, vi.fn()).started).toBe(0);
     expect(warn).not.toHaveBeenCalled();
   });
 
@@ -303,7 +340,7 @@ describe('el interruptor y la carga (RN-LOOK-014, RN-LOOK-007)', () => {
     for (const files of [{}, { '/art/index.json': { version: 1 } }]) {
       const { d, warn, fetched } = deps(files);
       const onAtlas = vi.fn();
-      expect(await loadImageArt(d, onAtlas)).toBe(0);
+      expect(await new ImageArtLoader(d, onAtlas).started).toBe(0);
       expect(warn).toHaveBeenCalledTimes(1);
       expect(onAtlas).not.toHaveBeenCalled();
       expect(fetched).toEqual(['/art/index.json']);
@@ -329,10 +366,85 @@ describe('el interruptor y la carga (RN-LOOK-014, RN-LOOK-007)', () => {
     };
     const { d, warn } = deps(files, sizes);
     const onAtlas = vi.fn();
-    expect(await loadImageArt(d, onAtlas)).toBe(1);
+    expect(await new ImageArtLoader(d, onAtlas).started).toBe(1);
     expect(onAtlas.mock.calls.map((c) => c[0].entry.id)).toEqual(['good']);
     expect(warn).toHaveBeenCalledTimes(4);
     for (const id of ['gone', 'bad', 'other', 'size']) expect(warn.mock.calls.some((c) => String(c[0]).includes(`atlas ${id} `))).toBe(true);
+  });
+
+  /** Un índice con un adorno, el aldeano en dos atlas y el guerrero en uno. */
+  function withUnits() {
+    const names = namesOf(VILLAGER);
+    const atlases = {
+      decor: atlasJson(namesOf('decor.tree'), { image: 'decor.png' }),
+      villager: atlasJson(names.slice(0, 100), { image: 'villager.png' }),
+      'villager-2': atlasJson(names.slice(100), { image: 'villager-2.png' }),
+      warrior: atlasJson(namesOf(unitKind('WARRIOR')), { image: 'warrior.png' }),
+    };
+    const types: Record<string, string> = { villager: 'VILLAGER', 'villager-2': 'VILLAGER', warrior: 'WARRIOR' };
+    const raw = index(...Object.keys(atlases));
+    const files: Record<string, unknown> = {
+      '/art/index.json': { ...raw, atlases: raw.atlases.map((a) => (types[a.id] ? { ...a, unitType: types[a.id] } : a)) },
+    };
+    const sizes: Record<string, [number, number]> = {};
+    for (const [id, json] of Object.entries(atlases)) {
+      files[`/art/${id}.json`] = json;
+      sizes[`/art/${id}.png`] = [json.width, json.height];
+    }
+    return { files, sizes };
+  }
+
+  it('RN-LOOK-019: al encender no se piden los atlas de unidades; los de un tipo, la primera vez que hace falta y una sola', async () => {
+    const { files, sizes } = withUnits();
+    const { d, fetched, warn } = deps(files, sizes);
+    const catalog = new ImageCatalog();
+    const got: string[] = [];
+    const loader = startImageArt(true, d, (a) => {
+      got.push(a.entry.id);
+      catalog.add(a.entry.id, a.atlas);
+    })!;
+    expect(await loader.started).toBe(1);
+    expect([...fetched].sort()).toEqual(['/art/decor.json', '/art/decor.png', '/art/index.json']);
+    expect(catalog.uses(VILLAGER)).toBe(false);
+
+    const first = loader.needUnit('VILLAGER');
+    expect(catalog.uses(VILLAGER), 'mientras no llega, por código').toBe(false);
+    expect(await Promise.all([first, loader.needUnit('VILLAGER')])).toEqual([true, true]);
+    await loader.needUnit('VILLAGER');
+    expect(fetched.slice(3).sort()).toEqual(['/art/villager-2.json', '/art/villager-2.png', '/art/villager.json', '/art/villager.png']);
+    expect(catalog.uses(VILLAGER), 'completo con sus dos atlas').toBe(true);
+    expect(catalog.uses(unitKind('WARRIOR')), 'del guerrero no hay ninguno a la vista').toBe(false);
+    expect(got).toEqual(['decor', 'villager', 'villager-2']);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('RN-LOOK-019: un tipo que entra antes de que llegue el índice se pide al llegar; uno que el índice no trae, nunca', async () => {
+    const { files, sizes } = withUnits();
+    const { d, fetched, warn } = deps(files, sizes);
+    const loader = new ImageArtLoader(d, vi.fn());
+    expect(await Promise.all([loader.needUnit('WARRIOR'), loader.needUnit('RAM')])).toEqual([true, false]);
+    await loader.started;
+    expect(fetched).toContain('/art/warrior.png');
+    expect(fetched.some((u) => u.includes('villager') || u.includes('ram'))).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('RN-LOOK-007, RN-LOOK-019: si falla uno de los atlas de un tipo, va por código, se avisa una vez y no se vuelve a pedir', async () => {
+    const { files, sizes } = withUnits();
+    delete sizes['/art/villager-2.png'];
+    const { d, fetched, warn } = deps(files, sizes);
+    const onAtlas = vi.fn();
+    const loader = new ImageArtLoader(d, onAtlas);
+    await loader.started;
+    expect(await loader.needUnit('VILLAGER')).toBe(false);
+    const asked = fetched.length;
+    expect(await loader.needUnit('VILLAGER')).toBe(false);
+    expect(fetched).toHaveLength(asked);
+    expect(onAtlas.mock.calls.map((c) => c[0].entry.id), 'ninguno de los suyos').toEqual(['decor']);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]![0])).toContain('VILLAGER');
+    // Los demás tipos siguen su camino.
+    expect(await loader.needUnit('WARRIOR')).toBe(true);
   });
 });
 
@@ -392,26 +504,104 @@ describe('ocho direcciones (RN-LOOK-010)', () => {
 describe('la animación con imágenes (§4.7)', () => {
   const m: ActiveMovement = { movementId: 1, path: [{ x: 0, y: 0, tMs: 0 }, { x: 1, y: 0, tMs: 600 }], startTimeMs: T, arrivalTimeMs: T + 600, target: { x: 1, y: 0 } };
 
-  it('andar, andar con carga, trabajar y el reposo', () => {
-    expect(imageAnimOf({ movement: m, carrying: 0, working: true }, T + 10)).toBe('walk');
-    expect(imageAnimOf({ movement: m, carrying: 5, working: false }, T + 10)).toBe('carry');
-    expect(imageAnimOf({ movement: m, carrying: 5, working: true }, T + 600)).toBe('work');
-    expect(imageAnimOf({ movement: null, carrying: 5, working: false }, T)).toBe('idle');
+  const unit = (unitType: string, over: Partial<SceneUnit> = {}) => ({
+    unitType, movement: null, working: false, workResource: null, attacking: false, carrying: 0, carryingResource: null, ...over,
   });
 
-  it('el fotograma sale de la hora, recorre los ocho y no se sale; con menos movimiento, uno fijo', () => {
-    const seen = Array.from({ length: 16 }, (_, k) => imageFrameOf('VILLAGER', 'walk', T + k * IMAGE_FRAME_MS.walk, 0, false));
-    expect(new Set(seen)).toEqual(new Set([0, 1, 2, 3, 4, 5, 6, 7]));
-    expect(IMAGE_FRAME_MS.walk * 8).toBe(600); // un ciclo por tile andado
-    for (const anim of IMAGE_ANIMS) {
-      for (const t of [-5_000, 0, T, T + 333]) {
-        const k = imageFrameOf('VILLAGER', anim, t, 9, false);
-        expect(k).toBeGreaterThanOrEqual(0);
-        expect(k).toBeLessThan(IMAGE_UNIT_FRAMES.VILLAGER![anim]);
+  it('andar, andar con carga, trabajar y el reposo', () => {
+    expect(imageAnimOf(unit('VILLAGER', { movement: m, working: true }), T + 10)).toBe('walk');
+    expect(imageAnimOf(unit('VILLAGER', { movement: m, carrying: 5 }), T + 10)).toBe('carry');
+    expect(imageAnimOf(unit('VILLAGER', { movement: m, carrying: 5, working: true }), T + 600)).toBe('work');
+    expect(imageAnimOf(unit('VILLAGER', { carrying: 5 }), T)).toBe('idle');
+  });
+
+  it('RN-LOOK-017: el tronco y el hacha, o el capazo y el pico si es piedra; si el servidor no lo dice, tronco y hacha', () => {
+    const load = (carryingResource: string | null) => imageAnimOf(unit('VILLAGER', { movement: m, carrying: 5, carryingResource }), T + 10);
+    expect([load('WOOD'), load('STONE'), load(null), load('SILK')]).toEqual(['carry', 'carry_stone', 'carry', 'carry']);
+    const tool = (workResource: SceneUnit['workResource']) => imageAnimOf(unit('VILLAGER', { working: true, workResource }), T);
+    expect([tool('WOOD'), tool('STONE'), tool(null)]).toEqual(['work', 'work_pick', 'work']);
+    // La piedra del viaje anterior no pone el pico en el bosque ni carga a quien va de vacío.
+    expect(imageAnimOf(unit('VILLAGER', { working: true, workResource: 'WOOD', carryingResource: 'STONE' }), T)).toBe('work');
+    expect(imageAnimOf(unit('VILLAGER', { movement: m, carryingResource: 'STONE' }), T + 10)).toBe('walk');
+  });
+
+  it('una animación que el tipo no tiene no se pide: el botín de un guerrero va aparte', () => {
+    const loaded = unit('WARRIOR', { movement: m, carrying: 20, carryingResource: 'STONE' });
+    expect(imageAnimOf(loaded, T + 10)).toBe('walk');
+    expect(loadApart(loaded)).toBe(true);
+    expect(loadApart(unit('WARRIOR'))).toBe(false);
+    expect(loadApart(unit('VILLAGER', { carrying: 5 })), 'el aldeano la lleva en su imagen').toBe(false);
+    expect(imageAnimOf(unit('WARRIOR', { working: true }), T)).toBe('idle');
+    expect(imageAnimOf(unit('VILLAGER', { attacking: true }), T)).toBe('idle');
+    expect(imageAnimOf(unit('CARAVAN', { attacking: true }), T)).toBe('idle');
+  });
+
+  it('RN-LOOK-016: se golpea sólo con `ATTACKING`, y andar manda', () => {
+    for (const type of UNIT_TYPES.filter((t) => t !== 'VILLAGER' && t !== 'CARAVAN')) {
+      expect(imageAnimOf(unit(type, { attacking: true }), T), type).toBe('attack');
+      expect(imageAnimOf(unit(type), T), type).toBe('idle');
+      expect(imageAnimOf(unit(type, { attacking: true, movement: m }), T + 10), type).toBe('walk');
+      expect(imageAnimOf(unit(type, { attacking: true, movement: m }), T + 600), 'ya llegó').toBe('attack');
+    }
+  });
+
+  it('RN-LOOK-016: un golpe por ciclo del ataque del servidor, y el resto del ciclo en guardia', () => {
+    // Los intervalos del servidor: `AttackIntervalMs`, y el `SiegeIntervalMs` del ariete.
+    const fighters = UNIT_TYPES.filter((t) => IMAGE_UNIT_FRAMES[t]!.attack > 0);
+    expect(fighters.map((t) => [t, attackCycleMs(t)]).filter(([, ms]) => ms !== 1_500)).toEqual([['RAM', 3_000]]);
+    for (const type of fighters) {
+      const n = IMAGE_UNIT_FRAMES[type]!.attack;
+      const period = attackCycleMs(type);
+      const start = Math.ceil(T / period) * period;
+      const at = (t: number, id = 0) => imageFrameOf(type, 'attack', start + t, id, false);
+      const ms = imageFrameMs(type, 'attack');
+      expect(ms * n, 'cabe holgado').toBeLessThan(period / 2 + 1);
+      for (const cycle of [0, period, 7 * period]) {
+        expect(Array.from({ length: n }, (_, k) => at(cycle + k * ms))).toEqual(Array.from({ length: n }, (_, k) => k));
+        for (const t of [n * ms, 1_000, period / 2, period - 1]) expect(at(cycle + t), `${type} a ${t}`).toBe(0);
+      }
+      // Cada una a su paso, y con un reloj anterior a la época tampoco se sale.
+      expect(at(ms, 3)).toBe(at(ms + 3 * 37));
+      expect(imageFrameOf(type, 'attack', -1, 0, false)).toBe(0);
+    }
+  });
+
+  it('RN-LOOK-006: con menos movimiento, el golpe se queda en el impacto', () => {
+    const still = (type: string, anim: 'attack' | 'work' | 'work_pick' | 'walk') =>
+      new Set(Array.from({ length: 40 }, (_, k) => imageFrameOf(type, anim, T + k * 50, 3, true)));
+    for (const type of ['WARRIOR', 'LEGIONARY', 'BERSERKER', 'CATAPHRACT', 'HORSE_ARCHER']) expect(still(type, 'attack'), type).toEqual(new Set([5]));
+    expect(still('RAM', 'attack')).toEqual(new Set([3]));
+    expect(still('VILLAGER', 'work')).toEqual(new Set([2]));
+    expect(still('VILLAGER', 'work_pick')).toEqual(new Set([2]));
+    expect(still('RAM', 'walk')).toEqual(new Set([0]));
+  });
+
+  it('andar es un ciclo por tile, con los fotogramas y a la velocidad de cada tipo', () => {
+    const tileMs: Record<string, number> = {
+      VILLAGER: 600, WARRIOR: 600, LEGIONARY: 600, BERSERKER: 600, CATAPHRACT: 450, HORSE_ARCHER: 540, RAM: 1_800, CARAVAN: 1_200,
+    };
+    for (const type of UNIT_TYPES) {
+      const n = IMAGE_UNIT_FRAMES[type]!.walk;
+      const ms = tileMs[type]! / n;
+      expect(imageFrameMs(type, 'walk'), type).toBe(ms);
+      const start = Math.ceil(T / tileMs[type]!) * tileMs[type]!;
+      expect(Array.from({ length: n + 1 }, (_, k) => imageFrameOf(type, 'walk', start + (k + 0.5) * ms, 0, false)), type)
+        .toEqual([...Array.from({ length: n }, (_, k) => k), 0]);
+    }
+    for (const anim of ['carry', 'carry_stone'] as const) expect(imageFrameMs('VILLAGER', anim)).toBe(75);
+  });
+
+  it('el fotograma de cualquier animación de cualquier tipo es uno de los suyos', () => {
+    for (const type of UNIT_TYPES) {
+      for (const anim of IMAGE_ANIMS) {
+        for (const t of [-5_000, 0, T, T + 333]) {
+          const k = imageFrameOf(type, anim, t, 9, false);
+          expect(k).toBeGreaterThanOrEqual(0);
+          expect(k).toBeLessThan(Math.max(1, IMAGE_UNIT_FRAMES[type]![anim]));
+        }
       }
     }
-    expect(new Set(Array.from({ length: 30 }, (_, k) => imageFrameOf('VILLAGER', 'work', T + k * 40, 3, true)))).toEqual(new Set([2]));
-    expect(imageFrameOf('WARRIOR', 'walk', T, 0, false)).toBe(0);
+    expect(imageFrameOf('DESCONOCIDA', 'walk', T, 0, false)).toBe(0);
   });
 });
 
@@ -424,6 +614,24 @@ describe('la muerte y el cadáver (RN-LOOK-011)', () => {
     expect(corpseLook('VILLAGER', 600)).toEqual({ frame: 5, alpha: 1, done: false });
     expect(corpseLook('VILLAGER', 5_600)).toEqual({ frame: 5, alpha: 0.5, done: false });
     expect(corpseLook('VILLAGER', 10_600)).toEqual({ frame: 5, alpha: 0, done: true });
+  });
+
+  it('SPEC-UNIT-SPRITES §4.5: cada tipo que muere recorre su caída entera en 600 ms y queda en su último fotograma', () => {
+    for (const type of UNIT_TYPES.filter(leavesCorpse)) {
+      const n = IMAGE_UNIT_FRAMES[type]!.die;
+      expect(Array.from({ length: n }, (_, k) => corpseLook(type, ((k + 0.5) * FALL_MS) / n).frame), type).toEqual(Array.from({ length: n }, (_, k) => k));
+      expect(corpseLook(type, FALL_MS), type).toEqual({ frame: n - 1, alpha: 1, done: false });
+    }
+    const corpses = new Corpses<string>();
+    corpses.add('ariete', 'RAM');
+    const frames: number[] = [];
+    for (let k = 0; k < 6; k++) corpses.step(150, (_, frame) => frames.push(frame));
+    expect(frames).toEqual([1, 2, 3, 3, 3, 3]);
+  });
+
+  it('todos dejan cadáver menos la caravana, que no tiene caída, y los que no tienen imágenes', () => {
+    expect(UNIT_TYPES.filter((t) => !leavesCorpse(t))).toEqual(['CARAVAN']);
+    expect(leavesCorpse('DESCONOCIDA')).toBe(false);
   });
 
   it('con un reloj falso: avanza con el dt, se va solo, y sale si deja de verse o se destruye la escena', () => {
