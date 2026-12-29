@@ -80,6 +80,18 @@ export function worldToScreen(x: number, y: number, camera: Camera): Point {
   };
 }
 
+/**
+ * La transformación del contenedor raíz del mundo para una cámara: lo que la escena pone
+ * en `position` y `scale` para que un punto isométrico caiga donde dice `worldToScreen`.
+ */
+export function rootTransform(camera: Camera): { readonly x: number; readonly y: number; readonly scale: number } {
+  return {
+    x: camera.viewportWidth / 2 - camera.x * camera.zoom,
+    y: camera.viewportHeight / 2 - camera.y * camera.zoom,
+    scale: camera.zoom,
+  };
+}
+
 /** Convierte un punto de pantalla al tile de mundo correspondiente. */
 export function screenToTile(screenX: number, screenY: number, camera: Camera): Tile {
   const isoX = (screenX - camera.viewportWidth / 2) / camera.zoom + camera.x;

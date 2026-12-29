@@ -58,3 +58,7 @@ CLAUDE.local.md
 
 # --- Registros de los bots (SPEC-BOTS §4.5): medida local, no fuente ---
 bots/runs/
+
+# --- Herramienta de arte: hojas de contactos y renders intermedios ---
+tools/art/out/
+__pycache__/

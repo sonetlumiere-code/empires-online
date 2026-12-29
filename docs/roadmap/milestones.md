@@ -4125,3 +4125,50 @@ entra** (spec §2): el servidor, el protocolo, la base, los bots, archivos de im
    estandarte, los jinetes, el ariete, la caravana y `prefers-reduced-motion`.
 5. **A MEDIAS** — Docs (`docs/architecture/frontend.md`, spec §9.1), hechas; la medida de después y el repaso en el
    navegador de lo que falta por ver, pendientes.
+
+## E47 — Los sprites de imagen
+
+**Estado: EN CURSO (2026-12-23)**, en la rama `claude/slice-sprites-imagen`. Contrato:
+[SPEC-WORLD-SPRITES](../specs/world-sprites.md), propuesta y aceptada el 2026-12-23: la persona usuaria aceptó las siete
+decisiones con la recomendación del agente. Con [ADR-054](../decisions/ADR-054-art-asset-pipeline.md): sólo cambia el
+cliente web y nace la herramienta de arte. Sale de la auditoría de ese día sobre cómo acercar el juego a los RTS
+históricos isométricos clásicos.
+
+**Objetivo.** Que el cliente pueda pintar imágenes con volumen y luz sin dejar de funcionar con el dibujo por código, y
+que un piloto diga lo que cuesta y cómo queda antes de hacer el resto del arte.
+
+**Alcance.** En `apps/web`: el catálogo con dos fuentes y varios atlas (`RN-LOOK-007`, `RN-LOOK-008`, `RN-LOOK-014`), el
+color del jugador por máscara (`RN-LOOK-009`), la sombra en su capa, ocho direcciones (`RN-LOOK-010`), el cadáver
+(`RN-LOOK-011`) y el zoom (`RN-LOOK-012`). En `tools/art`: la herramienta que genera las imágenes y su registro de
+procedencia (`RN-LOOK-013`). El piloto: un aldeano, una casa y un árbol. **No entra** (spec §2): el servidor, el
+protocolo, la base, los bots, el resto del arte, el suelo con imágenes, la interfaz y las mecánicas de la auditoría.
+
+### Entregables
+
+1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones, `RN-LOOK-007` a `RN-LOOK-014` y ADR-054. Sin
+   invariantes. La precisión de [SPEC-WORLD-LOOK](../specs/world-look.md) §2.
+2. **PENDIENTE** — La medida de antes (spec §4.10): la que E46 dejó sin hacer. El 2026-12-23 el panel del navegador siguió
+   oculto y así no hay fotogramas que medir; con las imágenes apagadas la escena es la de antes, y se mide junto con la de
+   después en cuanto el panel esté a la vista. Hasta entonces la Q6 sigue sin cumplirse.
+3. **HECHO** — El cliente: el catálogo con dos fuentes y los atlas que se cargan tras arrancar con `?arte=imagen`, la
+   máscara teñida, la capa de sombras, las ocho direcciones, el cadáver, los adornos con una malla por atlas y el zoom
+   por pasos entre 0,5 y 2, con sus tests (`images.test.ts`, `zoom.test.ts`, `iso.test.ts` y `publicArt.test.ts` sobre los
+   ficheros reales). **Visto en el navegador** (2026-12-23, con las imágenes encendidas): los siete ficheros cargan; el
+   bosque con sus sombras en el suelo; la casa en obras por tramos y terminada con su toldo azul; el aldeano parado,
+   andando y girando con el camino, talando y volviendo con la carga, con su peana, su anillo y la sombra siempre hacia la
+   derecha; el zoom con la rueda a 2 (nítido, con el nombre de la ciudad a su tamaño) y a 0,5 (otra ciudad con sus
+   unidades en rojo), y el clic sobre una unidad con la vista alejada. La primera prueba del zoom encontró un fallo: la
+   vista se iba fuera del mundo (spec §9.1). **Sin comprobar en el navegador:** la muerte y el cadáver, la casa dañada y
+   en ruinas, el tocón, `prefers-reduced-motion`, el fallo de un atlas, las teclas `+` y `−`, un trackpad y el tope del
+   zoom en una ventana grande.
+4. **HECHO** — La herramienta de arte (`tools/art`, Blender 5.3.1 sin interfaz) y el piloto: el aldeano (155 fotogramas:
+   cinco direcciones por reposo, andar, andar con carga, talar y morir), la casa (seis estados) y cuatro árboles con sus
+   tocones, en tres atlas de `apps/web/public/art` que pesan 960 KB juntos (Q6: 3 MB), con su procedencia en
+   `index.json`. La calibración da el rombo de 128 × 64. **Lo que costó cada tipo** (spec §4.9), sin las esperas: la casa,
+   unos 35 min; el árbol y el tocón, unos 10 min; el aldeano, alrededor de 1 h; generar los tres atlas, menos de 4 min.
+   **Lo flojo:** el aldeano es sencillo, sin cara ni manos; de frente el andar se nota poco, y en las direcciones en
+   espejo el hacha y el tronco cambian de mano. El daño de la casa es discreto.
+5. **A MEDIAS** — Docs (`docs/architecture/frontend.md`, spec §9.1), hechas; `pnpm run verify:full` pasa entero el
+   2026-12-23. **Pendientes:** la medida de después, a zoom 1 y a 0,5 (con la del entregable 2), y el juicio del piloto por
+   la persona usuaria (spec §4.9): mirarlo en el navegador con `?arte=imagen` y decidir si el resto del arte se hace así.
+   El contorno fino (Q7) y la enseña de la casa se deciden en ese juicio.

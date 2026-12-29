@@ -7,6 +7,7 @@ import {
   depthOf,
   isoToTile,
   isoToWorld,
+  rootTransform,
   screenToTile,
   worldToIso,
   worldToScreen,
@@ -116,5 +117,22 @@ describe('cámara y picking', () => {
     const zoomed = cameraAt({ x: 50, y: 50 }, 1024, 768, 1.75);
     const screen = worldToScreen(53, 47, zoomed);
     expect(screenToTile(screen.x, screen.y, zoomed)).toEqual({ x: 53, y: 47 });
+  });
+});
+
+describe('rootTransform', () => {
+  // La escena escala el contenedor raíz y lo coloca: un punto isométrico tiene que caer en
+  // la pantalla donde dice `worldToScreen`, que es con lo que se resuelve el clic. Con la
+  // posición sin multiplicar por el zoom, la rueda mandaba la vista fuera del mundo.
+  it.each([0.5, 0.75, 1, 1.5, 2])('a zoom %s coloca cada tile donde dice worldToScreen', (zoom) => {
+    const camera = cameraAt({ x: 100, y: 140 }, 1280, 600, zoom);
+    const root = rootTransform(camera);
+    expect(root.scale).toBe(zoom);
+    for (const [x, y] of [[100, 140], [90, 150], [131, 97]] as const) {
+      const iso = worldToIso(x, y);
+      const screen = worldToScreen(x, y, camera);
+      expect(iso.x * root.scale + root.x).toBeCloseTo(screen.x, 6);
+      expect(iso.y * root.scale + root.y).toBeCloseTo(screen.y, 6);
+    }
   });
 });

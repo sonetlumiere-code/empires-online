@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "atlases": [
+    {
+      "id": "decor",
+      "json": "decor.json",
+      "image": "decor.png",
+      "provenance": {
+        "source": "tools/art/models/tree.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-23",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "house",
+      "json": "house.json",
+      "image": "house.png",
+      "provenance": {
+        "source": "tools/art/models/house.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-23",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "villager",
+      "json": "villager.json",
+      "image": "villager.png",
+      "provenance": {
+        "source": "tools/art/models/villager.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-23",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    }
+  ]
+}

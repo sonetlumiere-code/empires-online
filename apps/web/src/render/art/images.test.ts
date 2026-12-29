@@ -1,0 +1,458 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import type { ActiveMovement } from '../../state/interpolation';
+import { worldToIso } from '../iso';
+import { layout } from './atlas';
+import { CODE_SHEET, decorMesh, decorMeshes, decorOf, planFrame, type Sheet } from './chunkMesh';
+import { PALETTE } from './draw';
+import { ImageCatalog, MAX_ATLAS_SIZE, parseAtlas, parseIndex, type ImageAtlas } from './imageAtlas';
+import {
+  CORPSE_FADE_MS,
+  Corpses,
+  DEFAULT_DIR8,
+  FALL_MS,
+  IMAGE_FRAME_MS,
+  corpseLook,
+  dir8Of,
+  facing8Of,
+  imageAnimOf,
+  imageFrameOf,
+  ownerTint,
+  unitImage,
+} from './imageFrames';
+import { imagesEnabled, loadImageArt, startImageArt, type ImageLoadDeps } from './imageLoad';
+import {
+  DIRS8,
+  IMAGE_ANIMS,
+  IMAGE_DIRS,
+  IMAGE_KINDS,
+  IMAGE_UNIT_FRAMES,
+  completeKinds,
+  imageDirOf,
+  kindOfImage,
+  unitKind,
+} from './imageNames';
+
+const T = 1_757_376_000_000;
+
+/** Los nombres que necesita un tipo, de la lista única. */
+const namesOf = (kind: string): readonly string[] => IMAGE_KINDS.get(kind) ?? [];
+
+/**
+ * Un JSON de atlas en memoria: cada nombre en su celda de una rejilla, con su máscara y su
+ * sombra en celdas propias. Sin solapes y dentro de la imagen.
+ */
+function atlasJson(names: readonly string[], opts: { mask?: boolean; shadow?: boolean; image?: string } = {}) {
+  const cell = 32;
+  const perRow = Math.floor(MAX_ATLAS_SIZE / cell);
+  let k = 0;
+  const next = () => {
+    const at = { x: (k % perRow) * cell, y: Math.floor(k / perRow) * cell };
+    k++;
+    return at;
+  };
+  const frames: Record<string, unknown> = {};
+  for (const name of names) {
+    const f: Record<string, unknown> = { ...next(), w: 20, h: 30, ax: 10, ay: 26 };
+    if (opts.mask) f.mask = next();
+    if (opts.shadow) f.shadow = { ...next(), w: 24, h: 10, ax: 4, ay: 6 };
+    frames[name] = f;
+  }
+  return { version: 1, image: opts.image ?? 'fixture.png', width: MAX_ATLAS_SIZE, height: Math.max(cell, Math.ceil(k / perRow) * cell), resolution: 2, frames };
+}
+
+const parsed = (raw: unknown): ImageAtlas => {
+  const p = parseAtlas(raw);
+  if (!p.ok) throw new Error(p.errors.join('\n'));
+  return p.value;
+};
+
+const VILLAGER = unitKind('VILLAGER');
+
+describe('los nombres de las imágenes (SPEC-WORLD-SPRITES §4.6, §4.7, §4.9)', () => {
+  it('cada tipo con su lista entera: el aldeano, 5 direcciones × 31 fotogramas; la casa, 6 estados; árbol y tocón, 4', () => {
+    expect([...IMAGE_KINDS.keys()].sort()).toEqual(['building.house', 'decor.stump', 'decor.tree', 'unit.VILLAGER']);
+    expect(IMAGE_UNIT_FRAMES.VILLAGER).toEqual({ idle: 1, walk: 8, carry: 8, work: 8, die: 6 });
+    expect(namesOf(VILLAGER)).toHaveLength(5 * 31);
+    expect(namesOf(VILLAGER)).toContain('img.unit.VILLAGER.nw.die.5');
+    expect(namesOf('building.house')).toEqual(['site', 'site2', 'site3', 'ok', 'worn', 'ruin'].map((s) => `img.building.house.${s}`));
+    expect(namesOf('decor.tree')).toEqual([0, 1, 2, 3].map((v) => `img.decor.tree.${v}`));
+    expect(namesOf('decor.stump')).toEqual([0, 1, 2, 3].map((v) => `img.decor.stump.${v}`));
+    const all = [...IMAGE_KINDS.values()].flat();
+    expect(new Set(all).size).toBe(all.length);
+    for (const [kind, names] of IMAGE_KINDS) for (const n of names) expect(kindOfImage(n)).toBe(kind);
+    expect(kindOfImage('img.unit.VILLAGER.se.walk.0')).toBeNull(); // las de espejo no se generan
+    expect(kindOfImage('img.unit.WARRIOR.s.idle.0')).toBeNull();
+  });
+
+  it('cinco direcciones generadas y tres en espejo', () => {
+    expect(IMAGE_DIRS).toEqual(['s', 'sw', 'w', 'nw', 'n']);
+    expect(IMAGE_ANIMS).toEqual(['idle', 'walk', 'carry', 'work', 'die']);
+    expect(DIRS8.map((d) => imageDirOf(d))).toEqual([
+      { dir: 's', mirror: false }, { dir: 'sw', mirror: false }, { dir: 'w', mirror: false }, { dir: 'nw', mirror: false },
+      { dir: 'n', mirror: false }, { dir: 'nw', mirror: true }, { dir: 'w', mirror: true }, { dir: 'sw', mirror: true },
+    ]);
+  });
+});
+
+describe('el catálogo con dos fuentes (RN-LOOK-007, RN-LOOK-008)', () => {
+  it('sin atlas, todo por código', () => {
+    const c = new ImageCatalog();
+    for (const kind of IMAGE_KINDS.keys()) expect(c.uses(kind)).toBe(false);
+    expect(c.pick('img.unit.VILLAGER.s.idle.0')).toBeNull();
+  });
+
+  it('un atlas completo pasa su tipo a imágenes, y sólo el suyo', () => {
+    const c = new ImageCatalog();
+    expect(c.add('villager', parsed(atlasJson(namesOf(VILLAGER))))).toEqual([VILLAGER]);
+    expect(c.uses(VILLAGER)).toBe(true);
+    expect(c.uses(unitKind('WARRIOR'))).toBe(false);
+    expect(c.uses('building.house')).toBe(false);
+    expect(c.pick('img.unit.VILLAGER.w.work.3')?.atlas).toBe('villager');
+    expect(c.pick('img.building.house.ok')).toBeNull();
+    // Un segundo atlas que no completa nada no cambia nada.
+    expect(c.add('otro', parsed(atlasJson(namesOf('decor.tree').slice(0, 2))))).toEqual([]);
+  });
+
+  it('RN-LOOK-008: un tipo al que le falta un nombre no usa ninguno', () => {
+    const c = new ImageCatalog();
+    const missing = namesOf(VILLAGER).filter((n) => n !== 'img.unit.VILLAGER.n.carry.7');
+    expect(c.add('villager', parsed(atlasJson(missing)))).toEqual([]);
+    expect(c.uses(VILLAGER)).toBe(false);
+    expect(c.pick('img.unit.VILLAGER.s.idle.0')).toBeNull();
+    expect(completeKinds(new Set(missing)).has(VILLAGER)).toBe(false);
+    // Con el que faltaba, desde otro atlas, el tipo se completa.
+    expect(c.add('resto', parsed(atlasJson(['img.unit.VILLAGER.n.carry.7'])))).toEqual([VILLAGER]);
+    expect(c.pick('img.unit.VILLAGER.s.idle.0')?.atlas).toBe('villager');
+    expect(c.pick('img.unit.VILLAGER.n.carry.7')?.atlas).toBe('resto');
+  });
+
+  it('el árbol puede ir con imagen y la roca o el tocón incompleto, por código', () => {
+    const c = new ImageCatalog();
+    c.add('decor', parsed(atlasJson([...namesOf('decor.tree'), 'img.decor.stump.0'])));
+    expect(c.uses('decor.tree')).toBe(true);
+    expect(c.uses('decor.stump')).toBe(false);
+  });
+});
+
+describe('la validación de un atlas', () => {
+  const one = (frame: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+    parseAtlas({ version: 1, image: 'a.png', width: 256, height: 256, resolution: 2, frames: { 'img.decor.tree.0': frame }, ...extra });
+  const errorsOf = (p: ReturnType<typeof parseAtlas>) => (p.ok ? [] : p.errors);
+  const ok = { x: 0, y: 0, w: 40, h: 60, ax: 20, ay: 56 };
+
+  it('un atlas bien hecho valida, con la máscara del tamaño y el ancla del fotograma', () => {
+    const p = one({ ...ok, mask: { x: 50, y: 0 }, shadow: { x: 0, y: 70, w: 50, h: 20, ax: 8, ay: 14 } });
+    expect(p.ok).toBe(true);
+    const f = p.ok ? p.value.frames.get('img.decor.tree.0') : undefined;
+    expect(f?.mask).toEqual({ x: 50, y: 0, w: 40, h: 60, ax: 20, ay: 56 });
+    expect(f?.shadow).toEqual({ x: 0, y: 70, w: 50, h: 20, ax: 8, ay: 14 });
+    expect(f?.shadowFlip).toBeNull();
+    expect(parseAtlas(atlasJson(namesOf(VILLAGER), { mask: true, shadow: true })).ok).toBe(true);
+  });
+
+  it('rechaza recortes fuera de la imagen, solapados (también máscara y sombra) y anclas lejos de su caja', () => {
+    expect(errorsOf(one({ ...ok, x: 230 }))).toContain('img.decor.tree.0: recorte fuera de la imagen');
+    expect(errorsOf(one({ ...ok, mask: { x: 20, y: 0 } }))).toContain('img.decor.tree.0 y img.decor.tree.0 (máscara) se solapan');
+    expect(errorsOf(one({ ...ok, shadow: { x: 39, y: 59, w: 10, h: 10, ax: 0, ay: 0 } })).join()).toContain('se solapan');
+    expect(errorsOf(one({ ...ok, ax: 101 }))).toContain('img.decor.tree.0: ancla lejos de su caja');
+    expect(errorsOf(one({ ...ok, ay: -61 }))).toContain('img.decor.tree.0: ancla lejos de su caja');
+    // Los pies de un cuerpo que cae pueden quedar un poco fuera de su recorte.
+    expect(one({ ...ok, ay: 62 }).ok).toBe(true);
+    expect(errorsOf(one({ ...ok, shadow: { x: 0, y: 200, w: 300, h: 10, ax: 0, ay: 0 } })).join()).toContain('(sombra): recorte fuera');
+    // Dos fotogramas que se tocan sin solaparse valen.
+    const two = { version: 1, image: 'a.png', width: 256, height: 256, resolution: 2, frames: { 'img.decor.tree.0': ok, 'img.decor.tree.1': { ...ok, x: 40 } } };
+    expect(parseAtlas(two).ok).toBe(true);
+    expect(errorsOf(parseAtlas({ ...two, frames: { ...two.frames, 'img.decor.tree.1': { ...ok, x: 39 } } }))).toEqual(['img.decor.tree.0 y img.decor.tree.1 se solapan']);
+  });
+
+  it('rechaza lo que no es del contrato: tamaño, versión, nombres, enteros, rutas, sombra en espejo fuera de una unidad', () => {
+    expect(errorsOf(one(ok, { width: 4096 })).join()).toContain('más de 2048');
+    expect(errorsOf(one(ok, { version: 2 })).join()).toContain('versión');
+    expect(errorsOf(one(ok, { image: '../x.png' }))).toContain('image no válida');
+    expect(errorsOf(one(ok, { resolution: 0 }))).toContain('resolución no válida');
+    expect(errorsOf(one({ ...ok, w: 40.5 })).join()).toContain('no son enteros');
+    expect(errorsOf(parseAtlas({ ...atlasJson([]), frames: { 'decor.tree.0': ok } })).join()).toContain('no es de ningún tipo');
+    expect(errorsOf(one({ ...ok, shadowFlip: { x: 0, y: 100, w: 10, h: 10, ax: 0, ay: 0 } })).join()).toContain('sombra en espejo fuera');
+    expect(parseAtlas(null).ok).toBe(false);
+    expect(parseAtlas({ ...atlasJson([]), frames: undefined }).ok).toBe(false);
+  });
+});
+
+describe('el índice y su procedencia (RN-LOOK-013)', () => {
+  const provenance = { source: 'tools/art/models/villager.py', tool: 'Blender 5.3.1', generatedAt: '2026-12-23', license: 'Propio (Empires Online)', thirdParty: [] };
+  const entry = { id: 'villager', json: 'villager.json', image: 'villager.png', provenance };
+
+  it('vale vacío y con atlas bien registrados', () => {
+    expect(parseIndex({ version: 1, atlases: [] })).toEqual({ ok: true, value: { version: 1, atlases: [] } });
+    const p = parseIndex({ version: 1, atlases: [entry] });
+    expect(p.ok && p.value.atlases[0]).toEqual(entry);
+  });
+
+  it('un atlas sin su procedencia completa no vale', () => {
+    for (const k of ['source', 'tool', 'generatedAt', 'license', 'thirdParty'] as const) {
+      const { [k]: _gone, ...rest } = provenance;
+      expect(parseIndex({ version: 1, atlases: [{ ...entry, provenance: rest }] }).ok, k).toBe(false);
+    }
+    expect(parseIndex({ version: 1, atlases: [{ ...entry, provenance: undefined }] }).ok).toBe(false);
+    expect(parseIndex({ version: 1, atlases: [{ ...entry, provenance: { ...provenance, generatedAt: 'ayer' } }] }).ok).toBe(false);
+  });
+
+  it('sólo nombres de fichero del directorio, sin rutas, e ids sin repetir', () => {
+    for (const bad of [{ json: '../x.json' }, { json: 'sub/x.json' }, { image: 'http://x/y.png' }, { image: 'villager.json' }, { id: 'Mal id' }]) {
+      expect(parseIndex({ version: 1, atlases: [{ ...entry, ...bad }] }).ok, JSON.stringify(bad)).toBe(false);
+    }
+    expect(parseIndex({ version: 1, atlases: [entry, entry] }).ok).toBe(false);
+    expect(parseIndex({ version: 3, atlases: [] }).ok).toBe(false);
+  });
+});
+
+describe('el interruptor y la carga (RN-LOOK-014, RN-LOOK-007)', () => {
+  const provenance = { source: 's', tool: 'Blender 5.3.1', generatedAt: '2026-12-23', license: 'Propio', thirdParty: [] };
+  const index = (...ids: string[]) => ({ version: 1, atlases: ids.map((id) => ({ id, json: `${id}.json`, image: `${id}.png`, provenance })) });
+
+  /** Una red falsa: lo que hay en cada URL; lo demás, 404. */
+  function deps(files: Record<string, unknown>, sizes: Record<string, [number, number]> = {}) {
+    const fetched: string[] = [];
+    const warn = vi.fn();
+    const d: ImageLoadDeps<string> = {
+      async fetchJson(url) {
+        fetched.push(url);
+        if (!(url in files)) throw new Error(`404 ${url}`);
+        return files[url];
+      },
+      async loadImage(url) {
+        fetched.push(url);
+        if (!(url in sizes)) throw new Error(`404 ${url}`);
+        const [width, height] = sizes[url] as [number, number];
+        return { image: url, width, height };
+      },
+      warn,
+    };
+    return { d, fetched, warn };
+  }
+
+  it('el interruptor es `?arte=imagen`; apagado por defecto', () => {
+    expect(imagesEnabled('')).toBe(false);
+    expect(imagesEnabled('?arte=imagen')).toBe(true);
+    expect(imagesEnabled('?x=1&arte=imagen')).toBe(true);
+    expect(imagesEnabled('?arte=codigo')).toBe(false);
+    expect(imagesEnabled('?arte')).toBe(false);
+  });
+
+  it('RN-LOOK-014: apagado no pide nada, ni el índice', () => {
+    const { d, fetched, warn } = deps({ '/art/index.json': index() });
+    const onAtlas = vi.fn();
+    expect(startImageArt(false, d, onAtlas)).toBeNull();
+    expect(fetched).toEqual([]);
+    expect(onAtlas).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('encendido pide el índice y cada atlas, y entrega el que llega y valida', async () => {
+    const json = atlasJson(namesOf('decor.tree'), { image: 'decor.png' });
+    const { d, fetched, warn } = deps({ '/art/index.json': index('decor'), '/art/decor.json': json }, { '/art/decor.png': [json.width, json.height] });
+    const onAtlas = vi.fn();
+    expect(await startImageArt(true, d, onAtlas)).toBe(1);
+    expect(fetched.sort()).toEqual(['/art/decor.json', '/art/decor.png', '/art/index.json']);
+    expect(onAtlas).toHaveBeenCalledTimes(1);
+    expect(onAtlas.mock.calls[0]![0].entry.id).toBe('decor');
+    expect(onAtlas.mock.calls[0]![0].image).toBe('/art/decor.png');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('con el índice vacío de hoy no pasa nada, ni avisa', async () => {
+    const { d, warn } = deps({ '/art/index.json': index() });
+    expect(await loadImageArt(d, vi.fn())).toBe(0);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('sin índice, o con uno que no valida, se avisa una vez y todo sigue por código', async () => {
+    for (const files of [{}, { '/art/index.json': { version: 1 } }]) {
+      const { d, warn, fetched } = deps(files);
+      const onAtlas = vi.fn();
+      expect(await loadImageArt(d, onAtlas)).toBe(0);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(onAtlas).not.toHaveBeenCalled();
+      expect(fetched).toEqual(['/art/index.json']);
+    }
+  });
+
+  it('el atlas que falla (no llega, no valida, otra imagen u otro tamaño) se avisa una vez, y los demás llegan', async () => {
+    const good = atlasJson(namesOf('decor.tree'), { image: 'good.png' });
+    const bad = { ...good, frames: { 'img.decor.tree.0': { x: -1, y: 0, w: 2, h: 2, ax: 0, ay: 0 } }, image: 'bad.png' };
+    const files = {
+      '/art/index.json': index('good', 'gone', 'bad', 'other', 'size'),
+      '/art/good.json': good,
+      '/art/bad.json': bad,
+      '/art/other.json': { ...good, image: 'good.png' },
+      '/art/size.json': { ...good, image: 'size.png' },
+    };
+    const sizes: Record<string, [number, number]> = {
+      '/art/good.png': [good.width, good.height],
+      '/art/gone.png': [good.width, good.height],
+      '/art/bad.png': [good.width, good.height],
+      '/art/other.png': [good.width, good.height],
+      '/art/size.png': [good.width / 2, good.height],
+    };
+    const { d, warn } = deps(files, sizes);
+    const onAtlas = vi.fn();
+    expect(await loadImageArt(d, onAtlas)).toBe(1);
+    expect(onAtlas.mock.calls.map((c) => c[0].entry.id)).toEqual(['good']);
+    expect(warn).toHaveBeenCalledTimes(4);
+    for (const id of ['gone', 'bad', 'other', 'size']) expect(warn.mock.calls.some((c) => String(c[0]).includes(`atlas ${id} `))).toBe(true);
+  });
+});
+
+describe('la máscara del dueño (RN-LOOK-009)', () => {
+  it('el tinte es el color de siempre de cada dueño, y son distintos', () => {
+    expect(ownerTint(true)).toBe(Number.parseInt(PALETTE.own.slice(1), 16));
+    expect(ownerTint(false)).toBe(Number.parseInt(PALETTE.other.slice(1), 16));
+    expect(ownerTint(true)).not.toBe(ownerTint(false));
+  });
+
+  it('la imagen es la misma para los dos dueños: el color sale sólo de la máscara', () => {
+    for (const n of namesOf(VILLAGER)) expect(n).not.toMatch(/\.(own|other)\./);
+    expect(unitImage('VILLAGER', 's', 'idle', 0)).toEqual({ name: 'img.unit.VILLAGER.s.idle.0', mirror: false });
+  });
+});
+
+describe('ocho direcciones (RN-LOOK-010)', () => {
+  const move = (...tiles: [number, number][]): ActiveMovement => ({
+    movementId: 1,
+    path: tiles.map(([x, y], i) => ({ x, y, tMs: i * 600 })),
+    startTimeMs: T,
+    arrivalTimeMs: T + (tiles.length - 1) * 600,
+    target: { x: tiles[tiles.length - 1]![0], y: tiles[tiles.length - 1]![1] },
+  });
+
+  it('cada paso del mundo es una dirección de pantalla', () => {
+    const steps: [number, number][] = [[1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1], [1, 0]];
+    expect(steps.map(([dx, dy]) => dir8Of(dx, dy))).toEqual(['s', 'sw', 'w', 'nw', 'n', 'ne', 'e', 'se']);
+    // Coinciden con la pantalla: s abajo, n arriba, w a la izquierda.
+    for (const [dx, dy] of steps) {
+      const d = worldToIso(dx, dy);
+      const dir = dir8Of(dx, dy)!;
+      expect(dir.includes('s') ? d.y > 0 : dir.includes('n') ? d.y < 0 : d.y === 0, dir).toBe(true);
+      expect(dir.includes('w') ? d.x < 0 : dir.includes('e') ? d.x > 0 : d.x === 0, dir).toBe(true);
+    }
+    expect(dir8Of(0, 0)).toBeNull();
+  });
+
+  it('mira al paso en curso, y parada conserva la última', () => {
+    const m = move([5, 5], [6, 6], [6, 7], [5, 7]);
+    expect(facing8Of(m, T + 100, DEFAULT_DIR8)).toBe('s');
+    expect(facing8Of(m, T + 700, DEFAULT_DIR8)).toBe('sw');
+    expect(facing8Of(m, T + 1_300, DEFAULT_DIR8)).toBe('nw');
+    expect(facing8Of(m, T + 1_800, 'ne')).toBe('ne'); // ya llegó
+    expect(facing8Of(null, T, 'e')).toBe('e');
+    expect(facing8Of(move([5, 5], [5, 5]), T + 100, 'nw')).toBe('nw');
+    expect(facing8Of(m, T - 1, 'n')).toBe('n'); // aún no salió
+  });
+
+  it('las tres de espejo usan la imagen de su gemela, espejada', () => {
+    expect(unitImage('VILLAGER', 'se', 'walk', 3)).toEqual({ name: 'img.unit.VILLAGER.sw.walk.3', mirror: true });
+    expect(unitImage('VILLAGER', 'e', 'work', 0)).toEqual({ name: 'img.unit.VILLAGER.w.work.0', mirror: true });
+    expect(unitImage('VILLAGER', 'ne', 'idle', 0)).toEqual({ name: 'img.unit.VILLAGER.nw.idle.0', mirror: true });
+  });
+});
+
+describe('la animación con imágenes (§4.7)', () => {
+  const m: ActiveMovement = { movementId: 1, path: [{ x: 0, y: 0, tMs: 0 }, { x: 1, y: 0, tMs: 600 }], startTimeMs: T, arrivalTimeMs: T + 600, target: { x: 1, y: 0 } };
+
+  it('andar, andar con carga, trabajar y el reposo', () => {
+    expect(imageAnimOf({ movement: m, carrying: 0, working: true }, T + 10)).toBe('walk');
+    expect(imageAnimOf({ movement: m, carrying: 5, working: false }, T + 10)).toBe('carry');
+    expect(imageAnimOf({ movement: m, carrying: 5, working: true }, T + 600)).toBe('work');
+    expect(imageAnimOf({ movement: null, carrying: 5, working: false }, T)).toBe('idle');
+  });
+
+  it('el fotograma sale de la hora, recorre los ocho y no se sale; con menos movimiento, uno fijo', () => {
+    const seen = Array.from({ length: 16 }, (_, k) => imageFrameOf('VILLAGER', 'walk', T + k * IMAGE_FRAME_MS.walk, 0, false));
+    expect(new Set(seen)).toEqual(new Set([0, 1, 2, 3, 4, 5, 6, 7]));
+    expect(IMAGE_FRAME_MS.walk * 8).toBe(600); // un ciclo por tile andado
+    for (const anim of IMAGE_ANIMS) {
+      for (const t of [-5_000, 0, T, T + 333]) {
+        const k = imageFrameOf('VILLAGER', anim, t, 9, false);
+        expect(k).toBeGreaterThanOrEqual(0);
+        expect(k).toBeLessThan(IMAGE_UNIT_FRAMES.VILLAGER![anim]);
+      }
+    }
+    expect(new Set(Array.from({ length: 30 }, (_, k) => imageFrameOf('VILLAGER', 'work', T + k * 40, 3, true)))).toEqual(new Set([2]));
+    expect(imageFrameOf('WARRIOR', 'walk', T, 0, false)).toBe(0);
+  });
+});
+
+describe('la muerte y el cadáver (RN-LOOK-011)', () => {
+  it('cae en seis fotogramas en 600 ms, queda en el último y se desvanece en 10 s', () => {
+    expect(FALL_MS).toBe(600);
+    expect(CORPSE_FADE_MS).toBe(10_000);
+    expect([0, 99, 100, 250, 599].map((t) => corpseLook('VILLAGER', t).frame)).toEqual([0, 0, 1, 2, 5]);
+    expect(corpseLook('VILLAGER', 300).alpha).toBe(1);
+    expect(corpseLook('VILLAGER', 600)).toEqual({ frame: 5, alpha: 1, done: false });
+    expect(corpseLook('VILLAGER', 5_600)).toEqual({ frame: 5, alpha: 0.5, done: false });
+    expect(corpseLook('VILLAGER', 10_600)).toEqual({ frame: 5, alpha: 0, done: true });
+  });
+
+  it('con un reloj falso: avanza con el dt, se va solo, y sale si deja de verse o se destruye la escena', () => {
+    const corpses = new Corpses<string>();
+    corpses.add('a', 'VILLAGER');
+    const looks: [string, number, number][] = [];
+    const tick = (dt: number) => corpses.step(dt, (c, frame, alpha) => looks.push([c, frame, alpha]));
+    expect(tick(16)).toEqual([]);
+    expect(looks.at(-1)).toEqual(['a', 0, 1]);
+    expect(tick(584)).toEqual([]);
+    expect(looks.at(-1)).toEqual(['a', 5, 1]);
+    corpses.add('b', 'VILLAGER');
+    expect(tick(5_000)).toEqual([]);
+    expect(looks.at(-1)).toEqual(['a', 5, 0.5]);
+    expect(looks.at(-2)?.slice(0, 2)).toEqual(['b', 5]); // b ya cayó y empieza a irse
+    expect(looks.at(-2)?.[2]).toBeCloseTo(0.56, 5);
+    expect(tick(5_000)).toEqual(['a']);
+    expect(corpses.size).toBe(1);
+    expect(corpses.drop((c) => c === 'b')).toEqual(['b']);
+    expect(corpses.size).toBe(0);
+    corpses.add('c', 'VILLAGER');
+    expect(corpses.clear()).toEqual(['c']);
+    expect(tick(20_000)).toEqual([]);
+  });
+});
+
+describe('los adornos por hoja (SPEC-WORLD-SPRITES §4.1)', () => {
+  const plan = layout();
+  const size = 4;
+  const forest = { cx: 0, cy: 0, size, tiles: Uint8Array.from(new Array(size * size).fill(1)) } as never;
+  const hill = { cx: 0, cy: 0, size, tiles: Uint8Array.from([1, 2, ...new Array(size * size - 2).fill(0)]) } as never;
+  const img: Sheet = { width: 512, height: 256, scale: 2 };
+  const frame = { x: 100, y: 40, w: 60, h: 120, ax: 30, ay: 110 };
+  const shadow = { x: 200, y: 40, w: 80, h: 30, ax: 10, ay: 20 };
+  const sheets = new Map<string, Sheet>([[CODE_SHEET, { width: plan.width, height: plan.height, scale: 1 }], ['decor', img]]);
+  const pick = (name: string) =>
+    name.startsWith('decor.tree.') ? { sheet: 'decor', frame, shadow } : { sheet: CODE_SHEET, frame: planFrame(plan, name), shadow: null };
+
+  it('una malla por hoja: los árboles de imagen en la suya, a escala de su densidad, y sus sombras aparte', () => {
+    const m = decorMeshes(forest, size, sheets, pick, () => 100);
+    expect([...m.bodies.keys()]).toEqual(['decor']);
+    expect([...m.shadows.keys()]).toEqual(['decor']);
+    const body = m.bodies.get('decor')!;
+    const first = decorOf('forest', 0, 0, 100)[0]!;
+    const l = first.x - 15;
+    const t = first.y - 55;
+    expect([...body.positions.slice(0, 8)]).toEqual([l, t, l + 30, t, l + 30, t + 60, l, t + 60]);
+    expect([...body.uvs.slice(0, 8)]).toEqual([100 / 512, 40 / 256, 160 / 512, 40 / 256, 160 / 512, 160 / 256, 100 / 512, 160 / 256]);
+    const sh = m.shadows.get('decor')!;
+    expect([...sh.positions.slice(0, 2)]).toEqual([first.x - 5, first.y - 10]);
+    expect(sh.indices.length).toBe(body.indices.length);
+  });
+
+  it('con árboles de imagen y rocas por código, dos mallas; con todo por código, la de siempre', () => {
+    const m = decorMeshes(hill, size, sheets, pick, () => 100);
+    expect([...m.bodies.keys()].sort()).toEqual([CODE_SHEET, 'decor']);
+    expect(m.shadows.has(CODE_SHEET)).toBe(false);
+    const code = decorMeshes(forest, size, sheets, (name) => ({ sheet: CODE_SHEET, frame: planFrame(plan, name), shadow: null }), () => 100);
+    const before = decorMesh(forest, size, plan, () => 100)!;
+    expect([...code.bodies.get(CODE_SHEET)!.positions]).toEqual([...before.positions]);
+    expect([...code.bodies.get(CODE_SHEET)!.uvs]).toEqual([...before.uvs]);
+    expect(code.shadows.size).toBe(0);
+  });
+});
