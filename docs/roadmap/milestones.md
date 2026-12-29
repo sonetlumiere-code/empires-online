@@ -4273,3 +4273,53 @@ resto del arte de edificios, el suelo, mirar al objetivo, los proyectiles y ence
    es una figura estrecha; el tiro del arquero a caballo se nota poco; al andar, los pies y los cascos resbalan algo; en
    el segundo fotograma de la caída, de espaldas, el cuerpo parece flotar un instante; y las caras no se distinguen a
    tamaño de pantalla.
+
+## E50 — Los edificios que faltan
+
+**Estado: EN CURSO (2026-12-25)**, en la rama `claude/slice-edificios-imagen`, abierta sobre la de E49 (que sigue sin
+fusionar, como las de E47 y E48). Contrato: [SPEC-BUILDING-SPRITES](../specs/building-sprites.md), propuesta y aceptada el
+2026-12-25: la persona usuaria pidió seguir con los edificios, vio las muestras (dos castillos, dos talleres, tres
+alturas de muralla con sus estados, tres opciones de enseña y la ciudad completa) y aceptó las ocho decisiones con la
+recomendación del agente. Sin ADR ni invariantes: sólo cambian el cliente web y la herramienta de arte.
+
+**Objetivo.** Que el castillo, el taller y la muralla tengan imagen, como el resto de la ciudad, y que cada edificio
+lleve una sola enseña.
+
+**Alcance.** En `tools/art`: el castillo (torre del homenaje sobre un recinto), el taller (nave con horno y cobertizo) y
+la muralla (alta detrás y baja delante, en dos mitades), con sus estados; el centro urbano y el mercado sin el paño de
+su mástil; y todos los atlas de edificios con paleta de 256 colores. En `apps/web`: los edificios nuevos y la muralla en
+dos mitades (`RN-LOOK-020`, `RN-LOOK-021`), la enseña en la punta del mástil (`RN-LOOK-022`) y el interruptor de vuelta,
+`?arte=codigo` (`RN-LOOK-023`). **No entra** (spec §2): el servidor, el protocolo, la base, los bots, el suelo, la flecha
+del castillo, rehacer el daño de la casa y del mercado, y encender las imágenes sin medir los fps.
+
+### Entregables
+
+1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones y `RN-LOOK-020` a `RN-LOOK-023`. Las precisiones de
+   [SPEC-CITY-SCALE](../specs/city-scale.md) (la enseña y su Q6), [SPEC-UNIT-SPRITES](../specs/unit-sprites.md) (su Q6) y
+   [SPEC-WORLD-SPRITES](../specs/world-sprites.md) (`RN-LOOK-014`).
+2. **HECHO** — Primera entrega: los atlas del castillo (173 KB) y del taller (138 KB), con sus seis estados; el centro
+   urbano, el mercado y la casa regenerados, los dos primeros con el mástil desnudo, y todos con paleta (de 1,19 MB a
+   0,37 MB entre los tres); el punto de la enseña en el JSON de cada fotograma (`fx`, `fy`), también en obras y en ruinas;
+   y en el cliente, el castillo y el taller con imagen y la enseña única colgada de ese punto (`buildingPlace.ts`), con
+   sus tests. El castillo se separa de la muralla con una piedra parda, el chapitel de pizarra y machones en vez de
+   torrecillas en su recinto.
+3. **HECHO** — Segunda entrega: la muralla (doce fotogramas en cuatro atlas, 1,02 MB con paleta; alta detrás y baja
+   delante, con su puerta, y abierta por un boquete en ruinas) y, en el cliente, sus dos mitades con una sola enseña y
+   una sola barra sobre la puerta, el orden y el clic a través del pretil, y el interruptor de vuelta, `?arte=codigo`,
+   con las imágenes aún apagadas por defecto (`IMAGES_BY_DEFAULT`). Todo el arte de imagen pesa 5,4 MB (tope 12) y la
+   descarga con una ciudad propia, 3,5 MB (tope 4). Dos fallos anteriores que encontró la implementación, corregidos
+   (spec §9.1): el contorno del asalto, que medía 3 × 3 tiles desde E48, y la sombra de una imagen que llegaba tarde.
+4. **A MEDIAS** — Docs (spec §9.1, `frontend.md`, `tools/art/README.md`, las precisiones de
+   [SPEC-CITY-SCALE](../specs/city-scale.md) y [SPEC-UNIT-SPRITES](../specs/unit-sprites.md) §9.1), hechas;
+   `pnpm run verify:full` pasa entero el 2026-12-25. **Visto en el navegador** (2026-12-25, con las imágenes encendidas):
+   la ciudad propia con el castillo y el taller nuevos junto a los demás edificios y cada uno con una sola enseña,
+   colgada de su mástil; la muralla encargada con su botón, levantándose por sus tramos en las dos mitades (la del fondo
+   detrás de los edificios y la del frente delante) y terminada, con su puerta y su enseña; un ariete pegado por fuera,
+   pintado delante del pretil; y el interruptor: con `?arte=codigo` y sin parámetro no se pide ninguna imagen y la ciudad
+   sale con el dibujo por código. El panel del navegador estuvo oculto: se vieron fotogramas sueltos. **Sin comprobar en
+   el navegador:** los estados con daño y en ruinas de los tres edificios y de la muralla (un ariete golpeándola hasta
+   abrirla); el disparo del castillo desde su torre; una ciudad ajena amurallada, en rojo; el edificio del hueco del
+   fondo y su clic con la muralla delante; una unidad en las dos esquinas laterales; el contorno del asalto ya
+   corregido; y la sombra de un atlas que llega tarde. **Pendiente:** la medida de los fps con una ciudad a la vista,
+   que necesita el panel visible; de ella depende encender las imágenes para todos (Q5), que es cambiar
+   `IMAGES_BY_DEFAULT` y su test. Hasta entonces siguen tras `?arte=imagen`.

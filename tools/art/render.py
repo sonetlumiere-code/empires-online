@@ -1,6 +1,6 @@
 """Entrada de la herramienta de arte (ADR-054). Se lanza con Blender sin interfaz:
 
-    blender -b -P tools/art/render.py -- [--only house|decor] [--unit villager warrior …] [--calibrate] [--no-sheets]
+    blender -b -P tools/art/render.py -- [--only decor] [--building castle wall …] [--unit villager warrior …] [--calibrate]
 
 Genera los atlas en apps/web/public/art/ (con su fila de procedencia en index.json) y las hojas
 de contactos en tools/art/out/contact/.
@@ -51,6 +51,26 @@ UNIT_FRAMES = {
     'CARAVAN': {'idle': 1, 'walk': 8},
 }
 CONTACT_UNITS = os.path.join(HERE, 'out', 'contact-e49')
+
+# Los edificios (SPEC-CITY-SCALE, SPEC-BUILDING-SPRITES): id del atlas → (módulo, su ruta en el
+# repo). Cada módulo da `generate(atlas_id)`, que devuelve (fotogramas, lado de la huella en
+# tiles) con los nombres de BUILDING_NAMES; un fotograma puede llevar `flag`, el punto de la enseña.
+BUILDINGS = {
+    'house': ('models.town', 'tools/art/models/town.py'),
+    'market': ('models.town', 'tools/art/models/town.py'),
+    'city': ('models.town', 'tools/art/models/town.py'),
+    'castle': ('models.castle', 'tools/art/models/castle.py'),
+    'workshop': ('models.workshop', 'tools/art/models/workshop.py'),
+    'wall': ('models.wall', 'tools/art/models/wall.py'),
+}
+BUILDING_STATES = ['site', 'site2', 'site3', 'ok', 'worn', 'ruin']
+# Lo mismo que pide el cliente (imageNames.ts): la muralla, sus dos mitades en cada estado.
+BUILDING_NAMES = {
+    **{k: [f'img.building.{k}.{s}' for s in BUILDING_STATES] for k in ('house', 'market', 'castle', 'workshop')},
+    'city': ['img.building.city.ok'],
+    'wall': [f'img.building.{half}.{s}' for half in ('wallBack', 'wallFront') for s in BUILDING_STATES],
+}
+CONTACT_BUILDINGS = os.path.join(HERE, 'out', 'contact-e50')
 
 
 def provenance(atlas_id, source=None):
@@ -162,6 +182,47 @@ def units(ids, out, sheets, dirs, anims):
         print(f'ATLAS {atlas_id}: {len(frames)} fotogramas en {len(parts)} atlas ({sizes}), {total / 1000:.0f} KB, {time.time() - t:.0f} s')
 
 
+def buildings(ids, out, sheets):
+    """Los atlas de los edificios: uno por edificio, o varios si no cabe, con paleta de 256 colores (Q6)."""
+    import importlib
+    import json
+    import samples
+    os.makedirs(out, exist_ok=True)
+    for atlas_id in ids:
+        t = time.time()
+        module, source = BUILDINGS[atlas_id]
+        frames, f = importlib.import_module(module).generate(atlas_id)
+        got, want = {fr.name for fr in frames}, set(BUILDING_NAMES[atlas_id])
+        if got != want:
+            raise RuntimeError(f'{atlas_id}: sobran {sorted(got - want)[:5]} y faltan {sorted(want - got)[:5]}')
+        parts = pack.pack_split(frames, atlas_id, lambda name: name)
+        total = 0
+        for part_id, atlas, meta in parts:
+            pack.write_atlas(out, part_id, atlas, meta, palette=True)
+            total += os.path.getsize(os.path.join(out, part_id + '.png'))
+            if sheets:
+                samples.contact(CONTACT_BUILDINGS, part_id, atlas, meta, f)
+        ids_now = [p[0] for p in parts]
+        # Las partes que el edificio tenía y ya no necesita se retiran del índice y del disco.
+        index = os.path.join(out, 'index.json')
+        stale = []
+        if os.path.exists(index):
+            with open(index) as fh:
+                stale = [a['id'] for a in json.load(fh).get('atlases', [])
+                         if a['id'].startswith(atlas_id + '-') and a['id'][len(atlas_id) + 1:].isdigit() and a['id'] not in ids_now]
+        for old_id in stale:
+            for ext in ('.png', '.json'):
+                if os.path.exists(os.path.join(out, old_id + ext)):
+                    os.remove(os.path.join(out, old_id + ext))
+        pack.write_index(out, {i: provenance(i, source) for i in ids_now}, drop=stale)
+        sizes = ', '.join(f'{m["width"]}x{m["height"]}' for _, _, m in parts)
+        print(f'ATLAS {atlas_id}: {len(frames)} fotogramas en {len(parts)} atlas ({sizes}), {total / 1000:.0f} KB, {time.time() - t:.0f} s')
+        for _, _, meta in parts:
+            for n, e in meta['frames'].items():
+                flag = f', enseña en ({e["fx"]}, {e["fy"]})' if 'fx' in e else ''
+                print(f'  {n}: {e["w"] / 2:.0f}x{e["h"] / 2:.0f} de escena, ancla ({e["ax"]}, {e["ay"]}) px{flag}')
+
+
 def repalette(ids, out):
     """Pasa a paleta los PNG de atlas ya generados, sin volver a generarlos (los deja igual si ya la tienen)."""
     for atlas_id in ids:
@@ -184,7 +245,8 @@ def repalette(ids, out):
 def main():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     ap = argparse.ArgumentParser()
-    ap.add_argument('--only', choices=['house', 'decor'], action='append')
+    ap.add_argument('--only', choices=['decor'], action='append')
+    ap.add_argument('--building', nargs='*', choices=sorted(BUILDINGS), help='los atlas de los edificios, con paleta (todos, sin nada)')
     ap.add_argument('--unit', nargs='*', choices=sorted(UNITS), help='los atlas de las unidades (todas, sin nada)')
     ap.add_argument('--palette', nargs='+', help='pasa a paleta de 256 colores estos atlas ya generados (ids del índice)')
     ap.add_argument('--calibrate', action='store_true')
@@ -209,6 +271,9 @@ def main():
     if args.palette:
         repalette(args.palette, out)
         return
+    if args.building is not None:
+        buildings(args.building or list(BUILDINGS), out, not args.no_sheets)
+        return
     if args.unit is not None:
         units(args.unit or list(UNITS), out, not args.no_sheets, args.dirs.split(',') if args.dirs else None,
               args.anims.split(',') if args.anims else None)
@@ -216,14 +281,12 @@ def main():
     os.makedirs(out, exist_ok=True)
     os.makedirs(CONTACT, exist_ok=True)
     # El aldeano del piloto (models/villager.py) ya no se genera: lo sustituye `--unit villager`.
-    todo = args.only or ['house', 'decor']
+    # La casa del piloto (models/house.py) tampoco: la sustituye `--building house`.
+    todo = args.only or ['decor']
     done = {}
     for atlas_id in todo:
         t = time.time()
-        if atlas_id == 'house':
-            from models import house as mod
-        else:
-            from models import tree as mod
+        from models import tree as mod
         kw = {}
         frames, rows = mod.generate(**kw)
         atlas, meta = pack.pack(frames, f'{atlas_id}.png')

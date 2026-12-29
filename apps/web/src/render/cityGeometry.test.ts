@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { v1 } from '@empires-online/protocol';
 
-import { buildingPlace, cityDepth, urbanTiles } from './cityGeometry';
+import { assaultOutline, buildingPlace, cityDepth, urbanTiles } from './cityGeometry';
 import { decorMesh, decorOf } from './art/chunkMesh';
 import { layout } from './art/atlas';
-import { depthOf, worldToIso } from './iso';
+import { depthOf, screenToTile, worldToIso, worldToScreen } from './iso';
+import { buildingAt } from '../state/economy';
 
 const C = { x: 100, y: 200 };
 const at = (dx: number, dy: number) => ({ x: C.x + dx, y: C.y + dy });
@@ -55,6 +56,62 @@ describe('el orden de dibujo de una ciudad', () => {
         const front = x >= R + 1 || y >= R + 1;
         for (const d of all) expect(front ? unitDepth(x, y) > d : unitDepth(x, y) < d, `${x},${y}`).toBe(true);
       }
+    }
+  });
+});
+
+describe('la muralla en dos mitades (RN-LOOK-021)', () => {
+  const wall = buildingPlace('WALL', C, C);
+
+  it('la del fondo, detrás de los ocho huecos y del centro urbano, y la del frente, delante; las dos sobre el centro del bloque', () => {
+    for (const depth of [cityDepth(C), ...houses.map((h) => h.place.depth)]) {
+      expect(wall.depth).toBeLessThan(depth);
+      expect(wall.frontDepth).toBeGreaterThan(depth);
+    }
+    expect([wall.x, wall.y]).toEqual([C.x, C.y]);
+  });
+
+  it('una unidad pegada por fuera queda delante de la muralla en los dos lados del frente y detrás en los del fondo', () => {
+    for (let k = -R; k <= R; k++) {
+      for (const [x, y] of [[R + 1, k], [k, R + 1], [R + 1, R + 1]] as const) expect(unitDepth(x, y), `${x},${y}`).toBeGreaterThan(wall.frontDepth);
+      for (const [x, y] of [[-R - 1, k], [k, -R - 1], [-R - 1, -R - 1]] as const) expect(unitDepth(x, y), `${x},${y}`).toBeLessThan(wall.depth);
+    }
+  });
+
+  it('el clic atraviesa la mitad del frente: cada tile da su edificio, y la muralla sólo se elige en el centro (RN-LOOK-005)', () => {
+    const city = { id: 10, centerX: C.x, centerY: C.y };
+    const view = (id: number, type: string, at: { x: number; y: number }) => ({ id, cityId: 10, type, x: at.x, y: at.y, status: 'COMPLETE', completesAtMs: 1 });
+    // La muralla, la primera: si contara el dibujo, taparía a los demás.
+    const buildings = new Map([view(99, 'WALL', C), ...slots.map((s, i) => view(i + 1, 'HOUSE', at(s.anchor.dx, s.anchor.dy)))].map((b) => [b.id, b] as const));
+    const iso = worldToIso(C.x, C.y);
+    const cam = { x: iso.x, y: iso.y, zoom: 1, viewportWidth: 1280, viewportHeight: 800 };
+    let covered = 0;
+    slots.forEach((s, i) => {
+      for (const t of v1.buildingFootprint(C, at(s.anchor.dx, s.anchor.dy))!) {
+        const p = worldToScreen(t.x, t.y, cam);
+        // El pretil: 0,55 tiles (unos 22 px) sobre el borde del frente del bloque.
+        const edge = 400 + (R + 0.5) * 32 - Math.abs(p.x - 640) / 2;
+        if (p.y > edge - 22 && p.y < edge) covered++;
+        expect(buildingAt(buildings, [city], screenToTile(p.x, p.y, cam))?.id, `${t.x},${t.y}`).toBe(i + 1);
+      }
+    });
+    expect(covered, 'el pretil pasa por delante de la fila del frente').toBeGreaterThan(0);
+    expect(buildingAt(buildings, [city], C)?.id).toBe(99);
+    expect(buildingAt(buildings, [city], at(R + 1, 0)), 'por fuera no se pulsa la muralla').toBeUndefined();
+  });
+});
+
+describe('el contorno del asalto (SPEC-ASSAULT-MAP §4.2)', () => {
+  it('rodea el bloque entero, con la muralla dentro, y llega a lo alto del centro urbano', () => {
+    for (const top of [60, 108, 224]) {
+      const o = assaultOutline(top);
+      for (const [dx, dy] of [[-R - 0.5, -R - 0.5], [R + 0.5, -R - 0.5], [-R - 0.5, R + 0.5], [R + 0.5, R + 0.5]] as const) {
+        const p = worldToIso(dx, dy);
+        expect(p.x > o.x && p.x < o.x + o.w && p.y > o.y && p.y < o.y + o.h, `${dx},${dy}`).toBe(true);
+      }
+      expect(o.x, 'la muralla de imagen mide unos 500 px de ancho').toBeLessThan(-250);
+      expect(o.x + o.w).toBe(-o.x);
+      expect(-o.y).toBeGreaterThanOrEqual(top);
     }
   });
 });

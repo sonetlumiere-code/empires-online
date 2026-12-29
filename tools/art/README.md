@@ -5,7 +5,8 @@ Genera los atlas de imagen de `apps/web/public/art/` con Blender sin interfaz. T
 
 ```sh
 blender -b -P tools/art/render.py -- --calibrate            # comprueba el rombo de 128 × 64
-blender -b -P tools/art/render.py -- --only house           # o decor; sin --only, los dos (el piloto de E47)
+blender -b -P tools/art/render.py -- --only decor           # los árboles y los tocones
+blender -b -P tools/art/render.py -- --building castle wall # los atlas de edificios; sin nombres, los seis
 blender -b -P tools/art/render.py -- --unit villager warrior   # los atlas de unidades (E49); sin nombres, los ocho
 blender -b -P tools/art/render.py -- --unit warrior --dirs s --anims walk   # prueba rápida, no escribe el atlas
 blender -b -P tools/art/render.py -- --palette warrior      # pasa a paleta un atlas ya generado, sin regenerarlo
@@ -31,6 +32,17 @@ blender -b -P tools/art/render.py -- --palette warrior      # pasa a paleta un a
   `models/villager.py` es el aldeano del piloto de E47: ya no se genera, sólo lo usan las muestras.
 - `sample_figures.py`, `sample_mounts.py` y `sample_units.py`: las muestras con las que se decidió la spec; cada uno se
   lanza con `blender -b -P tools/art/<script>.py` y escribe sus hojas en `tools/art/out/samples-e49/`.
+- Los edificios (SPEC-CITY-SCALE, SPEC-BUILDING-SPRITES) salen con `--building`: la casa, el mercado y el centro urbano
+  de `models/town.py`, el castillo y el taller de `models/castle.py` y `models/workshop.py` (con las piezas de
+  `models/kit_extra.py`) y la muralla de `models/wall.py`, en dos mitades alrededor del bloque. `render.py` dice qué
+  nombres debe traer cada uno (`BUILDING_NAMES`, los mismos que pide el cliente), reparte en varios atlas lo que no
+  cabe en 2048² (la muralla va en cuatro) y los escribe con paleta de 256 colores. Un fotograma puede llevar el punto
+  de la enseña del dueño (`flag` en `pack.Frame`, `fx` y `fy` en el JSON): la punta de un mástil desnudo, de la que el
+  cliente cuelga su paño. Sus hojas van a `tools/art/out/contact-e50/`. `--e48` es la vía antigua, a color completo y
+  fuera de `public/art`; `models/house.py` es la casa del piloto de E47 y ya no se genera.
+- `sample_buildings.py` y `sample_wall.py`: las muestras con las que se decidió SPEC-BUILDING-SPRITES y las maquetas de
+  la ciudad completa; cada uno se lanza con `blender -b -P tools/art/<script>.py` y escribe en
+  `tools/art/out/samples-e50/`.
 - `pack.py`: recorte, reparto en estantes determinista (2 px entre recortes), PNG escrito a mano y hojas de contactos.
 - Las hojas de contactos van a `tools/art/out/contact/` (sin versionar): `<tipo>.x1.png` (tamaño de imagen),
   `.x3.png` (ampliada, con el ancla en magenta), `.half.png` (lo que ve una pantalla de densidad 1) y

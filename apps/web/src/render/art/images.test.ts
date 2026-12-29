@@ -4,7 +4,7 @@ import type { ActiveMovement } from '../../state/interpolation';
 import { worldToIso } from '../iso';
 import type { SceneUnit } from '../sceneData';
 import { layout } from './atlas';
-import { CITY_IMAGE, buildingImage, buildingImageKind } from './buildingArt';
+import { CITY_IMAGE, buildingFrontImage, buildingImage, buildingImageKind } from './buildingArt';
 import { CODE_SHEET, decorMesh, decorMeshes, decorOf, planFrame, type Sheet } from './chunkMesh';
 import { PALETTE } from './draw';
 import { BUILD_MS } from './frames';
@@ -26,7 +26,7 @@ import {
   ownerTint,
   unitImage,
 } from './imageFrames';
-import { ImageArtLoader, imagesEnabled, startImageArt, type ImageLoadDeps } from './imageLoad';
+import { IMAGES_BY_DEFAULT, ImageArtLoader, imagesEnabled, startImageArt, type ImageLoadDeps } from './imageLoad';
 import {
   DIRS8,
   IMAGE_ANIMS,
@@ -100,10 +100,10 @@ describe('los nombres de las imágenes (SPEC-WORLD-SPRITES §4.6, §4.7, §4.9)'
   });
 
   it('cada tipo con su lista entera: la casa, 6 estados; árbol y tocón, 4', () => {
-    expect([...IMAGE_KINDS.keys()].filter((k) => !k.startsWith('unit.')).sort()).toEqual(['building.city', 'building.house', 'building.market', 'decor.stump', 'decor.tree']);
+    expect([...IMAGE_KINDS.keys()].filter((k) => !k.startsWith('unit.')).sort()).toEqual(['building.castle', 'building.city', 'building.house', 'building.market', 'building.wall', 'building.workshop', 'decor.stump', 'decor.tree']);
     expect(namesOf(VILLAGER)).toHaveLength(5 * 47);
     expect(namesOf(VILLAGER)).toContain('img.unit.VILLAGER.nw.die.5');
-    for (const b of ['house', 'market']) {
+    for (const b of ['house', 'market', 'castle', 'workshop']) { // RN-LOOK-020
       expect(namesOf(`building.${b}`)).toEqual(['site', 'site2', 'site3', 'ok', 'worn', 'ruin'].map((s) => `img.building.${b}.${s}`));
     }
     expect(namesOf('building.city'), 'el centro urbano no se construye ni se daña').toEqual(['img.building.city.ok']);
@@ -174,16 +174,42 @@ describe('el catálogo con dos fuentes (RN-LOOK-007, RN-LOOK-008)', () => {
     expect(c.pick(buildingImage(market, T)!)).toBeNull();
   });
 
-  it('cada estado de la casa y del mercado pide un nombre de su tipo; el taller, el castillo y la muralla van por código', () => {
-    for (const type of ['HOUSE', 'MARKET']) {
+  it('RN-LOOK-020: cada tramo de obra y cada vida de la casa, el mercado, el castillo y el taller pide un nombre de su tipo', () => {
+    for (const [type, kind] of [['HOUSE', 'house'], ['MARKET', 'market'], ['CASTLE', 'castle'], ['WORKSHOP', 'workshop']] as const) {
       const at = (status: string, hpRatio: number, left = 0) => buildingImage({ type, status, hpRatio, completesAtMs: T + left }, T);
-      const got = [at('UNDER_CONSTRUCTION', 1, 60_000), at('UNDER_CONSTRUCTION', 1, BUILD_MS[type]! / 2), at('UNDER_CONSTRUCTION', 1), at('COMPLETE', 1), at('COMPLETE', 0.5), at('COMPLETE', 0.1)];
-      expect(got).toEqual(namesOf(buildingImageKind(type)!));
+      const got = [at('UNDER_CONSTRUCTION', 1, BUILD_MS[type]!), at('UNDER_CONSTRUCTION', 1, BUILD_MS[type]! / 2), at('UNDER_CONSTRUCTION', 1), at('COMPLETE', 1), at('COMPLETE', 0.5), at('COMPLETE', 0.1)];
+      expect(buildingImageKind(type)).toBe(`building.${kind}`);
+      expect(got).toEqual(['site', 'site2', 'site3', 'ok', 'worn', 'ruin'].map((s) => `img.building.${kind}.${s}`));
     }
-    for (const type of ['WORKSHOP', 'CASTLE', 'WALL', 'LIGHTHOUSE']) {
-      expect(buildingImageKind(type)).toBeNull();
-      expect(buildingImage({ type, status: 'COMPLETE', hpRatio: 1, completesAtMs: T }, T)).toBeNull();
+    expect(buildingImageKind('LIGHTHOUSE')).toBeNull();
+    for (const type of ['LIGHTHOUSE', 'CASTLE']) expect(buildingFrontImage({ type, status: 'COMPLETE', hpRatio: 1, completesAtMs: T }, T)).toBeNull();
+    expect(buildingImage({ type: 'LIGHTHOUSE', status: 'COMPLETE', hpRatio: 1, completesAtMs: T }, T)).toBeNull();
+  });
+
+  it('RN-LOOK-020: la muralla son doce nombres de un solo tipo, y sus dos mitades van siempre en el mismo estado', () => {
+    const states = ['site', 'site2', 'site3', 'ok', 'worn', 'ruin'];
+    const kind = buildingImageKind('WALL')!;
+    expect(namesOf(kind)).toEqual(['wallBack', 'wallFront'].flatMap((half) => states.map((s) => `img.building.${half}.${s}`)));
+    const at = (status: string, hpRatio: number, left = 0) => ({ type: 'WALL', status, hpRatio, completesAtMs: T + left });
+    const all = [at('UNDER_CONSTRUCTION', 1, BUILD_MS.WALL!), at('UNDER_CONSTRUCTION', 1, BUILD_MS.WALL! / 2), at('UNDER_CONSTRUCTION', 1), at('COMPLETE', 1), at('COMPLETE', 0.5), at('COMPLETE', 0.1)];
+    expect(all.map((b) => buildingImage(b, T))).toEqual(states.map((s) => `img.building.wallBack.${s}`));
+    expect(all.map((b) => buildingFrontImage(b, T))).toEqual(states.map((s) => `img.building.wallFront.${s}`));
+  });
+
+  it('RN-LOOK-008: una muralla con una sola mitad, o a la que le falta un estado, no usa imágenes', () => {
+    const names = namesOf('building.wall');
+    const wall = { type: 'WALL', status: 'COMPLETE', hpRatio: 1, completesAtMs: T };
+    const uses = (c: ImageCatalog) => [c.pick(buildingImage(wall, T)!), c.pick(buildingFrontImage(wall, T)!)].map((x) => x !== null);
+    for (const some of [names.slice(0, 6), names.slice(6), names.slice(1), names.slice(0, -1)]) {
+      const c = new ImageCatalog();
+      expect(c.add('wall', parsed(atlasJson(some)))).toEqual([]);
+      expect(uses(c)).toEqual([false, false]);
     }
+    // Repartida en dos atlas, se completa con el segundo.
+    const c = new ImageCatalog();
+    c.add('wall', parsed(atlasJson(names.slice(0, 6))));
+    expect(c.add('wall-2', parsed(atlasJson(names.slice(6))))).toEqual(['building.wall']);
+    expect(uses(c)).toEqual([true, true]);
   });
 
   it('el árbol puede ir con imagen y la roca o el tocón incompleto, por código', () => {
@@ -223,6 +249,22 @@ describe('la validación de un atlas', () => {
     const two = { version: 1, image: 'a.png', width: 256, height: 256, resolution: 2, frames: { 'img.decor.tree.0': ok, 'img.decor.tree.1': { ...ok, x: 40 } } };
     expect(parseAtlas(two).ok).toBe(true);
     expect(errorsOf(parseAtlas({ ...two, frames: { ...two.frames, 'img.decor.tree.1': { ...ok, x: 39 } } }))).toEqual(['img.decor.tree.0 y img.decor.tree.1 se solapan']);
+  });
+
+  it('el punto de la enseña: los dos campos o ninguno, enteros, dentro del recorte y sólo en un edificio', () => {
+    const house = (extra: Record<string, unknown>, name = 'img.building.castle.ok') =>
+      parseAtlas({ version: 1, image: 'a.png', width: 256, height: 256, resolution: 2, frames: { [name]: { ...ok, ...extra } } });
+    const flag = (p: ReturnType<typeof house>) => (p.ok ? p.value.frames.get('img.building.castle.ok')!.flag : p.errors);
+    expect(flag(house({}))).toBeNull();
+    expect(flag(house({ fx: 12, fy: 0 }))).toEqual({ x: 12, y: 0 });
+    expect(flag(house({ fx: 39, fy: 59 }))).toEqual({ x: 39, y: 59 });
+    for (const bad of [{ fx: 12 }, { fy: 3 }, { fx: 1.5, fy: 3 }, { fx: 12, fy: null }]) {
+      expect(errorsOf(house(bad)), JSON.stringify(bad)).toEqual(['img.building.castle.ok: punto de enseña incompleto o que no es entero']);
+    }
+    for (const bad of [{ fx: 40, fy: 3 }, { fx: 12, fy: 60 }, { fx: -1, fy: 3 }, { fx: 12, fy: -1 }]) {
+      expect(errorsOf(house(bad)), JSON.stringify(bad)).toEqual(['img.building.castle.ok: punto de enseña fuera de su recorte']);
+    }
+    expect(errorsOf(house({ fx: 12, fy: 3 }, 'img.decor.tree.0'))).toEqual(['img.decor.tree.0: punto de enseña fuera de un edificio']);
   });
 
   it('rechaza lo que no es del contrato: tamaño, versión, nombres, enteros, rutas, sombra en espejo fuera de una unidad', () => {
@@ -301,7 +343,16 @@ describe('el interruptor y la carga (RN-LOOK-014, RN-LOOK-007)', () => {
     return { d, fetched, warn };
   }
 
-  it('el interruptor es `?arte=imagen`; apagado por defecto', () => {
+  it('RN-LOOK-023: `?arte=imagen` enciende y `?arte=codigo` apaga, sea cual sea el valor por defecto; sin parámetro, manda él', () => {
+    for (const byDefault of [false, true]) {
+      expect(imagesEnabled('?arte=imagen', byDefault)).toBe(true);
+      expect(imagesEnabled('?arte=codigo', byDefault)).toBe(false);
+      for (const none of ['', '?x=1', '?arte', '?arte=otra']) expect(imagesEnabled(none, byDefault), none).toBe(byDefault);
+    }
+  });
+
+  it('RN-LOOK-014: hoy, apagado por defecto; se enciende con `?arte=imagen`', () => {
+    expect(IMAGES_BY_DEFAULT).toBe(false);
     expect(imagesEnabled('')).toBe(false);
     expect(imagesEnabled('?arte=imagen')).toBe(true);
     expect(imagesEnabled('?x=1&arte=imagen')).toBe(true);

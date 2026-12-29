@@ -156,11 +156,16 @@ def clean(rgba):
 
 
 class Frame:
-    """Un fotograma con sus pases a pantalla completa y el origen del modelo en (ox, oy)."""
+    """Un fotograma con sus pases a pantalla completa y el origen del modelo en (ox, oy).
 
-    def __init__(self, name, origin, color, mask=None, shadow=None, shadow_flip=None):
+    `flag`: el punto (x, y) del lienzo donde el cliente pinta la enseña del dueño (la punta del
+    mástil de un edificio, SPEC-BUILDING-SPRITES §4.4); sin él, la pinta sobre lo más alto.
+    """
+
+    def __init__(self, name, origin, color, mask=None, shadow=None, shadow_flip=None, flag=None):
         self.name, self.origin = name, origin
         self.color, self.mask, self.shadow, self.shadow_flip = color, mask, shadow, shadow_flip
+        self.flag = flag
 
 
 def pack(frames, image_name, max_size=2048):
@@ -206,6 +211,7 @@ def pack(frames, image_name, max_size=2048):
     atlas = np.zeros((height, width, 4), dtype=np.uint8)
     entries = {f.name: {} for f in frames}
     origin = {f.name: f.origin for f in frames}
+    flags = {f.name: f.flag for f in frames if getattr(f, 'flag', None) is not None}
     for i, ((name, kind), arr, (x0, y0)) in enumerate(pieces):
         px, py = pos[i]
         h, w = arr.shape[:2]
@@ -214,11 +220,14 @@ def pack(frames, image_name, max_size=2048):
         e = entries[name]
         if kind == 'color':
             e.update(x=px, y=py, w=w, h=h, ax=ox - x0, ay=oy - y0)
+            if name in flags:
+                # En el mismo sistema que el ancla: píxeles dentro del recorte.
+                e.update(fx=int(round(flags[name][0])) - x0, fy=int(round(flags[name][1])) - y0)
         elif kind == 'mask':
             e['mask'] = {'x': px, 'y': py}
         else:
             e[kind] = {'x': px, 'y': py, 'w': w, 'h': h, 'ax': ox - x0, 'ay': oy - y0}
-    keys = ('x', 'y', 'w', 'h', 'ax', 'ay', 'mask', 'shadow', 'shadowFlip')
+    keys = ('x', 'y', 'w', 'h', 'ax', 'ay', 'fx', 'fy', 'mask', 'shadow', 'shadowFlip')
     ordered = {n: {k: entries[n][k] for k in keys if k in entries[n]} for n in entries}
     meta = {'version': 1, 'image': image_name, 'width': width, 'height': height, 'resolution': 2, 'frames': ordered}
     return atlas, meta

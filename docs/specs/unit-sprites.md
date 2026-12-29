@@ -164,7 +164,8 @@ las unidades, alrededor de media hora. El tope de 3 MB de la Q6 de [SPEC-WORLD-S
 
 Las imágenes siguen apagadas mientras nadie las encienda (`RN-LOOK-014`). Con este slice todas las unidades tienen
 imagen, pero el castillo, el taller, la muralla y el suelo no: el interruptor se queda hasta que los tres edificios
-la tengan (Q6).
+la tengan (Q6). **Precisión (2026-12-25).** [SPEC-BUILDING-SPRITES](building-sprites.md) se la da, y su Q5 añade una
+condición antes de encender: medir los fps.
 
 ### 4.8 Reglas
 
@@ -225,7 +226,8 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
   que sale de un corte por la mediana y unas vueltas de k-medias, deterministas: el aldeano baja a 0,65 MB y el guerrero
   a 0,41 MB, con un error medio de menos de dos niveles por canal que no se distingue compuesto sobre la hierba. Sigue
   siendo PNG y el cliente no cambia; [ADR-054](../decisions/ADR-054-art-asset-pipeline.md) no fijaba la profundidad de
-  color. Los edificios y los adornos siguen en color completo.
+  color. Los edificios y los adornos siguen en color completo. **Precisión (2026-12-25).** Los edificios pasan también a
+  la paleta con [SPEC-BUILDING-SPRITES](building-sprites.md) (su Q6); sólo los árboles siguen en color completo.
 - **La caravana no tiene caída** (§4.3 y §4.5 le daban seis fotogramas y unos restos): el servidor nunca manda `DEAD`
   para una caravana, que llega, se captura o se pierde, siempre con `REMOVED`
   ([SPEC-CARAVANS](caravans.md), `RN-CARAVAN-006`). Sus restos no se verían nunca y no se generan.

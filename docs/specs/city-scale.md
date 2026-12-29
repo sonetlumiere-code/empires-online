@@ -253,6 +253,8 @@ Ningún evento ni mensaje nuevo. La precisión de `x, y` (§4.7) se anota en
   delantera fallaba con las unidades: una al lado del bloque quedaba detrás del edificio del este. Dentro de la ciudad sí
   se ordena por la esquina delantera, con media muralla detrás de todo y media delante.
 - **El nombre, la cuenta atrás y el contorno del asalto** se colocan según lo alto de lo que esté pintado.
+  **Precisión (2026-12-25).** El contorno del asalto se quedó midiendo 3 × 3 tiles; lo corrige
+  [SPEC-BUILDING-SPRITES](building-sprites.md) (su §9.1): rodea el bloque de 7 × 7 con medio tile de más.
 - **Un edificio cuya ciudad no está a la vista** se pinta en el tile de su ancla: sin el centro no hay hueco.
 - **Un clic en lo alto de la torre** va al suelo de detrás, no a la ciudad (`RN-LOOK-005`).
 - **Los bots** sacan sus distancias de la tabla: el anillo pasa de 2 a 4, los puestos de guardia de 3 y 4 tiles a 5 y 6, la
@@ -265,12 +267,16 @@ Ningún evento ni mensaje nuevo. La precisión de `x, y` (§4.7) se anota en
 - **Tres atlas** en `apps/web/public/art`: la casa (sustituye a la del piloto de [world-sprites.md](world-sprites.md)) y el
   mercado, con seis estados a huella de 2 × 2, y el centro urbano, a 3 × 3; 1,19 MB entre los tres y unos 2 MB con los
   demás. Se regeneran con `blender -b -P tools/art/render.py -- --e48 --out apps/web/public/art`; sin `--e48`, el script
-  volvería a generar la casa del piloto.
+  volvería a generar la casa del piloto. **Precisión (2026-12-25).** Desde
+  [SPEC-BUILDING-SPRITES](building-sprites.md) se generan con `--building`, con paleta de 256 colores (0,37 MB entre los
+  tres) y con el centro urbano y el mercado sin el paño de su mástil; la casa del piloto ya no se puede generar.
 - **El centro urbano se encogió un 10 %** respecto a la maqueta: sus gradas se salían del 3 × 3. El script mide ahora lo que
   toca el suelo y avisa si se sale de la huella.
 - **El mercado** lleva cubierta de tablilla y un pabellón de lona, para no confundirse con la casa.
 - **La enseña del dueño** (`RN-LOOK-004`) se pinta por código sobre lo más alto de cada imagen. El centro urbano y el
-  mercado ya traen un mástil ahí: se ven dos banderas.
+  mercado ya traen un mástil ahí: se ven dos banderas. **Precisión (2026-12-25).**
+  [SPEC-BUILDING-SPRITES](building-sprites.md) (Q4) deja una sola: los modelos pierden el paño y la enseña va en la punta
+  de su mástil. Y da imagen al taller, al castillo y a la muralla, que la Q6 dejaba para el slice siguiente.
 - **Lo flojo:** la casa dañada conserva la silueta de la entera; el tejado caído del mercado en ruinas parece una pila de
   maderas; la casa de paja existe como modelo y no como atlas.
 

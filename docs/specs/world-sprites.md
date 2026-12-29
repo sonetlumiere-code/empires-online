@@ -203,6 +203,9 @@ que costó cada tipo, lo que pesa y los fps. Y decide: seguir así con el resto 
 
 `RN-LOOK-001` a `RN-LOOK-006` siguen valiendo.
 
+**Precisión (2026-12-25).** [SPEC-BUILDING-SPRITES](building-sprites.md) (Q5, `RN-LOOK-023`) decide que las imágenes se
+vean sin pedirlas en cuanto se midan los fps de §4.10; hasta entonces `RN-LOOK-014` sigue como está.
+
 ## 5. Errores
 
 Ninguno nuevo en el protocolo. En el cliente, un atlas que no llega o no se puede leer no es un error para el jugador: sus

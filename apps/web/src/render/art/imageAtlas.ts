@@ -50,6 +50,11 @@ export interface ImageFrame extends Crop {
   readonly shadow: Crop | null;
   /** La sombra del fotograma en espejo, que se pinta sin espejar. */
   readonly shadowFlip: Crop | null;
+  /**
+   * Dónde va la enseña de un edificio (`fx`, `fy` en el JSON): la punta de su mástil, en
+   * píxeles del recorte, como el ancla; `null` si su modelo no lo dice (SPEC-BUILDING-SPRITES §4.4).
+   */
+  readonly flag: { readonly x: number; readonly y: number } | null;
 }
 
 export interface ImageAtlas {
@@ -131,6 +136,19 @@ function crop(raw: unknown, at: string, errors: string[], size?: { w: number; h:
   return { x: x as number, y: y as number, w: w as number, h: h as number, ax: ax as number, ay: ay as number };
 }
 
+/** El punto de la enseña: los dos campos o ninguno, dentro del recorte y sólo en un edificio. */
+function flagOf(raw: Record<string, unknown>, box: Crop, name: string, errors: string[]): ImageFrame['flag'] {
+  const { fx, fy } = raw;
+  if (fx === undefined && fy === undefined) return null;
+  if (!name.startsWith('img.building.')) errors.push(`${name}: punto de enseña fuera de un edificio`);
+  if (!isInt(fx) || !isInt(fy)) {
+    errors.push(`${name}: punto de enseña incompleto o que no es entero`);
+    return null;
+  }
+  if (fx < 0 || fy < 0 || fx >= box.w || fy >= box.h) errors.push(`${name}: punto de enseña fuera de su recorte`);
+  return { x: fx, y: fy };
+}
+
 /** Los rectángulos de un fotograma (él, su máscara, sus sombras), con su nombre para los errores. */
 function rectsOf(name: string, f: ImageFrame): [string, Crop][] {
   const out: [string, Crop][] = [[name, f]];
@@ -168,7 +186,7 @@ export function parseAtlas(raw: unknown): Parsed<ImageAtlas> {
     const shadow = f.shadow === undefined ? null : crop(f.shadow, `${name} (sombra)`, errors);
     const shadowFlip = f.shadowFlip === undefined ? null : crop(f.shadowFlip, `${name} (sombra en espejo)`, errors);
     if (shadowFlip && !name.startsWith('img.unit.')) errors.push(`${name}: sombra en espejo fuera de una unidad`);
-    frames.set(name, { ...base, mask: mask ? { ...mask, ax: base.ax, ay: base.ay } : null, shadow, shadowFlip });
+    frames.set(name, { ...base, mask: mask ? { ...mask, ax: base.ax, ay: base.ay } : null, shadow, shadowFlip, flag: flagOf(f, base, name, errors) });
   }
   const rects = [...frames].flatMap(([name, f]) => rectsOf(name, f));
   for (const [name, r] of rects) {
