@@ -21,6 +21,7 @@ import { parseClientMessage, parseServerMessage, TRANSPORT_LIMITS } from './inde
 import { CityView, CivilizationCode, GoodType, TrainableUnitType, UnitType } from './common.js';
 import { CIVILIZATIONS, CIVILIZATION_TRAIT_KEYS } from './civilizations.js';
 import { UNITS, unitInfo } from './units.js';
+import { CITY_LAYOUT, buildingFootprint, cityRectContaining, citySlotAt, inUrbanBlock, tilesOfRect } from './cityLayout.js';
 import { TECHNOLOGIES, TECHNOLOGY_EFFECT_KEYS } from './technologies.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -1529,5 +1530,66 @@ describe('la caída de una ciudad (SPEC-CITY-FALL)', () => {
     expect(parseServerMessage({ ...env, type: 'event_log.notice', payload: { ...tomada, taken: false } }).ok).toBe(false);
     const entrada = { id: 42, kind: 'CITY_LOST', firstAtMs: 1, lastAtMs: 2, count: 1, otherPlayerId: otro, otherCityId: 9, otherCityName: 'Puerto Sur', taken: true };
     expect(parseServerMessage({ ...env, type: 'event_log.page', payload: { entries: [entrada], seenUpToId: 0, nextBeforeId: null } }).ok).toBe(true);
+  });
+});
+
+describe('la huella de la ciudad (SPEC-CITY-SCALE, ADR-055)', () => {
+  const key = (o: { dx: number; dy: number }): string => `${o.dx},${o.dy}`;
+
+  it('el bloque es un 7 × 7 y el anillo está a 4, en su orden fijo', () => {
+    expect(CITY_LAYOUT.urbanRadius).toBe(3);
+    expect(CITY_LAYOUT.spawnRadius).toBe(4);
+    expect(CITY_LAYOUT.spawnOffsets.map(key)).toEqual(['4,0', '-4,0', '0,4', '0,-4', '4,4', '-4,-4', '4,-4', '-4,4']);
+    for (const o of CITY_LAYOUT.spawnOffsets) expect(inUrbanBlock(o.dx, o.dy)).toBe(false);
+  });
+
+  it('nueve huecos disjuntos cubren el bloque entero (RN-SCALE-002)', () => {
+    const seen = new Map<string, number>();
+    for (const rect of [CITY_LAYOUT.center, ...CITY_LAYOUT.slots.map((s) => s.rect)]) {
+      for (const t of tilesOfRect(rect)) seen.set(key(t), (seen.get(key(t)) ?? 0) + 1);
+    }
+    expect(seen.size).toBe(49);
+    expect([...seen.values()].every((n) => n === 1)).toBe(true);
+    expect(tilesOfRect(CITY_LAYOUT.center)).toHaveLength(9);
+    const sizes = CITY_LAYOUT.slots.map((s) => tilesOfRect(s.rect).length).sort((a, b) => a - b);
+    expect(sizes).toEqual([4, 4, 4, 4, 6, 6, 6, 6]);
+  });
+
+  it('el ancla de un hueco es su tile más cercano al centro (RN-SCALE-003)', () => {
+    expect(CITY_LAYOUT.slots).toHaveLength(8);
+    for (const s of CITY_LAYOUT.slots) {
+      const tiles = tilesOfRect(s.rect);
+      expect(tiles.map(key)).toContain(key(s.anchor));
+      const dist = (o: { dx: number; dy: number }): number => Math.abs(o.dx) + Math.abs(o.dy);
+      expect(Math.min(...tiles.map(dist))).toBe(dist(s.anchor));
+      expect([0, 2]).toContain(Math.abs(s.anchor.dx));
+      expect([0, 2]).toContain(Math.abs(s.anchor.dy));
+      expect(citySlotAt(s.anchor.dx, s.anchor.dy)).toBe(s);
+    }
+    // El centro y un tile cualquiera del bloque no son anclas.
+    expect(citySlotAt(0, 0)).toBeUndefined();
+    expect(citySlotAt(3, 3)).toBeUndefined();
+    expect(citySlotAt(1, 0)).toBeUndefined();
+  });
+
+  it('la huella de un edificio sale del centro de la ciudad y de su ancla', () => {
+    const center = { x: 100, y: 200 };
+    expect(buildingFootprint(center, { x: 102, y: 202 })).toEqual([
+      { x: 102, y: 202 }, { x: 103, y: 202 }, { x: 102, y: 203 }, { x: 103, y: 203 },
+    ]);
+    expect(buildingFootprint(center, { x: 98, y: 200 })).toEqual([
+      { x: 97, y: 199 }, { x: 98, y: 199 }, { x: 97, y: 200 }, { x: 98, y: 200 }, { x: 97, y: 201 }, { x: 98, y: 201 },
+    ]);
+    // La muralla viaja con el tile del centro: no tiene hueco propio.
+    expect(buildingFootprint(center, center)).toBeUndefined();
+    expect(buildingFootprint(center, { x: 101, y: 200 })).toBeUndefined();
+  });
+
+  it('cada tile del bloque pertenece a un hueco, y fuera no hay ninguno', () => {
+    expect(cityRectContaining(0, 0)).toBe(CITY_LAYOUT.center);
+    expect(cityRectContaining(1, -1)).toBe(CITY_LAYOUT.center);
+    expect(cityRectContaining(3, 1)).toBe(citySlotAt(2, 0)?.rect);
+    expect(cityRectContaining(-3, -2)).toBe(citySlotAt(-2, -2)?.rect);
+    expect(cityRectContaining(4, 0)).toBeUndefined();
   });
 });

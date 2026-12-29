@@ -290,7 +290,7 @@ func TestElBotinPasaAlAsesinoYSeDeposita(t *testing.T) {
 	assert.Equal(t, int32(5), h.combat.deaths[0].Lost)
 
 	h.send(simulation.MoveUnit{PlayerID: h.playerID, RequestID: uuid.NewString(), UnitID: guerreroID,
-		Target: world.Tile{X: 12, Y: 10}})
+		Target: world.Tile{X: 14, Y: 10}})
 	h.advance(15 * time.Second)
 	assert.Equal(t, int32(0), g.Loot)
 	assert.Equal(t, madera+20, h.madera(), "deposita exactamente lo que llevaba")

@@ -8,6 +8,7 @@
  * el bot sólo elige qué intención enviar, con los mismos motivos con que el HUD
  * deshabilita un botón (RN-BOT-002).
  */
+import { v1 } from '@empires-online/protocol';
 import type { BuildingView, CityView, ForestView, TerritoryView, UnitView } from '../../web/src/state/world';
 import type { TreatyView } from '../../web/src/state/diplomacy';
 import type { TradeOfferView } from '../../web/src/state/trade';
@@ -486,29 +487,20 @@ const tileKey = (t: Tile) => `${t.x},${t.y}`;
 /** El terreno que no se pisa (`world.TerrainType`: agua y montaña). */
 const UNWALKABLE = new Set([3, 4]);
 
-/**
- * El anillo de nacimiento de una ciudad, en el orden de `city.SpawnTilesAround`
- * del Game Server: el primero transitable es el depósito (RN-ECON-004).
- */
-const SPAWN_OFFSETS: readonly Tile[] = [
-  { x: 2, y: 0 },
-  { x: -2, y: 0 },
-  { x: 0, y: 2 },
-  { x: 0, y: -2 },
-  { x: 2, y: 2 },
-  { x: -2, y: -2 },
-  { x: 2, y: -2 },
-  { x: -2, y: 2 },
-];
+/** La huella de la ciudad y su anillo, la misma tabla que el servidor (RN-SCALE-010). */
+const { spawnRadius: SPAWN_RADIUS, spawnOffsets: SPAWN_OFFSETS } = v1.CITY_LAYOUT;
 
-/** El tile de depósito de la ciudad: a donde vuelve un guerrero con botín. */
+/** Si un tile cae dentro del bloque urbano de una ciudad: bloqueado, no se pisa. */
+const inBlock = (city: Tile, t: Tile): boolean => v1.inUrbanBlock(t.x - city.x, t.y - city.y);
+
+/** El tile de depósito de la ciudad, el primero transitable del anillo (RN-ECON-004): a donde vuelve un guerrero con botín. */
 export function depositTile(city: Pick<CityView, 'centerX' | 'centerY'>, terrainAt: View['terrainAt']): Tile {
   for (const off of SPAWN_OFFSETS) {
-    const t = { x: city.centerX + off.x, y: city.centerY + off.y };
+    const t = { x: city.centerX + off.dx, y: city.centerY + off.dy };
     const terrain = terrainAt(t.x, t.y);
     if (terrain !== undefined && !UNWALKABLE.has(terrain)) return t;
   }
-  return { x: city.centerX + 2, y: city.centerY };
+  return { x: city.centerX + SPAWN_RADIUS, y: city.centerY };
 }
 
 /** Los tiles de bosque de un área, del más cercano al centro al más lejano, fuera de la zona urbana. */
@@ -521,9 +513,8 @@ export function forestTilesAround(
   for (let y = center.y - radius; y <= center.y + radius; y++) {
     for (let x = center.x - radius; x <= center.x + radius; x++) {
       if (terrainAt(x, y) !== TERRAIN_FOREST) continue;
-      const d = chebyshev(center, { x, y });
-      if (d <= 1) continue;
-      out.push({ x, y, d });
+      if (inBlock(center, { x, y })) continue;
+      out.push({ x, y, d: chebyshev(center, { x, y }) });
     }
   }
   out.sort((a, b) => a.d - b.d || a.y - b.y || a.x - b.x);
@@ -936,18 +927,20 @@ function guardRule(view: View, memory: Memory, plan: Plan): void {
   }
 }
 
-/** Los puestos: el anillo dentro del radio de respuesta y fuera de la zona del centro, transitable y sin edificios. */
+/**
+ * Los puestos: lo transitable dentro del radio de respuesta y fuera del bloque y de su
+ * anillo, que se deja libre para nacer y entregar. Los edificios quedan todos en el bloque.
+ */
 function guardPosts(view: View): Tile[] {
   const home = center(view);
-  const built = new Set(view.buildings.filter((b) => b.status !== 'DESTROYED').map((b) => tileKey(b)));
   const out: Tile[] = [];
-  for (const r of [GUARD_RADIUS - 1, GUARD_RADIUS]) {
+  for (let r = SPAWN_RADIUS + 1; r <= GUARD_RADIUS; r++) {
     for (let y = -r; y <= r; y++) {
       for (let x = -r; x <= r; x++) {
         if (Math.max(Math.abs(x), Math.abs(y)) !== r) continue;
         const t = { x: home.x + x, y: home.y + y };
         const terrain = view.terrainAt(t.x, t.y);
-        if (terrain !== undefined && !UNWALKABLE.has(terrain) && !built.has(tileKey(t))) out.push(t);
+        if (terrain !== undefined && !UNWALKABLE.has(terrain)) out.push(t);
       }
     }
   }
@@ -1071,7 +1064,7 @@ export function isRallyLeg(raid: Raid): boolean {
 /**
  * El punto de reunión de una partida (SPEC-BOTS-TRADE §4.5): a `distance` tiles
  * del blanco, en la línea hacia casa; si ese tile no se pisa, el transitable más
- * cercano del espiral. Un terreno que no se conoce se da por bueno: si no lo es,
+ * cercano del espiral, nunca dentro del bloque del blanco. Un terreno que no se conoce se da por bueno: si no lo es,
  * el servidor rechaza el tramo y se desplaza, como cualquier tramo.
  */
 export function rallyPoint(target: Tile, home: Tile, distance: number, terrainAt: View['terrainAt']): Tile {
@@ -1085,6 +1078,7 @@ export function rallyPoint(target: Tile, home: Tile, distance: number, terrainAt
       for (let ox = -r; ox <= r; ox++) {
         if (Math.max(Math.abs(ox), Math.abs(oy)) !== r) continue;
         const t = { x: base.x + ox, y: base.y + oy };
+        if (inBlock(target, t)) continue;
         const terrain = terrainAt(t.x, t.y);
         if (terrain === undefined || !UNWALKABLE.has(terrain)) return t;
       }
@@ -1226,7 +1220,7 @@ function raidRule(view: View, profile: Profile, memory: Memory, plan: Plan, nowM
     // de mover sustituye su tarea (SPEC-BOTS-ASSAULT §4.4).
     const busy = u.status !== 'IDLE' && !(assault && timedOut && u.status !== 'MOVING');
     if (busy || (!raid.ordered.includes(u.id) && !timedOut)) continue;
-    const nearTarget = chebyshev(u, raid.target) <= 3;
+    const nearTarget = chebyshev(u, raid.target) <= SPAWN_RADIUS + 1;
     // El ariete no lleva botín (carga 0): nunca está «lleno» (lo encontró la prueba en
     // vivo de E32: los arietes volvían a casa desde el punto de reunión).
     const cap = lootCarry(u.unitType);
@@ -1347,8 +1341,8 @@ function raidRule(view: View, profile: Profile, memory: Memory, plan: Plan, nowM
 // El asalto (SPEC-BOTS-ASSAULT)
 // ─────────────────────────────────────────────────────────────
 
-/** Los escoltas se quedan a esta distancia del centro, en el lado del punto de reunión. */
-const ESCORT_DISTANCE = 3;
+/** Los escoltas se quedan a esta distancia del centro, un tile fuera del anillo, en el lado del punto de reunión. */
+const ESCORT_DISTANCE = SPAWN_RADIUS + 1;
 
 /**
  * El motivo del HUD con la muralla ya abierta (RN-BOT-014): lo que seguiría impidiendo el
@@ -1596,8 +1590,8 @@ function assaultStrike(
 
 /** Separación mínima entre centros (`RN-CITY-001`, `founding.minCityDistance`). */
 const MIN_CITY_DISTANCE = 24;
-/** El entorno despejado del centro (`founding.clearRadius`). */
-const CLEAR_RADIUS = 3;
+/** El entorno despejado del centro: el bloque y su anillo (`founding.clearRadius`, RN-SCALE-008). */
+const CLEAR_RADIUS = SPAWN_RADIUS;
 /** El bosque al alcance del centro (`RN-CITY-023`): tiles y radio. */
 const FOREST_RADIUS = 8;
 const FOREST_TILES = 10;
@@ -1632,8 +1626,8 @@ function knownCenters(view: View): Tile[] {
 /**
  * Si un tile pasa, con lo que el espejo conoce, las reglas del sitio de una
  * fundación (SPEC-BOTS-FOUND §4.2, `founding.CheckSite` y `foundSiteBlocked` del
- * Game Server): el 7 × 7 conocido y transitable, a 24 o más de todo centro conocido,
- * 10 tiles de bosque no agotado a 8 o menos fuera del 3 × 3, y un territorio libre
+ * Game Server): el 9 × 9 conocido y transitable, a 24 o más de todo centro conocido,
+ * 10 tiles de bosque no agotado a 8 o menos fuera del bloque, y un territorio libre
  * sin reclamación. Lo que no ve lo dice el servidor.
  */
 export function foundSiteOk(view: View, t: Tile, centers: readonly Tile[] = knownCenters(view)): boolean {
@@ -1649,7 +1643,7 @@ export function foundSiteOk(view: View, t: Tile, centers: readonly Tile[] = know
   let forest = 0;
   for (let dy = -FOREST_RADIUS; dy <= FOREST_RADIUS; dy++) {
     for (let dx = -FOREST_RADIUS; dx <= FOREST_RADIUS; dx++) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) <= 1) continue;
+      if (v1.inUrbanBlock(dx, dy)) continue;
       const x = t.x + dx;
       const y = t.y + dy;
       if (view.terrainAt(x, y) !== TERRAIN_FOREST || view.forests.get(`${x},${y}`)?.remaining === 0) continue;

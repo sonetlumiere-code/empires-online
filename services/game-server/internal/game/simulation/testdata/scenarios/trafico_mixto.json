@@ -21,11 +21,11 @@
     { "ref": "p2", "city": { "x": 50, "y": 50 } }
   ],
   "units": [
-    { "ref": "u1", "player": "p1", "x": 12, "y": 10 },
-    { "ref": "u2", "player": "p1", "x": 8, "y": 10 },
-    { "ref": "u3", "player": "p1", "x": 10, "y": 12 },
-    { "ref": "v1", "player": "p2", "x": 52, "y": 50 },
-    { "ref": "v2", "player": "p2", "x": 48, "y": 50 }
+    { "ref": "u1", "player": "p1", "x": 14, "y": 10 },
+    { "ref": "u2", "player": "p1", "x": 6, "y": 10 },
+    { "ref": "u3", "player": "p1", "x": 10, "y": 14 },
+    { "ref": "v1", "player": "p2", "x": 54, "y": 50 },
+    { "ref": "v2", "player": "p2", "x": 46, "y": 50 }
   ],
   "commands": [
     { "tick": 0, "type": "connect", "player": "p1" },
@@ -38,7 +38,7 @@
     { "tick": 30, "type": "unit.move", "player": "p2", "unit": "u1", "target": { "x": 50, "y": 52 } },
     { "tick": 40, "type": "unit.move", "player": "p2", "unit": "v2", "target": { "x": 45, "y": 20 } },
     { "tick": 60, "type": "unit.cancel_move", "player": "p2", "unit": "v2" },
-    { "tick": 200, "type": "unit.move", "player": "p1", "unit": "u2", "target": { "x": 25, "y": 20 } },
+    { "tick": 230, "type": "unit.move", "player": "p1", "unit": "u2", "target": { "x": 25, "y": 20 } },
     { "tick": 300, "type": "disconnect", "player": "p1" },
     { "tick": 700, "type": "connect", "player": "p1" }
   ]

@@ -849,8 +849,6 @@ func (s *Simulation) applyFall(as *assaultState, res *cityfall.FallResult, nowMs
 		// La ciudad nueva entra como un alta (RN-CITY-027).
 		s.handleIntroducePlayer(IntroducePlayer{
 			City: newCity, Units: res.Villagers,
-			BlockedMinX: newCity.CenterX - 1, BlockedMinY: newCity.CenterY - 1,
-			BlockedMaxX: newCity.CenterX + 1, BlockedMaxY: newCity.CenterY + 1,
 			TerritoryControl: res.Claimed,
 		})
 	}
@@ -976,8 +974,6 @@ func (s *Simulation) applyTaken(f cityfall.Fall, res *cityfall.FallResult) {
 	}
 	s.handleIntroducePlayer(IntroducePlayer{
 		City: tomada, Units: res.TakenVillagers,
-		BlockedMinX: tomada.CenterX - 1, BlockedMinY: tomada.CenterY - 1,
-		BlockedMaxX: tomada.CenterX + 1, BlockedMaxY: tomada.CenterY + 1,
 		TerritoryControl: res.TakenClaimed,
 	})
 	for _, id := range res.TakenBuildings {

@@ -490,7 +490,7 @@ describe('el asalto en el registro (SPEC-BOTS-ASSAULT §4.6, §4.7)', () => {
       movement: null, garrisonCityId: null,
     });
     // Un aldeano y un guardia junto a la ciudad que cae, y otro guardia ya cerca de la refundada.
-    server.units = [own(1, 'VILLAGER', 102), own(2, 'WARRIOR', 103), own(3, 'WARRIOR', 280)];
+    server.units = [own(1, 'VILLAGER', 104), own(2, 'WARRIOR', 105), own(3, 'WARRIOR', 280)];
     server.snapshot();
     const inner = bot as unknown as Inner & { think(): void };
     inner.think();
@@ -502,11 +502,11 @@ describe('el asalto en el registro (SPEC-BOTS-ASSAULT §4.6, §4.7)', () => {
     await new Promise((r) => setTimeout(r, 0));
     bot.stop();
     expect((inner.memory.strays ?? []).map((x) => ({ unitId: x.unitId, at: x.at }))).toEqual([
-      { unitId: 2, at: { x: 103, y: 100 } },
-      { unitId: 1, at: { x: 102, y: 100 } },
+      { unitId: 2, at: { x: 105, y: 100 } },
+      { unitId: 1, at: { x: 104, y: 100 } },
     ]);
     const seen = parseLog(lines.join('')).filter((e) => e.event === 'stray');
-    expect(seen).toContainEqual(expect.objectContaining({ status: 'seen', units: 2, cityId: 11, distance: 197 }));
+    expect(seen).toContainEqual(expect.objectContaining({ status: 'seen', units: 2, cityId: 11, distance: 195 }));
   });
 
   it('SPEC-BOTS-DEFENSE §4.7: el asalto sufrido apunta los guardias en su puesto', async () => {
@@ -519,7 +519,7 @@ describe('el asalto en el registro (SPEC-BOTS-ASSAULT §4.6, §4.7)', () => {
       id, playerId: PLAYER, cityId: 10, unitType: 'WARRIOR', x, y: 100, hp: 60, maxHp: 60, status,
       movement: null, garrisonCityId: null,
     });
-    server.units = [guard(1, 104), guard(2, 105), guard(3, 103)];
+    server.units = [guard(1, 106), guard(2, 107), guard(3, 105)];
     server.snapshot();
     server.push('event_log.notice', { kind: 'CITY_ASSAULTED', atMs: NOW, otherPlayerId: ENEMY, otherCityId: 20, otherCityName: 'bot_saqueador_1polis', fallsAtMs: NOW + 900_000, x: 100, y: 100 });
     await new Promise((r) => setTimeout(r, 0));

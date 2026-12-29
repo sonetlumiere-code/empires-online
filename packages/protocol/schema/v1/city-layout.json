@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "layout": {
+    "urbanRadius": 3,
+    "spawnRadius": 4,
+    "center": {
+      "minDx": -1,
+      "minDy": -1,
+      "maxDx": 1,
+      "maxDy": 1
+    },
+    "slots": [
+      {
+        "anchor": {
+          "dx": 2,
+          "dy": 0
+        },
+        "rect": {
+          "minDx": 2,
+          "minDy": -1,
+          "maxDx": 3,
+          "maxDy": 1
+        }
+      },
+      {
+        "anchor": {
+          "dx": -2,
+          "dy": 0
+        },
+        "rect": {
+          "minDx": -3,
+          "minDy": -1,
+          "maxDx": -2,
+          "maxDy": 1
+        }
+      },
+      {
+        "anchor": {
+          "dx": 0,
+          "dy": 2
+        },
+        "rect": {
+          "minDx": -1,
+          "minDy": 2,
+          "maxDx": 1,
+          "maxDy": 3
+        }
+      },
+      {
+        "anchor": {
+          "dx": 0,
+          "dy": -2
+        },
+        "rect": {
+          "minDx": -1,
+          "minDy": -3,
+          "maxDx": 1,
+          "maxDy": -2
+        }
+      },
+      {
+        "anchor": {
+          "dx": 2,
+          "dy": 2
+        },
+        "rect": {
+          "minDx": 2,
+          "minDy": 2,
+          "maxDx": 3,
+          "maxDy": 3
+        }
+      },
+      {
+        "anchor": {
+          "dx": -2,
+          "dy": -2
+        },
+        "rect": {
+          "minDx": -3,
+          "minDy": -3,
+          "maxDx": -2,
+          "maxDy": -2
+        }
+      },
+      {
+        "anchor": {
+          "dx": 2,
+          "dy": -2
+        },
+        "rect": {
+          "minDx": 2,
+          "minDy": -3,
+          "maxDx": 3,
+          "maxDy": -2
+        }
+      },
+      {
+        "anchor": {
+          "dx": -2,
+          "dy": 2
+        },
+        "rect": {
+          "minDx": -3,
+          "minDy": 2,
+          "maxDx": -2,
+          "maxDy": 3
+        }
+      }
+    ],
+    "spawnOffsets": [
+      {
+        "dx": 4,
+        "dy": 0
+      },
+      {
+        "dx": -4,
+        "dy": 0
+      },
+      {
+        "dx": 0,
+        "dy": 4
+      },
+      {
+        "dx": 0,
+        "dy": -4
+      },
+      {
+        "dx": 4,
+        "dy": 4
+      },
+      {
+        "dx": -4,
+        "dy": -4
+      },
+      {
+        "dx": 4,
+        "dy": -4
+      },
+      {
+        "dx": -4,
+        "dy": 4
+      }
+    ]
+  }
+}

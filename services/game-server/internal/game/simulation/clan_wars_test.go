@@ -671,11 +671,11 @@ func TestUnaCaravanaQueMataUnCastilloNoPuntua(t *testing.T) {
 	h, _, vs, lob, oso := conGuerra(t, nil)
 	osoMiembro := vs[1]
 	g := h.enGuerra(lob, oso)
-	conCastillo(h, h.ciudad(), castilloID, world.Tile{X: 11, Y: 9})
+	conCastillo(h, h.ciudad(), castilloID, world.Tile{X: 12, Y: 8})
 	c3, _ := h.state.City(3)
 	c3.Population = 5
 
-	carro := ponerUnidad(h, enemigoID, osoMiembro, 3, unit.TypeCaravan, world.Tile{X: 13, Y: 11}, 80)
+	carro := ponerUnidad(h, enemigoID, osoMiembro, 3, unit.TypeCaravan, world.Tile{X: 15, Y: 11}, 80)
 	h.advance(3 * time.Second)
 	_, apunta := h.state.CastleTarget(castilloID)
 	assert.False(t, apunta, "el castillo no dispara a una caravana que no le ataca")
@@ -693,7 +693,7 @@ func TestUnaCaravanaQueMataUnCastilloNoPuntua(t *testing.T) {
 	g, _ = h.state.ClanWar(g.ID)
 	assert.Zero(t, g.ScoreOf(lob))
 
-	aldeano := ponerUnidad(h, enemigoID+1, osoMiembro, 3, unit.TypeVillager, world.Tile{X: 13, Y: 12}, 8)
+	aldeano := ponerUnidad(h, enemigoID+1, osoMiembro, 3, unit.TypeVillager, world.Tile{X: 15, Y: 14}, 8)
 	require.True(t, h.sim.KillByCastle(aldeano.ID, castilloID))
 	d = h.combat.deaths[len(h.combat.deaths)-1]
 	assert.Equal(t, &clan.WarPoints{WarID: g.ID, ClanID: lob, Points: clan.PointsKill}, d.War)

@@ -41,7 +41,7 @@ export function unit(over: Partial<UnitView> & { id: number }): UnitView {
     playerId: ME,
     cityId: 10,
     unitType: 'VILLAGER',
-    x: 102,
+    x: 104,
     y: 100,
     hp: 40,
     maxHp: 40,

@@ -313,6 +313,13 @@ describe('el asalto en el mapa (SPEC-ASSAULT-MAP)', () => {
     expect(update.cities.map((c) => c.assault)).toEqual([null]);
   });
 
+  it('SPEC-CITY-SCALE §4.8: un edificio va en el centro de su hueco; sin su ciudad a la vista, en su tile', () => {
+    const taller = (id: number, cityId: number, x: number, y: number) =>
+      ({ id, cityId, type: 'WORKSHOP', x, y, status: 'COMPLETE', completesAtMs: 1 }) as never;
+    state().applySnapshot(snapshot({ buildings: [taller(40, 10, 7, 7), taller(41, 10, 5, 3), taller(42, 99, 22, 22)] }));
+    expect(projectLast().buildings.map((b) => [b.id, b.x, b.y])).toEqual([[40, 7.5, 7.5], [41, 5, 2.5], [42, 22, 22]]);
+  });
+
   it('la unidad que muere se retira marcada como muerta; la que sale de la vista o se guarnece, no (SPEC-WORLD-LOOK §4.5)', () => {
     state().applyServerMessage(server('entity.despawn', 2, { id: 1, reason: 'DEAD' }));
     let update = projectLast();

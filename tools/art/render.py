@@ -26,9 +26,9 @@ CONTACT = os.path.join(HERE, 'out', 'contact')
 SOURCES = {'villager': 'tools/art/models/villager.py', 'house': 'tools/art/models/house.py', 'decor': 'tools/art/models/tree.py'}
 
 
-def provenance(atlas_id):
+def provenance(atlas_id, source=None):
     return {
-        'source': SOURCES[atlas_id],
+        'source': source or SOURCES[atlas_id],
         'tool': 'Blender ' + '.'.join(str(n) for n in bpy.app.version),
         'generatedAt': datetime.date.today().isoformat(),
         'license': 'Propio (Empires Online)',
@@ -66,6 +66,27 @@ def calibrate():
     pack.write_png(os.path.join(CONTACT, 'calibration.png'), full)
 
 
+def e48(only, out, sheets):
+    """Los atlas de la ciudad a escala (SPEC-CITY-SCALE §4.8): casa, mercado y centro urbano."""
+    import samples
+    from models import town
+    os.makedirs(out, exist_ok=True)
+    done = {}
+    for atlas_id in only or list(town.ATLASES):
+        t = time.time()
+        frames, f = town.generate(atlas_id)
+        atlas, meta = pack.pack(frames, f'{atlas_id}.png')
+        pack.write_atlas(out, atlas_id, atlas, meta)
+        done[atlas_id] = provenance(atlas_id, 'tools/art/models/town.py')
+        if sheets:
+            samples.contact(os.path.join(HERE, 'out', 'atlas-e48', 'contact'), atlas_id, atlas, meta, f)
+        kb = os.path.getsize(os.path.join(out, atlas_id + '.png')) / 1000
+        print(f'ATLAS {atlas_id}: {len(frames)} fotogramas, {meta["width"]}x{meta["height"]}, {kb:.0f} KB, {time.time() - t:.0f} s')
+        for n, e in meta['frames'].items():
+            print(f'  {n}: {e["w"] / 2:.0f}x{e["h"] / 2:.0f} de escena, ancla ({e["ax"]}, {e["ay"]}) px')
+    pack.write_index(out, done)
+
+
 def main():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     ap = argparse.ArgumentParser()
@@ -74,11 +95,22 @@ def main():
     ap.add_argument('--no-sheets', action='store_true')
     ap.add_argument('--dirs', help='sólo estas direcciones (prueba rápida del aldeano), separadas por comas')
     ap.add_argument('--anims', help='sólo estas animaciones (prueba rápida del aldeano)')
+    ap.add_argument('--samples', nargs='*', help='las muestras de los edificios v2, en out/samples/ (detail, A, A2, B, D, C)')
+    ap.add_argument('--e48', nargs='*', help='los atlas de la ciudad a escala: house, market, city (todos, sin nada)')
+    ap.add_argument('--out', help='carpeta de los atlas (por defecto, la del juego; con --e48, tools/art/out/atlas-e48)')
     args = ap.parse_args(argv)
+    if args.samples is not None:
+        import samples
+        samples.run(args.samples)
+        return
     if args.calibrate:
         calibrate()
         return
-    os.makedirs(OUT, exist_ok=True)
+    if args.e48 is not None:
+        e48(args.e48, os.path.abspath(args.out) if args.out else os.path.join(HERE, 'out', 'atlas-e48'), not args.no_sheets)
+        return
+    out = os.path.abspath(args.out) if args.out else OUT
+    os.makedirs(out, exist_ok=True)
     os.makedirs(CONTACT, exist_ok=True)
     todo = args.only or ['house', 'decor', 'villager']
     done = {}
@@ -97,7 +129,7 @@ def main():
         atlas, meta = pack.pack(frames, f'{atlas_id}.png')
         partial = bool(kw)
         if not partial:
-            pack.write_atlas(OUT, atlas_id, atlas, meta)
+            pack.write_atlas(out, atlas_id, atlas, meta)
             done[atlas_id] = provenance(atlas_id)
         if not args.no_sheets:
             base = os.path.join(CONTACT, atlas_id + ('-prueba' if partial else ''))
@@ -107,7 +139,7 @@ def main():
                     pack.contact_sheet(f'{base}-mask-{team}.png', atlas, meta, rows, tint=color, scales=(1, 3), half=False)
         print(f'ATLAS {atlas_id}: {len(meta["frames"])} fotogramas, {meta["width"]}x{meta["height"]}, {time.time() - t:.0f} s')
     if done:
-        pack.write_index(OUT, done)
+        pack.write_index(out, done)
 
 
 if __name__ == '__main__':

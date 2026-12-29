@@ -139,25 +139,25 @@ func TestLaProteccionVenceEnSuTope(t *testing.T) {
 }
 
 // RN-ECON-004 y RN-ECON-011: el anillo de nacimiento es el de los aldeanos
-// iniciales, a distancia 2 del centro, en un orden fijo; el primer tile libre
+// iniciales, a distancia 4 del centro, en un orden fijo; el primer tile libre
 // es el de depósito y el de nacimiento.
 func TestElAnilloDeNacimientoTieneOrdenFijo(t *testing.T) {
 	c := &city.City{CenterX: 10, CenterY: 10}
 	anillo := city.SpawnTilesAround(c.Center())
 	require.Len(t, anillo, 8)
-	assert.Equal(t, world.Tile{X: 12, Y: 10}, anillo[0])
-	assert.Equal(t, world.Tile{X: 8, Y: 10}, anillo[1])
+	assert.Equal(t, world.Tile{X: 14, Y: 10}, anillo[0])
+	assert.Equal(t, world.Tile{X: 6, Y: 10}, anillo[1])
 	for _, t2 := range anillo {
 		assert.True(t, c.IsAdjacent(t2.X, t2.Y), "%s es adyacente a la zona urbana", t2)
 	}
 
 	primero, ok := c.FirstSpawnTile(func(x, y int32) bool { return true })
 	require.True(t, ok)
-	assert.Equal(t, world.Tile{X: 12, Y: 10}, primero)
+	assert.Equal(t, world.Tile{X: 14, Y: 10}, primero)
 
-	segundo, ok := c.FirstSpawnTile(func(x, y int32) bool { return !(x == 12 && y == 10) })
+	segundo, ok := c.FirstSpawnTile(func(x, y int32) bool { return !(x == 14 && y == 10) })
 	require.True(t, ok)
-	assert.Equal(t, world.Tile{X: 8, Y: 10}, segundo)
+	assert.Equal(t, world.Tile{X: 6, Y: 10}, segundo)
 
 	_, ok = c.FirstSpawnTile(func(x, y int32) bool { return false })
 	assert.False(t, ok, "sin tile libre no hay depósito ni nacimiento")

@@ -21,9 +21,9 @@ import (
 )
 
 // Tests de arietes y murallas (SPEC-SIEGE-ENGINES §9). Mundo de conAsedio: la
-// ciudad enemiga en (20,40), con su 3 × 3 de (19,39) a (21,41), la casa en
-// (20,39) y la muralla, si la hay, en el centro. El anillo de fuera (distancia
-// 2 del centro) es desde donde se golpea la muralla.
+// ciudad enemiga en (20,40), con su bloque de (17,37) a (23,43), la casa en
+// (20,38) y la muralla, si la hay, en el centro. El anillo de fuera (distancia
+// 4 del centro) es desde donde se golpea la muralla.
 
 const (
 	murallaID = int64(60)
@@ -118,14 +118,14 @@ func TestLaMurallaSeLevantaEnElCentro(t *testing.T) {
 // brecha: el guerrero ya derriba la casa.
 func TestGoldenTresArietesAbrenLaMuralla(t *testing.T) {
 	h := newHarness(t)
-	_, ciudad, _ := conAsedio(h, world.Tile{X: 20, Y: 37})
+	_, ciudad, _ := conAsedio(h, world.Tile{X: 20, Y: 35})
 	conMuralla(h, ciudad, true, 0)
 	require.True(t, h.state.Walled(ciudad.ID))
 	limite := ciudad.PopulationLimit
 	arietes := []int64{arieteID, arieteID + 1, arieteID + 2}
-	ponerAriete(h, arietes[0], world.Tile{X: 19, Y: 38})
-	ponerAriete(h, arietes[1], world.Tile{X: 20, Y: 38})
-	ponerAriete(h, arietes[2], world.Tile{X: 21, Y: 38})
+	ponerAriete(h, arietes[0], world.Tile{X: 19, Y: 36})
+	ponerAriete(h, arietes[1], world.Tile{X: 20, Y: 36})
+	ponerAriete(h, arietes[2], world.Tile{X: 21, Y: 36})
 
 	h.derribar(guerreroID, casaID)
 	h.send(h.derribarCon(arietes[0], casaID))
@@ -196,9 +196,9 @@ func TestGoldenTresArietesAbrenLaMuralla(t *testing.T) {
 }
 
 // SPEC-SIEGE-ENGINES §9 (precisión): la muralla se golpea desde el anillo de
-// fuera del 3 × 3, como cualquier edificio de la ciudad. Lejos, el ariete va al
-// tile del anillo más cercano —(18,38): empate en distancia y en y, menor x— a
-// 1 800 ms por tile (seis pasos rectos y dos en diagonal, de 2 546), y empieza a
+// fuera del bloque, como cualquier edificio de la ciudad. Lejos, el ariete va al
+// tile del anillo más cercano —(16,36): empate en distancia y en y, menor x— a
+// 1 800 ms por tile (dos pasos rectos y cuatro en diagonal, de 2 546), y empieza a
 // golpear al llegar.
 func TestElArieteVaAlAnilloYGolpeaLaMuralla(t *testing.T) {
 	h := newHarness(t)
@@ -210,8 +210,8 @@ func TestElArieteVaAlAnilloYGolpeaLaMuralla(t *testing.T) {
 	require.Empty(t, h.codigos())
 	m, va := h.state.Movement(arieteID)
 	require.True(t, va)
-	assert.Equal(t, world.Tile{X: 18, Y: 38}, m.Target)
-	assert.Equal(t, int64(6*1_800+2*2_546), m.ArrivalTimeMs-m.StartTimeMs)
+	assert.Equal(t, world.Tile{X: 16, Y: 36}, m.Target)
+	assert.Equal(t, int64(2*1_800+4*2_546), m.ArrivalTimeMs-m.StartTimeMs)
 
 	h.hasta(m.ArrivalTimeMs + 100)
 	hp, _ := vidaDe(h, murallaID)
@@ -224,7 +224,7 @@ func TestElArieteVaAlAnilloYGolpeaLaMuralla(t *testing.T) {
 // guerrero queda IDLE y la casa no recibe más. En obra no protegía nada.
 func TestLaMurallaQueSeCompletaAMitadDetieneElDerribo(t *testing.T) {
 	h := newHarness(t)
-	_, ciudad, g := conAsedio(h, world.Tile{X: 20, Y: 38})
+	_, ciudad, g := conAsedio(h, world.Tile{X: 20, Y: 36})
 	termina := h.clk.NowMs() + 6_000
 	conMuralla(h, ciudad, false, termina)
 
@@ -252,9 +252,9 @@ func TestLaMurallaQueSeCompletaAMitadDetieneElDerribo(t *testing.T) {
 // se pierde y la ciudad sigue en brecha.
 func TestUnaMurallaEnObraSeDerribaComoUnaCasa(t *testing.T) {
 	h := newHarness(t)
-	_, ciudad, _ := conAsedio(h, world.Tile{X: 20, Y: 38})
+	_, ciudad, _ := conAsedio(h, world.Tile{X: 20, Y: 36})
 	conMuralla(h, ciudad, false, h.clk.NowMs()+3_600_000)
-	ponerAriete(h, arieteID, world.Tile{X: 20, Y: 38})
+	ponerAriete(h, arieteID, world.Tile{X: 20, Y: 36})
 
 	h.send(h.derribarCon(arieteID, murallaID))
 	require.Empty(t, h.codigos())
@@ -268,9 +268,9 @@ func TestUnaMurallaEnObraSeDerribaComoUnaCasa(t *testing.T) {
 // unidad responde UNIT_NOT_MOVABLE, y no responde cuando atacan a su ciudad.
 func TestElArieteSoloDerriba(t *testing.T) {
 	h := newHarness(t)
-	enemigo, ciudad, _ := conAsedio(h, world.Tile{X: 20, Y: 36})
-	ponerAriete(h, arieteID, world.Tile{X: 19, Y: 37})
-	victima := ponerUnidad(h, 400, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 20, Y: 37}, 40)
+	enemigo, ciudad, _ := conAsedio(h, world.Tile{X: 20, Y: 34})
+	ponerAriete(h, arieteID, world.Tile{X: 19, Y: 35})
+	victima := ponerUnidad(h, 400, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 20, Y: 35}, 40)
 
 	h.send(simulation.AttackUnit{PlayerID: h.playerID, RequestID: uuid.NewString(), UnitID: arieteID, TargetID: victima.ID})
 	h.send(simulation.PillageCity{PlayerID: h.playerID, RequestID: uuid.NewString(), UnitID: arieteID, CityID: ciudad.ID})
@@ -286,7 +286,7 @@ func TestElArieteSoloDerriba(t *testing.T) {
 
 	// El ariete del enemigo, parado junto a su ciudad, no responde al saqueo.
 	h.rec.reset()
-	defensa := ponerUnidad(h, arieteID+1, enemigo, ciudad.ID, unit.TypeRam, world.Tile{X: 22, Y: 37}, 250)
+	defensa := ponerUnidad(h, arieteID+1, enemigo, ciudad.ID, unit.TypeRam, world.Tile{X: 24, Y: 35}, 250)
 	h.maderaDe(ciudad.ID, 100)
 	h.saquear(guerreroID, ciudad.ID)
 	require.Empty(t, h.codigos())
@@ -303,11 +303,11 @@ func TestLosGuerrerosYElCastilloDefiendenLaMuralla(t *testing.T) {
 	enemigo, ciudad, _ := conAsedio(h, world.Tile{X: 5, Y: 5})
 	conMuralla(h, ciudad, true, 0)
 	h.state.SetEconomy(simulation.EconomyLoad{Buildings: []building.Building{{
-		ID: 70, CityID: ciudad.ID, Type: building.TypeCastle, X: 21, Y: 41,
+		ID: 70, CityID: ciudad.ID, Type: building.TypeCastle, X: 22, Y: 42,
 		Status: building.StatusComplete, CompletesAtMs: h.clk.NowMs(),
 	}}})
-	guardia := ponerUnidad(h, 401, enemigo, ciudad.ID, unit.TypeWarrior, world.Tile{X: 23, Y: 40}, 60)
-	a := ponerAriete(h, arieteID, world.Tile{X: 20, Y: 38})
+	guardia := ponerUnidad(h, 401, enemigo, ciudad.ID, unit.TypeWarrior, world.Tile{X: 25, Y: 40}, 60)
+	a := ponerAriete(h, arieteID, world.Tile{X: 20, Y: 36})
 
 	h.send(h.derribarCon(arieteID, murallaID))
 	require.Empty(t, h.codigos())
@@ -346,7 +346,7 @@ func TestElDanoDeLaMurallaSeOlvida(t *testing.T) {
 	h := newHarness(t)
 	_, ciudad, _ := conAsedio(h, world.Tile{X: 5, Y: 5})
 	conMuralla(h, ciudad, true, 0)
-	ponerAriete(h, arieteID, world.Tile{X: 20, Y: 38})
+	ponerAriete(h, arieteID, world.Tile{X: 20, Y: 36})
 
 	h.send(h.derribarCon(arieteID, murallaID))
 	h.tick()
@@ -367,7 +367,7 @@ func TestTrasUnReinicioLaMurallaEstaEnteraYElArieteNoSigueElAsedio(t *testing.T)
 	vida := newHarness(t)
 	_, ciudad, _ := conAsedio(vida, world.Tile{X: 5, Y: 5})
 	conMuralla(vida, ciudad, true, 0)
-	ponerAriete(vida, arieteID, world.Tile{X: 20, Y: 38})
+	ponerAriete(vida, arieteID, world.Tile{X: 20, Y: 36})
 	ponerAriete(vida, arieteID+1, world.Tile{X: 20, Y: 30})
 	vida.send(vida.derribarCon(arieteID, murallaID))
 	vida.send(vida.derribarCon(arieteID+1, murallaID))
@@ -383,7 +383,7 @@ func TestTrasUnReinicioLaMurallaEstaEnteraYElArieteNoSigueElAsedio(t *testing.T)
 	h := newHarness(t)
 	_, ciudad2, _ := conAsedio(h, world.Tile{X: 5, Y: 5})
 	conMuralla(h, ciudad2, true, 0)
-	ponerAriete(h, arieteID, world.Tile{X: 20, Y: 38})
+	ponerAriete(h, arieteID, world.Tile{X: 20, Y: 36})
 	uno := h.cityID
 	caminante := &unit.Unit{ID: arieteID + 1, PlayerID: h.playerID, CityID: &uno, Type: unit.TypeRam,
 		X: 20, Y: 30, HP: 250, MaxHP: 250, Status: unit.StatusMoving}

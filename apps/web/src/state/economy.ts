@@ -7,6 +7,7 @@
  *
  * Ver ../../../../docs/architecture/frontend.md §4.4
  */
+import { v1 } from '@empires-online/protocol';
 import type { BuildingView, CityView, UnitView } from './world';
 import { goodOf, goodLabel } from './civilizations';
 import { civilizationUnit, isSiegeEngine, listJoin, resourceLabel, unitAttacks, unitInfoOf, unitLabel } from './units';
@@ -30,9 +31,9 @@ export type TileOrder =
 /**
  * Qué orden es un clic sobre un tile con una unidad propia seleccionada:
  *
- *   1. sobre una casa de una ciudad ajena, con un guerrero → derribarla
- *      (`unit.demolish`, SPEC-COMBAT-SIEGE Q10); en el resto de su zona urbana
- *      (3 × 3) → saquearla (`unit.pillage`, SPEC-COMBAT-PILLAGE);
+ *   1. sobre el hueco de una casa de una ciudad ajena, con un guerrero → derribarla
+ *      (`unit.demolish`, SPEC-COMBAT-SIEGE Q10); en el resto de su bloque
+ *      (7 × 7, SPEC-CITY-SCALE) → saquearla (`unit.pillage`, SPEC-COMBAT-PILLAGE);
  *   2. dentro de la zona urbana de cualquier otra ciudad → guarnecerse en ella;
  *   3. sobre un bosque o una colina, con un aldeano → recolectar
  *      (`unit.gather`): el servidor decide por el terreno si es madera o piedra;
@@ -64,7 +65,7 @@ export function decideTileOrder(
     const house = buildingAt(tile);
     const target = house && house.cityId === city.id ? house : undefined;
     if (isSiegeEngine(unit.unitType)) {
-      // El ariete sólo derriba: amurallada, la muralla, pulse donde pulse en su 3 × 3.
+      // El ariete sólo derriba: amurallada, la muralla, pulse donde pulse en su bloque.
       if (!ajena) return { kind: 'none' };
       if (walled && wall) return { kind: 'demolish', buildingId: wall.id };
       if (target) return { kind: 'demolish', buildingId: target.id };
@@ -110,12 +111,31 @@ export function siegeAlertActive(city: Pick<CityView, 'besiegedAtMs'> | null, se
   return serverNowMs - city.besiegedAtMs < SIEGE_ALERT_MS;
 }
 
-/** El edificio en pie de un tile, si lo hay. */
+/** La ciudad cuyo bloque urbano contiene el tile, si la hay (RN-SCALE-001). */
+export function cityAt<C extends Pick<CityView, 'centerX' | 'centerY'>>(
+  cities: Iterable<C>,
+  tile: { x: number; y: number },
+): C | undefined {
+  for (const c of cities) if (v1.inUrbanBlock(tile.x - c.centerX, tile.y - c.centerY)) return c;
+  return undefined;
+}
+
+/**
+ * El edificio en pie cuyo hueco contiene el tile, si lo hay: un edificio viaja con el ancla
+ * de su hueco y lo ocupa entero (RN-SCALE-002, RN-SCALE-003). En el hueco central, la muralla.
+ */
 export function buildingAt(
   buildings: ReadonlyMap<number, BuildingView>,
+  cities: Iterable<Pick<CityView, 'id' | 'centerX' | 'centerY'>>,
   tile: { x: number; y: number },
 ): BuildingView | undefined {
-  for (const b of buildings.values()) if (b.x === tile.x && b.y === tile.y) return b;
+  const city = cityAt(cities, tile);
+  if (!city) return undefined;
+  const rect = v1.cityRectContaining(tile.x - city.centerX, tile.y - city.centerY);
+  const anchor = v1.CITY_LAYOUT.slots.find((s) => s.rect === rect)?.anchor ?? { dx: 0, dy: 0 };
+  const x = city.centerX + anchor.dx;
+  const y = city.centerY + anchor.dy;
+  for (const b of buildings.values()) if (b.cityId === city.id && b.x === x && b.y === y) return b;
   return undefined;
 }
 
@@ -387,11 +407,11 @@ export function unitTypeLabel(type: string): string {
 }
 
 /**
- * El tile donde el botón «Casa» pide construir: el primer hueco libre de la
- * zona urbana 3 × 3 (los ocho tiles que no son el centro), en orden (y, x). Un
- * edificio de la propia ciudad ocupa su tile; `null` si no quedan huecos.
+ * El tile donde el botón «Casa» pide construir: el ancla del primer hueco libre
+ * de los ocho de alrededor del centro (SPEC-CITY-SCALE §4.1), en orden (y, x).
+ * `null` si no quedan huecos.
  *
- * Es una comodidad, no una regla: si entre tanto alguien ocupa el tile, el
+ * Es una comodidad, no una regla: si entre tanto alguien ocupa el hueco, el
  * servidor responde INVALID_TARGET (RN-ECON-007).
  */
 export function firstFreeHouseTile(
@@ -400,16 +420,16 @@ export function firstFreeHouseTile(
 ): { x: number; y: number } | null {
   const occupied = new Set<string>();
   for (const b of buildings) occupied.add(`${b.x},${b.y}`);
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -1; dx <= 1; dx++) {
-      if (dx === 0 && dy === 0) continue;
-      const x = city.centerX + dx;
-      const y = city.centerY + dy;
-      if (!occupied.has(`${x},${y}`)) return { x, y };
-    }
+  for (const { dx, dy } of ANCHORS) {
+    const x = city.centerX + dx;
+    const y = city.centerY + dy;
+    if (!occupied.has(`${x},${y}`)) return { x, y };
   }
   return null;
 }
+
+/** Las anclas de los ocho huecos, en orden (y, x). */
+const ANCHORS = v1.CITY_LAYOUT.slots.map((s) => s.anchor).sort((a, b) => a.dy - b.dy || a.dx - b.dx);
 
 /** Los edificios de una ciudad, en el orden del store. */
 export function buildingsOf(buildings: ReadonlyMap<number, BuildingView>, cityId: number): BuildingView[] {

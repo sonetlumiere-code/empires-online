@@ -307,7 +307,7 @@ func newE2EDeLado(t *testing.T, lado int32, pintar func(terrain []byte), ajustar
 	})
 
 	var unitIDs []int64
-	for i, spawn := range []world.Tile{{X: 42, Y: 40}, {X: 38, Y: 40}, {X: 40, Y: 42}} {
+	for i, spawn := range []world.Tile{{X: 44, Y: 40}, {X: 36, Y: 40}, {X: 40, Y: 44}} {
 		u := &unit.Unit{
 			ID: int64(i + 1), PlayerID: playerID, CityID: &cityID,
 			Type: unit.TypeVillager, X: spawn.X, Y: spawn.Y,
@@ -506,13 +506,13 @@ func TestVerticalSliceEndToEnd(t *testing.T) {
 	require.NotEmpty(t, snapshot.Terrain, "el terreno llega la primera vez")
 	require.Equal(t, "Testópolis", snapshot.Cities[0].Name)
 
-	unitID := env.unitIDs[0] // en (42,40)
+	unitID := env.unitIDs[0] // en (44,40)
 
 	// ── 3. Ordenar un movimiento ──
 	// 6 tiles de hierba en ortogonal: 6 × 600 ms = 3600 ms exactos.
 	c.send(protocol.TypeUnitMove, map[string]any{
 		"unitId": unitID,
-		"target": map[string]int{"x": 48, "y": 40},
+		"target": map[string]int{"x": 50, "y": 40},
 	})
 	env.pump()
 
@@ -524,7 +524,7 @@ func TestVerticalSliceEndToEnd(t *testing.T) {
 	require.Len(t, started.Movement.Path, 7, "origen más seis pasos")
 	require.EqualValues(t, 0, started.Movement.Path[0].TMs, "el origen siempre lleva tMs = 0")
 	require.EqualValues(t, 3600, started.Movement.Path[6].TMs)
-	require.Equal(t, protocol.Tile{X: 48, Y: 40}, started.Movement.Target)
+	require.Equal(t, protocol.Tile{X: 50, Y: 40}, started.Movement.Target)
 	// La polilínea COMPLETA viaja al cliente: con ella interpola sin sondear.
 	require.Equal(t, started.Movement.StartTimeMs+3600, started.Movement.ArrivalTimeMs)
 
@@ -533,7 +533,7 @@ func TestVerticalSliceEndToEnd(t *testing.T) {
 	update := decode[protocol.EntityUpdatePayload](t, c.await(protocol.TypeEntityUpdate, 3*time.Second).Payload)
 	require.Equal(t, unitID, update.ID)
 	require.NotNil(t, update.X)
-	require.EqualValues(t, 43, *update.X, "a los 600 ms la unidad avanzó exactamente un tile")
+	require.EqualValues(t, 45, *update.X, "a los 600 ms la unidad avanzó exactamente un tile")
 
 	// ── 5. El jugador se desconecta a mitad de camino ──
 	require.NoError(t, c.c.Close())
@@ -562,7 +562,7 @@ func TestVerticalSliceEndToEnd(t *testing.T) {
 		}
 	}
 	require.NotNil(t, moved, "la unidad debe seguir en el mundo")
-	require.EqualValues(t, 48, moved.X, "la unidad llegó a su destino con el jugador desconectado")
+	require.EqualValues(t, 50, moved.X, "la unidad llegó a su destino con el jugador desconectado")
 	require.EqualValues(t, 40, moved.Y)
 	require.Equal(t, string(unit.StatusIdle), moved.Status)
 	require.Nil(t, moved.Movement, "el movimiento terminó")
@@ -796,7 +796,7 @@ func TestPayloadConCamposExtraNoAportaEstado(t *testing.T) {
 	// INVALID_MESSAGE sin ejecutarse, y la sesión sigue.
 	conRuta := c.send(protocol.TypeUnitMove, map[string]any{
 		"unitId": env.unitIDs[0],
-		"target": map[string]int{"x": 44, "y": 40},
+		"target": map[string]int{"x": 46, "y": 40},
 		"path":   []map[string]int{{"x": 99, "y": 99, "tMs": 0}},
 		"hp":     9999,
 	})
@@ -807,14 +807,14 @@ func TestPayloadConCamposExtraNoAportaEstado(t *testing.T) {
 
 	c.send(protocol.TypeUnitMove, map[string]any{
 		"unitId": env.unitIDs[0],
-		"target": map[string]int{"x": 44, "y": 40, "z": 1},
+		"target": map[string]int{"x": 46, "y": 40, "z": 1},
 	})
 	env.pump()
 	rechazo = c.await(protocol.TypeSystemError, 3*time.Second)
 	require.Equal(t, protocol.CodeInvalidMessage, decode[protocol.SystemErrorPayload](t, rechazo.Payload).Code)
 
 	require.NoError(t, c.c.WriteMessage(gws.TextMessage, []byte(fmt.Sprintf(
-		`{"v":1,"type":"unit.move","requestId":%q,"seq":7,"payload":{"unitId":%d,"target":{"x":44,"y":40}}}`,
+		`{"v":1,"type":"unit.move","requestId":%q,"seq":7,"payload":{"unitId":%d,"target":{"x":46,"y":40}}}`,
 		uuid.NewString(), env.unitIDs[0]))))
 	env.pump()
 	rechazo = c.await(protocol.TypeSystemError, 3*time.Second)
@@ -824,7 +824,7 @@ func TestPayloadConCamposExtraNoAportaEstado(t *testing.T) {
 	// de los anteriores llegó a la simulación.
 	limpio := c.send(protocol.TypeUnitMove, map[string]any{
 		"unitId": env.unitIDs[0],
-		"target": map[string]int{"x": 44, "y": 40},
+		"target": map[string]int{"x": 46, "y": 40},
 	})
 	env.pump()
 	require.Equal(t, limpio, c.await(protocol.TypeUnitMoveAccepted, 3*time.Second).RequestID)
@@ -833,9 +833,9 @@ func TestPayloadConCamposExtraNoAportaEstado(t *testing.T) {
 
 	// La ruta la calculó el SERVIDOR: empieza donde está la unidad de verdad,
 	// no donde el cliente pretendía.
-	require.Equal(t, int32(42), started.Movement.Path[0].X)
+	require.Equal(t, int32(44), started.Movement.Path[0].X)
 	require.Equal(t, int32(40), started.Movement.Path[0].Y)
-	require.Equal(t, protocol.Tile{X: 44, Y: 40}, started.Movement.Target)
+	require.Equal(t, protocol.Tile{X: 46, Y: 40}, started.Movement.Target)
 	for _, wp := range started.Movement.Path {
 		require.NotEqual(t, int32(99), wp.X, "ningún waypoint fabricado por el cliente entró en la ruta")
 	}
@@ -1100,10 +1100,10 @@ func TestMoverAlTileActualSeAceptaConMovementIdCero(t *testing.T) {
 	env.pump()
 	c.await(protocol.TypeWorldSnapshot, 3*time.Second)
 
-	unitID := env.unitIDs[0] // en (42,40)
+	unitID := env.unitIDs[0] // en (44,40)
 	c.send(protocol.TypeUnitMove, map[string]any{
 		"unitId": unitID,
-		"target": map[string]int{"x": 42, "y": 40},
+		"target": map[string]int{"x": 44, "y": 40},
 	})
 	env.pump()
 

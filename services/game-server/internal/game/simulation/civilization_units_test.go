@@ -320,7 +320,7 @@ func TestElBerserkerDerribaUnaCasaEnOnceGolpes(t *testing.T) {
 	assert.Equal(t, 11, golpes)
 }
 
-// El arquero asedia desde su alcance: se para a tres tiles de la casa, no
+// El arquero asedia desde su alcance: se para a tres tiles de su hueco, no
 // junto a ella, y la golpea desde allí.
 func TestElArqueroAsediaDesdeTresTiles(t *testing.T) {
 	h := newHarness(t)
@@ -333,8 +333,7 @@ func TestElArqueroAsediaDesdeTresTiles(t *testing.T) {
 	require.Empty(t, h.codigos())
 	m, va := h.state.Movement(guerreroID)
 	require.True(t, va)
-	d := max(abs32(m.Target.X-tileCasa.X), abs32(m.Target.Y-tileCasa.Y))
-	assert.Equal(t, int32(3), d, "el tile de asedio está a tres tiles de la casa")
+	assert.Equal(t, int32(3), huecoCasa.DistanceTo(m.Target), "el tile de asedio está a tres tiles del hueco de la casa")
 	require.True(t, h.tickHasta(200, func() bool { hp, _ := vidaDe(h, casaID); return hp < 150 }))
 }
 
@@ -426,11 +425,4 @@ func TestUnBerserkerCapturaUnaCaravana(t *testing.T) {
 	assert.Equal(t, tercero, u.PlayerID)
 	c, _ := h.state.Caravan(caravanaDeMadera)
 	assert.Equal(t, economy.Costs{madera300()}, c.Cargo, "INV-TRADE-005: la carga no cambia")
-}
-
-func abs32(v int32) int32 {
-	if v < 0 {
-		return -v
-	}
-	return v
 }

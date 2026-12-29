@@ -9,6 +9,7 @@
  * Ver ../../../../docs/specs/territory-conquest.md
  */
 import { formatCountdown, type TreatyView } from './diplomacy';
+import { cityAt } from './economy';
 import type { CityView, TerritoryView, UnitView } from './world';
 import { unitAttacks } from './units';
 
@@ -105,11 +106,7 @@ export function claimBlockReason(c: ClaimCheck): string | null {
     if (peace) return 'Un tratado de paz con su dueño lo impide';
     if (ownerCity && isProtected(ownerCity, c.nowMs)) return 'Su dueño está protegido';
   }
-  for (const city of c.cities) {
-    if (Math.abs(unit.x - city.centerX) <= 1 && Math.abs(unit.y - city.centerY) <= 1) {
-      return 'No se reclama dentro de una ciudad';
-    }
-  }
+  if (cityAt(c.cities, unit)) return 'No se reclama dentro de una ciudad';
   return null;
 }
 

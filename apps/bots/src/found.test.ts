@@ -78,6 +78,10 @@ describe('el sitio (SPEC-BOTS-FOUND §4.2)', () => {
     expect(foundSiteOk(unknown, SITE)).toBe(false);
     const water = foundView({ terrainAt: (x, y) => (x === 126 && y === 88 ? 3 : grassAndPatch(x, y)) });
     expect(foundSiteOk(water, SITE)).toBe(false);
+    // El anillo entra (4 tiles) y lo que queda un tile más allá, no (RN-SCALE-008).
+    const waterAt = (wx: number) => foundView({ terrainAt: (x, y) => (x === wx && y === SITE.y ? 3 : grassAndPatch(x, y)) });
+    expect(foundSiteOk(waterAt(SITE.x - 4), SITE)).toBe(false);
+    expect(foundSiteOk(waterAt(SITE.x - 5), SITE)).toBe(true);
     const near = foundView({ botCities: [botCity({ centerX: 150, centerY: 90 })] });
     expect(foundSiteOk(near, SITE)).toBe(false);
     const own = foundView({ otherOwnCenters: [{ x: 140, y: 100 }] });
@@ -102,7 +106,7 @@ describe('cuándo funda (SPEC-BOTS-FOUND §4.1, RN-BOT-018)', () => {
     const { commands, memory } = run(foundView());
     expect(commands[0]).toEqual({ key: 'found:move:1:128,90', type: 'unit.move', unitId: 1, target: SITE });
     expect(commands.some((c) => c.type === 'city.advance')).toBe(false);
-    expect(memory.founding).toMatchObject({ site: SITE, unitId: 1, distance: 28, startedAtMs: NOW, lastPos: { x: 102, y: 100 } });
+    expect(memory.founding).toMatchObject({ site: SITE, unitId: 1, distance: 28, startedAtMs: NOW, lastPos: { x: 104, y: 100 } });
   });
 
   it('no empieza antes de Bronce, sin lo que cuesta, con dos ciudades, avanzando de era, ni siendo saqueador o colonia', () => {
@@ -140,18 +144,18 @@ describe('cuándo funda (SPEC-BOTS-FOUND §4.1, RN-BOT-018)', () => {
 describe('la fundación en curso (SPEC-BOTS-FOUND §4.3, RN-BOT-019)', () => {
   it('mientras camina, nadie gasta lo apartado ni da otra orden al aldeano', () => {
     const v = foundView({ units: [unit({ id: 1, status: 'MOVING', x: 110 })] });
-    const { commands, memory } = run(v, walking({ lastPos: { x: 102, y: 100 } }));
+    const { commands, memory } = run(v, walking({ lastPos: { x: 104, y: 100 } }));
     expect(commands).toEqual([]);
     expect(memory.founding?.unitId).toBe(1);
   });
 
   it('parado en el sitio, funda; parado a su lado en un tile que también sirve, funda ahí', () => {
     const at = foundView({ units: [unit({ id: 1, x: 128, y: 90 })] });
-    const { commands, memory } = run(at, walking({ lastPos: { x: 102, y: 100 } }));
+    const { commands, memory } = run(at, walking({ lastPos: { x: 104, y: 100 } }));
     expect(commands[0]).toEqual({ key: 'found:city:1', type: 'unit.found_city', unitId: 1 });
     expect(memory.founding?.orderedAtMs).toBe(NOW);
     const beside = foundView({ units: [unit({ id: 1, x: 128, y: 92 })] });
-    expect(run(beside, walking({ lastPos: { x: 102, y: 100 } })).commands[0]?.type).toBe('unit.found_city');
+    expect(run(beside, walking({ lastPos: { x: 104, y: 100 } })).commands[0]?.type).toBe('unit.found_city');
   });
 
   it('con la orden en vuelo espera, y sin respuesta en un minuto termina mal', () => {
@@ -202,7 +206,7 @@ describe('la fundación en curso (SPEC-BOTS-FOUND §4.3, RN-BOT-019)', () => {
 
   it('un tramo rechazado se desplaza en espiral sin enfriar la orden', () => {
     const cmd: Command = { key: 'found:move:1:128,90', type: 'unit.move', unitId: 1, target: SITE };
-    const mem = onRejected(walking({ lastPos: { x: 102, y: 100 } }), cmd, 'TARGET_NOT_WALKABLE', NOW, constructor);
+    const mem = onRejected(walking({ lastPos: { x: 104, y: 100 } }), cmd, 'TARGET_NOT_WALKABLE', NOW, constructor);
     expect(mem.founding).toMatchObject({ tries: 1, lastPos: null });
     expect(mem.cooldowns[cmd.key]).toBeUndefined();
   });
@@ -221,7 +225,7 @@ describe('la fundación fuera de la vista (SPEC-BOTS-FOUND §9.1, la ejecución 
     expect(fieldFocus(walking({ waypoint: leg }))).toEqual(leg);
     // El tramo que se manda es el que se mira.
     const v = foundView({ units: [unit({ id: 1, x: 110, y: 100 })] });
-    const { commands, memory } = run(v, walking({ lastPos: { x: 102, y: 100 } }));
+    const { commands, memory } = run(v, walking({ lastPos: { x: 104, y: 100 } }));
     const move = commands.find((c) => c.type === 'unit.move') as { target: Tile } | undefined;
     expect(move?.target).toEqual(SITE);
     expect(memory.founding?.waypoint).toEqual(SITE);
@@ -379,7 +383,7 @@ describe('lo que el espejo olvida al mover la vista (SPEC-BOTS-FOUND-SITE §9.1,
     // _2_e29 pidió tres veces fundar en una región con dueño: el servidor lo rechazaba
     // con INVALID_TARGET y la siguiente búsqueda elegía el tile de al lado.
     const at = foundView({ units: [unit({ id: 1, x: 128, y: 90 })], territories: [owned] });
-    const { commands, memory } = run(at, walking({ lastPos: { x: 102, y: 100 } }));
+    const { commands, memory } = run(at, walking({ lastPos: { x: 104, y: 100 } }));
     expect(commands.map((c) => c.type)).not.toContain('unit.found_city');
     expect(memory.founding).toBeNull();
     expect(memory.foundResult).toMatchObject({ status: 'failed', cause: 'site_lost' });

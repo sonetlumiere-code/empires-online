@@ -59,7 +59,7 @@ func TestLaEdadDeLosCastillosPorLaRed(t *testing.T) {
 	}})
 	dueno, _ := conectar(t, env, env.playerID)
 
-	castillo := map[string]any{"cityId": 1, "type": "CASTLE", "x": 39, "y": 39}
+	castillo := map[string]any{"cityId": 1, "type": "CASTLE", "x": 38, "y": 38}
 	assert.Equal(t, protocol.CodeInvalidTarget, errorCode(t, env, dueno, protocol.TypeCityBuild, castillo), "en Hierro")
 
 	dueno.send(protocol.TypeCityAdvance, map[string]any{"cityId": 1})
@@ -119,8 +119,8 @@ func TestElCastilloDisparaPorLaRed(t *testing.T) {
 	victima.Era = city.EraCastle
 	victima.PopulationLimit = 25
 	env.state.SetEconomy(simulation.EconomyLoad{Buildings: []building.Building{
-		{ID: 900, CityID: 1, Type: building.TypeHouse, X: 40, Y: 41, Status: building.StatusComplete, CompletesAtMs: 1},
-		{ID: 950, CityID: 1, Type: building.TypeCastle, X: 39, Y: 39, Status: building.StatusComplete, CompletesAtMs: 1},
+		{ID: 900, CityID: 1, Type: building.TypeHouse, X: 40, Y: 42, Status: building.StatusComplete, CompletesAtMs: 1},
+		{ID: 950, CityID: 1, Type: building.TypeCastle, X: 38, Y: 38, Status: building.StatusComplete, CompletesAtMs: 1},
 	}})
 	env.state.AddUnit(&unit.Unit{ID: 700, PlayerID: sitiador, CityID: &propia, Type: unit.TypeWarrior,
 		X: 40, Y: 46, HP: 60, MaxHP: 60, Status: unit.StatusIdle})

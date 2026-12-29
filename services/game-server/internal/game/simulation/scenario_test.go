@@ -381,6 +381,9 @@ func ejecutarEscenario(t *testing.T, esc *escenario) []byte {
 		}
 		ciudades[p.Ref] = c.ID
 		state.AddCity(c)
+		// Amurallada, como en el alta: los caminos rodean el bloque urbano.
+		urbana := c.UrbanRect()
+		w.SetBlocked(urbana.MinX, urbana.MinY, urbana.MaxX, urbana.MaxY, true)
 		if p.Wood != nil {
 			conEconomia = true
 			state.SetEconomy(simulation.EconomyLoad{Stocks: []simulation.StockRow{

@@ -332,37 +332,34 @@ func ShouldEngageProtection(state PresenceState, lastOfflineAt *time.Time, coold
 
 // UrbanRadius es el radio de la zona urbana amurallada, en tiles.
 //
-// Con radio 1 el Centro Urbano ocupa un cuadrado de 3×3 alrededor del centro.
+// Con radio 3 es un bloque de 7×7 alrededor del centro, bloqueado entero
+// (RN-SCALE-001, ADR-055): el centro urbano y sus ocho huecos (SlotsAround).
 // Vive aquí y no en `founding` porque no es una regla de la fundación sino una
 // propiedad de la ciudad: la usan también la ocupación del mundo y las
 // condiciones de entrada en guarnición, y tenerla en tres sitios garantizaba que
 // un día dejaran de coincidir.
-const UrbanRadius int32 = 1
+const UrbanRadius int32 = 3
 
-// UrbanBounds devuelve el rectángulo, inclusivo, que ocupa la zona urbana.
+// UrbanRectAt es la zona urbana de una ciudad con ese centro.
+func UrbanRectAt(center world.Tile) world.Rect { return world.RectAround(center, UrbanRadius) }
+
+// UrbanRect es el rectángulo que ocupa la zona urbana.
+func (c *City) UrbanRect() world.Rect { return UrbanRectAt(c.Center()) }
+
+// UrbanBounds devuelve los límites, inclusivos, de la zona urbana.
 func (c *City) UrbanBounds() (minX, minY, maxX, maxY int32) {
-	return c.CenterX - UrbanRadius, c.CenterY - UrbanRadius,
-		c.CenterX + UrbanRadius, c.CenterY + UrbanRadius
+	r := c.UrbanRect()
+	return r.MinX, r.MinY, r.MaxX, r.MaxY
 }
 
 // Occupies indica si el tile cae dentro de la zona urbana.
 func (c *City) Occupies(x, y int32) bool {
-	minX, minY, maxX, maxY := c.UrbanBounds()
-	return x >= minX && x <= maxX && y >= minY && y <= maxY
+	return c.UrbanRect().Contains(world.Tile{X: x, Y: y})
 }
 
 // SpawnRadius es la distancia Chebyshev al centro del anillo de nacimiento:
-// justo fuera de la muralla, adyacente a la zona urbana.
-const SpawnRadius int32 = 2
-
-// spawnOffsets es el orden fijo del anillo de nacimiento. No depende de ningún
-// mapa: dos ejecuciones eligen siempre el mismo tile.
-var spawnOffsets = [...]world.Tile{
-	{X: SpawnRadius, Y: 0}, {X: -SpawnRadius, Y: 0},
-	{X: 0, Y: SpawnRadius}, {X: 0, Y: -SpawnRadius},
-	{X: SpawnRadius, Y: SpawnRadius}, {X: -SpawnRadius, Y: -SpawnRadius},
-	{X: SpawnRadius, Y: -SpawnRadius}, {X: -SpawnRadius, Y: SpawnRadius},
-}
+// justo fuera de la muralla, adyacente a la zona urbana (RN-SCALE-005).
+const SpawnRadius = UrbanRadius + 1
 
 // SpawnTilesAround devuelve, en su orden fijo, los ocho tiles del anillo de
 // nacimiento de un centro. Es el criterio con el que nacen los aldeanos
@@ -370,8 +367,9 @@ var spawnOffsets = [...]world.Tile{
 // tile en el que nace un aldeano entrenado (RN-ECON-011): un solo sitio para
 // que los tres no puedan dejar de coincidir.
 func SpawnTilesAround(center world.Tile) []world.Tile {
-	out := make([]world.Tile, len(spawnOffsets))
-	for i, off := range spawnOffsets {
+	offsets := ringOffsets(SpawnRadius)
+	out := make([]world.Tile, len(offsets))
+	for i, off := range offsets {
 		out[i] = world.Tile{X: center.X + off.X, Y: center.Y + off.Y}
 	}
 	return out
@@ -396,9 +394,5 @@ func (c *City) FirstSpawnTile(free func(x, y int32) bool) (world.Tile, bool) {
 // cuentan. Un tile DENTRO de la zona no es adyacente — además de que la zona está
 // bloqueada y ninguna unidad puede estar ahí.
 func (c *City) IsAdjacent(x, y int32) bool {
-	if c.Occupies(x, y) {
-		return false
-	}
-	minX, minY, maxX, maxY := c.UrbanBounds()
-	return x >= minX-1 && x <= maxX+1 && y >= minY-1 && y <= maxY+1
+	return c.UrbanRect().DistanceTo(world.Tile{X: x, Y: y}) == 1
 }

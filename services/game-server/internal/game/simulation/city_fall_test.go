@@ -199,7 +199,7 @@ func escenarioDeCaida(t *testing.T, ajustar func(*simulation.Deps)) (*harness, *
 	ciudad.Era = city.EraBronze
 	ciudad.Civilization, ciudad.Faction = "NORSE", "CHAOS"
 	ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 30, Y: 50}, 40)
-	ponerUnidad(h, sitiadorID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 22, Y: 40}, 60)
+	ponerUnidad(h, sitiadorID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 24, Y: 40}, 60)
 	h.conectar()
 	return h, store, enemigo, ciudad
 }
@@ -231,7 +231,7 @@ func TestUnAsaltoQueAguantaElPlazoHaceCaerLaCiudad(t *testing.T) {
 	a := store.starts[0].Assault
 	assert.Equal(t, enemigo, store.starts[0].Owner)
 	assert.Equal(t, inicio+(15*time.Minute).Milliseconds(), a.EndsAtMs, "EO_CITY_ASSAULT_SECONDS por defecto")
-	assert.Equal(t, world.Tile{X: 22, Y: 40}, a.Tile())
+	assert.Equal(t, world.Tile{X: 24, Y: 40}, a.Tile())
 
 	h.tick() // vuelve la fila por el buzón
 	asalto, confirmado, ok := h.state.ActiveAssault(ciudad.ID)
@@ -330,7 +330,7 @@ func TestLosRechazosDelAsalto(t *testing.T) {
 		}, sitiadorID, protocol.CodeInvalidTarget},
 		{"un aldeano no asalta", func(*harness, *city.City) {}, 1, protocol.CodeUnitNotMovable},
 		{"un ariete no asalta", func(h *harness, _ *city.City) {
-			ponerUnidad(h, 301, h.playerID, h.cityID, unit.TypeRam, world.Tile{X: 18, Y: 40}, 250)
+			ponerUnidad(h, 301, h.playerID, h.cityID, unit.TypeRam, world.Tile{X: 16, Y: 40}, 250)
 		}, 301, protocol.CodeUnitNotMovable},
 	}
 	for _, c := range casos {
@@ -358,7 +358,7 @@ func TestLosRechazosDelAsalto(t *testing.T) {
 		h, store, _, ciudad := escenarioDeCaida(t, nil)
 		h.asaltar(sitiadorID, ciudad.ID)
 		h.tick()
-		ponerUnidad(h, 302, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 18, Y: 40}, 60)
+		ponerUnidad(h, 302, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 16, Y: 40}, 60)
 		h.asaltar(302, ciudad.ID)
 		assert.Equal(t, []string{protocol.CodeInvalidTarget}, h.codigos())
 		assert.Len(t, store.starts, 1, "INV-CITY-021: un asalto activo por ciudad")
@@ -463,7 +463,7 @@ func TestLaMurallaQueSeCompletaNoRompeElAsalto(t *testing.T) {
 		u.HP, u.Status = 0, unit.StatusDead
 		h.advance(time.Second)
 		assert.Equal(t, []string{cityfall.EndUnit}, store.endReasons(), "lo rompe la muerte del portaestandarte")
-		ponerUnidad(h, 302, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 18, Y: 40}, 60)
+		ponerUnidad(h, 302, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 16, Y: 40}, 60)
 		h.asaltar(302, ciudad.ID)
 		assert.Equal(t, []string{protocol.CodeInvalidTarget}, h.codigos(), "RN-SIEGE-010: plantar pide la brecha")
 		assert.Len(t, store.starts, 1)
@@ -479,7 +479,7 @@ func TestUnAsaltoCargadoConLaCiudadAmuralladaCae(t *testing.T) {
 	conMuralla(h, ciudad, true, 0)
 	ahora := h.clk.NowMs()
 	h.state.SetAssaults([]cityfall.Assault{{
-		ID: 8, CityID: ciudad.ID, UnitID: sitiadorID, PlayerID: h.playerID, FromCityID: h.cityID, X: 22, Y: 40,
+		ID: 8, CityID: ciudad.ID, UnitID: sitiadorID, PlayerID: h.playerID, FromCityID: h.cityID, X: 24, Y: 40,
 		StartedAtMs: ahora - 60_000, EndsAtMs: ahora + 60_000, RequestID: "r",
 	}})
 	require.True(t, h.state.Walled(ciudad.ID))
@@ -506,7 +506,7 @@ func TestLaUnidadLejanaVaAlAnilloYAsaltaAlLlegar(t *testing.T) {
 	h.advance(10 * time.Second)
 	require.Len(t, store.starts, 1, "al llegar al anillo")
 	// Los cinco tiles de la columna x = 22 empatan a 8: gana el de menor y.
-	assert.Equal(t, world.Tile{X: 22, Y: 38}, store.starts[0].Assault.Tile())
+	assert.Equal(t, world.Tile{X: 24, Y: 36}, store.starts[0].Assault.Tile())
 	assert.Equal(t, unit.StatusClaiming, h.estadoDe(sitiadorID))
 }
 
@@ -516,7 +516,7 @@ func TestUnAsaltoSobreviveAUnReinicio(t *testing.T) {
 	h, store, enemigo, ciudad := escenarioDeCaida(t, nil)
 	ahora := h.clk.NowMs()
 	h.state.SetAssaults([]cityfall.Assault{{
-		ID: 7, CityID: ciudad.ID, UnitID: sitiadorID, PlayerID: h.playerID, FromCityID: h.cityID, X: 22, Y: 40,
+		ID: 7, CityID: ciudad.ID, UnitID: sitiadorID, PlayerID: h.playerID, FromCityID: h.cityID, X: 24, Y: 40,
 		StartedAtMs: ahora - 60_000, EndsAtMs: ahora + 60_000, RequestID: "r",
 	}})
 	assert.Equal(t, unit.StatusClaiming, h.estadoDe(sitiadorID))

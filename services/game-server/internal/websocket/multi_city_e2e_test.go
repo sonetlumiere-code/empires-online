@@ -48,7 +48,7 @@ func (m *memoryCityFall) FoundCity(_ context.Context, w simulation.CityFoundWrit
 // sitioDeLaFundacion: la comprobación real la prueban los tests de founding.
 func sitioDeLaFundacion(_ context.Context, center world.Tile, _ []world.Tile) (cityfall.Site, error) {
 	return cityfall.Site{Center: center,
-		Spawns: []world.Tile{{X: center.X + 2, Y: center.Y}, {X: center.X - 2, Y: center.Y}}}, nil
+		Spawns: []world.Tile{{X: center.X + 4, Y: center.Y}, {X: center.X - 4, Y: center.Y}}}, nil
 }
 
 func TestUnaSegundaCiudadSeFundaPorLaRed(t *testing.T) {

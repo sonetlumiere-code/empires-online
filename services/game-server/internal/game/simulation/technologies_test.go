@@ -137,7 +137,7 @@ func TestGoldenInvestigacion(t *testing.T) {
 	h.rec.reset()
 
 	h.hasta(epoch + 160_000)
-	h.construir(world.Tile{X: 9, Y: 9})
+	h.construir(world.Tile{X: 8, Y: 8})
 	require.Empty(t, h.codigos())
 	antes := h.economy.builds[len(h.economy.builds)-1]
 	assert.Equal(t, epoch+160_000+13_636, antes.Building.CompletesAtMs, "con el rasgo romano, sin Gremios")
@@ -161,12 +161,12 @@ func TestGoldenInvestigacion(t *testing.T) {
 	assert.Equal(t, simulation.ResearchCompletion{CityID: h.cityID, PlayerID: h.playerID, Technology: "GUILDS",
 		AtMs: epoch + 163_636, Tick: h.economy.researched[0].Tick}, h.economy.researched[0])
 
-	h.construir(world.Tile{X: 11, Y: 9})
+	h.construir(world.Tile{X: 12, Y: 8})
 	require.Empty(t, h.codigos())
 	despues := h.economy.builds[len(h.economy.builds)-1]
 	assert.Equal(t, h.clk.NowMs()+12_397, despues.Building.CompletesAtMs, "la siguiente obra ya lleva Gremios")
 	h.hasta(epoch + 173_700)
-	b, _ := h.state.BuildingAt(world.Tile{X: 9, Y: 9})
+	b, _ := h.state.BuildingAt(world.Tile{X: 8, Y: 8})
 	assert.Equal(t, building.StatusComplete, b.Status, "la que estaba en obra terminó a su hora")
 }
 
@@ -272,7 +272,7 @@ func TestLaBaseRechazaLaInvestigacion(t *testing.T) {
 func TestLaRuedaAcortaLaPolilinea(t *testing.T) {
 	h := newHarness(t)
 	conTecnologias(h, map[uuid.UUID][]string{h.playerID: {"WHEEL"}})
-	h.send(simulation.MoveUnit{PlayerID: h.playerID, RequestID: uuid.NewString(), UnitID: 1, Target: world.Tile{X: 17, Y: 10}})
+	h.send(simulation.MoveUnit{PlayerID: h.playerID, RequestID: uuid.NewString(), UnitID: 1, Target: world.Tile{X: 19, Y: 10}})
 	require.Empty(t, h.codigos())
 	started := h.rec.byType(protocol.TypeUnitMovementStarted)
 	require.Len(t, started, 1)
@@ -285,7 +285,7 @@ func TestGremiosAcortaLaObra(t *testing.T) {
 	h := newHarness(t)
 	conTecnologias(h, map[uuid.UUID][]string{h.playerID: {"GUILDS"}})
 	h.darMadera(30)
-	h.construir(world.Tile{X: 9, Y: 9})
+	h.construir(world.Tile{X: 8, Y: 8})
 	require.Len(t, h.economy.builds, 1)
 	assert.Equal(t, epoch+13_636, h.economy.builds[0].Building.CompletesAtMs)
 
@@ -293,7 +293,7 @@ func TestGremiosAcortaLaObra(t *testing.T) {
 	conCivilizacion(r, "ROMAN")
 	conTecnologias(r, map[uuid.UUID][]string{r.playerID: {"GUILDS"}})
 	r.darMadera(30)
-	r.construir(world.Tile{X: 9, Y: 9})
+	r.construir(world.Tile{X: 8, Y: 8})
 	require.Len(t, r.economy.builds, 1)
 	assert.Equal(t, epoch+12_397, r.economy.builds[0].Building.CompletesAtMs, "1100 × 1100 = 1210")
 }

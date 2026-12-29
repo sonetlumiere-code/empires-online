@@ -45,8 +45,8 @@ func TestDerribarPorLaRedQuitaLaCasaYAvisaAlDueno(t *testing.T) {
 	require.True(t, ok)
 	victima.PopulationLimit = 25
 	env.state.SetEconomy(simulation.EconomyLoad{Buildings: []building.Building{
-		{ID: 900, CityID: 1, Type: building.TypeHouse, X: 40, Y: 41, Status: building.StatusComplete, CompletesAtMs: 1},
-		{ID: 901, CityID: propia, Type: building.TypeHouse, X: 81, Y: 41, Status: building.StatusComplete, CompletesAtMs: 1},
+		{ID: 900, CityID: 1, Type: building.TypeHouse, X: 40, Y: 42, Status: building.StatusComplete, CompletesAtMs: 1},
+		{ID: 901, CityID: propia, Type: building.TypeHouse, X: 82, Y: 42, Status: building.StatusComplete, CompletesAtMs: 1},
 	}})
 	env.state.AddUnit(&unit.Unit{ID: 700, PlayerID: sitiador, CityID: &propia, Type: unit.TypeWarrior,
 		X: 40, Y: 46, HP: 60, MaxHP: 60, Status: unit.StatusIdle})

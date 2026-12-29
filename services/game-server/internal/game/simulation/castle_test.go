@@ -21,12 +21,12 @@ import (
 
 // Tests de la Edad de los Castillos (SPEC-CASTLE-AGE §9, ADR-044). Mundo de
 // newHarness: la ciudad propia en (10,10); la enemiga de conEnemigo en (20,40),
-// con su zona urbana de (19,39) a (21,41). El castillo enemigo va en (21,41) y
-// la casa de conAsedio en (20,39), que se golpea desde (19,38): a 3 del castillo.
+// con su zona urbana de (17,37) a (23,43). El castillo enemigo va en (22,42) y
+// la casa de conAsedio en (20,38), que se golpea desde (18,36): a 6 del castillo.
 
 const castilloID = int64(60)
 
-var tileCastillo = world.Tile{X: 21, Y: 41}
+var tileCastillo = world.Tile{X: 22, Y: 42}
 
 // conCastillo da a una ciudad, ya en la Edad de los Castillos, un castillo
 // completo.
@@ -133,10 +133,10 @@ func TestElCastilloEligeAlMasCercanoYDesempataPorID(t *testing.T) {
 		h.conectar()
 		enemigo, ciudad := conEnemigo(h)
 		conCastillo(h, ciudad, castilloID, tileCastillo)
-		lejos := ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 26, Y: 38}, 60)
-		cerca := ponerUnidad(h, guerreroID+1, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 24, Y: 41}, 60)
-		ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 25, Y: 38}, 40)
-		ponerUnidad(h, enemigoID+1, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 23, Y: 41}, 40)
+		lejos := ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 28, Y: 36}, 60)
+		cerca := ponerUnidad(h, guerreroID+1, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 26, Y: 41}, 60)
+		ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 27, Y: 36}, 40)
+		ponerUnidad(h, enemigoID+1, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 25, Y: 41}, 40)
 
 		// Cada orden es un paso del arnés: el lejano, solo, recibe el primer
 		// disparo; cuando llega el cercano, el castillo cambia de objetivo y el
@@ -159,10 +159,10 @@ func TestElCastilloEligeAlMasCercanoYDesempataPorID(t *testing.T) {
 		h.conectar()
 		enemigo, ciudad := conEnemigo(h)
 		conCastillo(h, ciudad, castilloID, tileCastillo)
-		segundo := ponerUnidad(h, guerreroID+2, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 24, Y: 41}, 60)
-		primero := ponerUnidad(h, guerreroID+1, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 24, Y: 40}, 60)
-		ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 25, Y: 41}, 40)
-		ponerUnidad(h, enemigoID+1, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 25, Y: 40}, 40)
+		segundo := ponerUnidad(h, guerreroID+2, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 26, Y: 41}, 60)
+		primero := ponerUnidad(h, guerreroID+1, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 26, Y: 40}, 60)
+		ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 27, Y: 41}, 40)
+		ponerUnidad(h, enemigoID+1, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 27, Y: 40}, 40)
 
 		h.atacar(segundo.ID, enemigoID)
 		h.atacar(primero.ID, enemigoID+1)
@@ -203,7 +203,7 @@ func TestElCastilloSoloGolpeaAQuienAtacaASuDueno(t *testing.T) {
 		h.conectar()
 		_, ciudad := conEnemigo(h)
 		conCastillo(h, ciudad, castilloID, tileCastillo)
-		ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 22, Y: 42}, 60)
+		ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 24, Y: 44}, 60)
 		quieto(t, h, guerreroID)
 	})
 
@@ -213,8 +213,8 @@ func TestElCastilloSoloGolpeaAQuienAtacaASuDueno(t *testing.T) {
 		vecinos := conVecinos(h, 2)
 		ciudad, _ := h.state.City(2)
 		conCastillo(h, ciudad, castilloID, tileCastillo)
-		ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 23, Y: 41}, 60)
-		ponerUnidad(h, enemigoID, vecinos[1], 3, unit.TypeVillager, world.Tile{X: 24, Y: 41}, 40)
+		ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 25, Y: 41}, 60)
+		ponerUnidad(h, enemigoID, vecinos[1], 3, unit.TypeVillager, world.Tile{X: 26, Y: 41}, 40)
 		h.atacar(guerreroID, enemigoID)
 		require.Empty(t, h.codigos())
 		quieto(t, h, guerreroID)
@@ -225,8 +225,8 @@ func TestElCastilloSoloGolpeaAQuienAtacaASuDueno(t *testing.T) {
 		h.conectar()
 		enemigo, ciudad := conEnemigo(h)
 		conCastillo(h, ciudad, castilloID, tileCastillo)
-		ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 27, Y: 41}, 60)
-		ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 28, Y: 41}, 40)
+		ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 32, Y: 41}, 60) // a 9 de su hueco
+		ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 33, Y: 41}, 40)
 		h.atacar(guerreroID, enemigoID)
 		require.Empty(t, h.codigos())
 		quieto(t, h, guerreroID)
@@ -241,8 +241,8 @@ func TestElCastilloSoloGolpeaAQuienAtacaASuDueno(t *testing.T) {
 			ID: castilloID, CityID: ciudad.ID, Type: building.TypeCastle, X: tileCastillo.X, Y: tileCastillo.Y,
 			Status: building.StatusUnderConstruction, CompletesAtMs: epoch + 3_600_000,
 		}}})
-		ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 23, Y: 41}, 60)
-		ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 24, Y: 41}, 40)
+		ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 25, Y: 41}, 60)
+		ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 26, Y: 41}, 40)
 		h.atacar(guerreroID, enemigoID)
 		require.Empty(t, h.codigos())
 		quieto(t, h, guerreroID)
@@ -253,8 +253,8 @@ func TestElCastilloSoloGolpeaAQuienAtacaASuDueno(t *testing.T) {
 		h.conectar()
 		enemigo, ciudad := conEnemigo(h)
 		conCastillo(h, ciudad, castilloID, tileCastillo)
-		g := ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 23, Y: 41}, 60)
-		ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 24, Y: 41}, 40)
+		g := ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 25, Y: 41}, 60)
+		ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 26, Y: 41}, 40)
 		h.atacar(guerreroID, enemigoID)
 		require.Empty(t, h.codigos())
 		require.Equal(t, int32(50), g.HP, "mientras ataca, recibe")
@@ -273,8 +273,8 @@ func TestElDisparoDelCastilloEnTierraAfinRestaOcho(t *testing.T) {
 	enemigo, ciudad := conEnemigo(h)
 	conTierra(t, h, h.playerID)
 	conCastillo(h, ciudad, castilloID, tileCastillo)
-	g := ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 22, Y: 37}, 60)
-	ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 22, Y: 36}, 40)
+	g := ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 24, Y: 36}, 60)
+	ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 24, Y: 35}, 40)
 	h.atacar(guerreroID, enemigoID)
 	require.Empty(t, h.codigos())
 	assert.Equal(t, int32(52), g.HP, "10 × 800 / 1000 en la tierra del atacante")
@@ -287,9 +287,9 @@ func TestElDisparoDelCastilloNoDespiertaLaRespuesta(t *testing.T) {
 	h.conectar()
 	enemigo, ciudad := conEnemigo(h)
 	conCastillo(h, ciudad, castilloID, tileCastillo)
-	g := ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 23, Y: 41}, 60)
-	ponerUnidad(h, guardiaID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 24, Y: 43}, 60)
-	ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 24, Y: 41}, 40)
+	g := ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 25, Y: 41}, 60)
+	ponerUnidad(h, guardiaID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 26, Y: 45}, 60)
+	ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 26, Y: 41}, 40)
 	h.atacar(guerreroID, enemigoID)
 	require.Empty(t, h.codigos())
 	require.Less(t, g.HP, int32(60))
@@ -310,7 +310,7 @@ func TestSeisGuerrerosDerribanElCastillo(t *testing.T) {
 	h.conectar()
 	_, ciudad := conEnemigo(h)
 	conCastillo(h, ciudad, castilloID, tileCastillo)
-	tiles := []world.Tile{{X: 22, Y: 41}, {X: 22, Y: 40}, {X: 22, Y: 42}, {X: 21, Y: 42}, {X: 20, Y: 42}, {X: 22, Y: 41}}
+	tiles := []world.Tile{{X: 24, Y: 41}, {X: 24, Y: 40}, {X: 24, Y: 44}, {X: 21, Y: 44}, {X: 20, Y: 44}, {X: 24, Y: 41}}
 	var guerreros []*unit.Unit
 	for i, at := range tiles {
 		guerreros = append(guerreros, ponerUnidad(h, guerreroID+int64(i), h.playerID, h.cityID, unit.TypeWarrior, at, 60))
@@ -383,7 +383,7 @@ func TestElCastilloPideCastillosCuestaDosRecursosYEsUnico(t *testing.T) {
 	assert.Equal(t, int64(-800), orden.Stocks[1].Delta)
 
 	h.rec.reset()
-	encargar(h, world.Tile{X: 9, Y: 9})
+	encargar(h, world.Tile{X: 8, Y: 8})
 	assert.Equal(t, []string{protocol.CodeInvalidTarget}, h.codigos(), "INV-ECON-012: uno por ciudad")
 	assert.Len(t, h.economy.builds, 1)
 
@@ -481,8 +481,8 @@ func TestReinicioConLaEdadDeLosCastillos(t *testing.T) {
 		_, apunta := h.state.CastleTarget(castilloID)
 		assert.False(t, apunta)
 
-		g := ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 23, Y: 41}, 60)
-		ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 24, Y: 41}, 40)
+		g := ponerUnidad(h, guerreroID, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 25, Y: 41}, 60)
+		ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeVillager, world.Tile{X: 26, Y: 41}, 40)
 		h.atacar(guerreroID, enemigoID)
 		require.Empty(t, h.codigos())
 		assert.Equal(t, int32(50), g.HP, "el primer disparo, en el primer tick del ataque")
@@ -490,7 +490,7 @@ func TestReinicioConLaEdadDeLosCastillos(t *testing.T) {
 }
 
 // SPEC-CASTLE-AGE §9: un saqueador junto a la muralla está al alcance del
-// castillo (a 3 de él), que le apunta y le quita 10 en su primer disparo.
+// castillo (a 6 de su hueco), que le apunta y le quita 10 en su primer disparo.
 func TestElCastilloDisparaAlSaqueador(t *testing.T) {
 	h := newHarness(t)
 	_, ciudad, g := conSaqueo(h, 200, world.Tile{X: 20, Y: 30})
@@ -508,9 +508,11 @@ func TestElCastilloDisparaAlSaqueador(t *testing.T) {
 	assert.Equal(t, ciudad.ID, cid)
 }
 
-// SPEC-CASTLE-AGE §4.3 y §9: el arquero a caballo, que asedia desde tres tiles de
-// la casa, sigue al alcance del castillo (ningún tile de su anillo está a más de
-// cinco de él) y recibe su disparo.
+// SPEC-CASTLE-AGE §4.3 y §9, RN-SCALE-007: el arquero a caballo, que asedia desde
+// tres tiles del hueco de la casa, recibe el disparo del castillo también cuando
+// llega por el lado contrario. La casa está en el lado norte y el castillo en la
+// esquina sureste: el arquero se planta a 8 del hueco del castillo, que es su
+// alcance desde SPEC-CITY-SCALE Q9.
 func TestElCastilloAlcanzaAlArqueroQueAsediaDesdeTres(t *testing.T) {
 	h := newHarness(t)
 	h.conectar()
@@ -524,15 +526,17 @@ func TestElCastilloAlcanzaAlArqueroQueAsediaDesdeTres(t *testing.T) {
 	require.True(t, h.tickHasta(300, func() bool { return a.HP < 60 }))
 	assert.Equal(t, int32(50), a.HP)
 	pos := h.unitTile(guerreroID)
-	assert.Equal(t, int32(3), max(abs32(pos.X-tileCasa.X), abs32(pos.Y-tileCasa.Y)), "asedia desde tres tiles")
-	assert.LessOrEqual(t, max(abs32(pos.X-tileCastillo.X), abs32(pos.Y-tileCastillo.Y)), int32(5))
+	assert.Equal(t, int32(3), huecoCasa.DistanceTo(pos), "asedia desde tres tiles")
+	castillo, ok := h.state.Building(castilloID)
+	require.True(t, ok)
+	assert.Equal(t, int32(8), castillo.Footprint(c).DistanceTo(pos), "por el lado contrario al castillo")
 }
 
 // INV-ECON-005 (SPEC-CASTLE-AGE §9, recovery): una obra de castillo a medias
 // termina tras un reinicio en su instante absoluto, sin dar población; y una que
 // venció durante la caída, en el primer tick.
 func TestReinicioConUnCastilloEnObra(t *testing.T) {
-	obra := building.Building{ID: castilloID, CityID: 1, Type: building.TypeCastle, X: 9, Y: 9,
+	obra := building.Building{ID: castilloID, CityID: 1, Type: building.TypeCastle, X: 8, Y: 8,
 		Status: building.StatusUnderConstruction, CompletesAtMs: epoch + 180_000}
 	load := simulation.EconomyLoad{Buildings: []building.Building{obra}}
 

@@ -18,9 +18,6 @@ import (
 type IntroducePlayer struct {
 	City  *city.City
 	Units []*unit.Unit
-	// BlockedMin/Max es la zona urbana amurallada que pasa a ser intransitable.
-	BlockedMinX, BlockedMinY int32
-	BlockedMaxX, BlockedMaxY int32
 	// TerritoryControl es el control que la fundación acaba de cambiar de manos,
 	// o nil si el tile central no pertenecía a ningún territorio o el territorio
 	// ya tenía dueño (RN-TERR-008: no existe la pérdida de control).
@@ -42,13 +39,13 @@ func (s *Simulation) handleIntroducePlayer(cmd IntroducePlayer) {
 		// La zona amurallada se marca en la capa de OCUPACIÓN, no en el terreno:
 		// el terreno de debajo sigue siendo lo que era, y demoler la ciudad algún
 		// día devolverá el tile a su estado original sin inventar nada.
-		w.SetBlocked(cmd.BlockedMinX, cmd.BlockedMinY, cmd.BlockedMaxX, cmd.BlockedMaxY, true)
+		// La huella sale de la ciudad y de ningún otro sitio (RN-SCALE-010).
+		urban := cmd.City.UrbanRect()
+		w.SetBlocked(urban.MinX, urban.MinY, urban.MaxX, urban.MaxY, true)
 		// Lo que acaba de quedar amurallado deja de ser refugio (INV-SAFE-002).
-		s.excludeFromSafeZones(cmd.BlockedMinX, cmd.BlockedMinY, cmd.BlockedMaxX, cmd.BlockedMaxY, cmd.City.ID)
+		s.excludeFromSafeZones(urban.MinX, urban.MinY, urban.MaxX, urban.MaxY, cmd.City.ID)
 		// Y nadie se queda dentro ni la atraviesa (RN-CITY-022).
-		s.clearFootprint(footprint{
-			minX: cmd.BlockedMinX, minY: cmd.BlockedMinY, maxX: cmd.BlockedMaxX, maxY: cmd.BlockedMaxY,
-		}, cmd.City.ID, nowMs)
+		s.clearFootprint(urban, cmd.City.ID, nowMs)
 
 		cx, cy := w.ChunkOf(cmd.City.CenterX, cmd.City.CenterY)
 		s.deps.Broadcaster.BroadcastChunk(cx, cy, protocol.TypeCityUpdate,

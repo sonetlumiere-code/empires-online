@@ -162,3 +162,55 @@ func ExportedUnits() ([]UnitInfo, error) {
 	}
 	return doc.Units, nil
 }
+
+// CityOffset es un desplazamiento en tiles respecto al centro de una ciudad.
+type CityOffset struct {
+	DX int32 `json:"dx"`
+	DY int32 `json:"dy"`
+}
+
+// CityRect es un rectángulo de desplazamientos, con los dos extremos dentro.
+type CityRect struct {
+	MinDX int32 `json:"minDx"`
+	MinDY int32 `json:"minDy"`
+	MaxDX int32 `json:"maxDx"`
+	MaxDY int32 `json:"maxDy"`
+}
+
+// CitySlotInfo es un hueco de la tabla exportada: su ancla y lo que ocupa.
+type CitySlotInfo struct {
+	Anchor CityOffset `json:"anchor"`
+	Rect   CityRect   `json:"rect"`
+}
+
+// CityLayoutInfo es la geometría de la ciudad que exporta el paquete TypeScript
+// (SPEC-CITY-SCALE §4.1, ADR-055 §3).
+type CityLayoutInfo struct {
+	UrbanRadius  int32          `json:"urbanRadius"`
+	SpawnRadius  int32          `json:"spawnRadius"`
+	Center       CityRect       `json:"center"`
+	Slots        []CitySlotInfo `json:"slots"`
+	SpawnOffsets []CityOffset   `json:"spawnOffsets"`
+}
+
+// ExportedCityLayout lee la tabla de huecos con la que el cliente y los bots
+// deducen las huellas. No es la fuente de la geometría (lo es el dominio, en
+// city): un test la compara con él para que las dos no puedan divergir
+// (RN-SCALE-010).
+func ExportedCityLayout() (CityLayoutInfo, error) {
+	data, err := SchemaFile("city-layout.json")
+	if err != nil {
+		return CityLayoutInfo{}, err
+	}
+	var doc struct {
+		Version int            `json:"version"`
+		Layout  CityLayoutInfo `json:"layout"`
+	}
+	if err := json.Unmarshal(data, &doc); err != nil {
+		return CityLayoutInfo{}, fmt.Errorf("city-layout.json malformado: %w", err)
+	}
+	if doc.Version != Version {
+		return CityLayoutInfo{}, fmt.Errorf("city-layout.json declara la versión %d y el servidor habla la %d", doc.Version, Version)
+	}
+	return doc.Layout, nil
+}

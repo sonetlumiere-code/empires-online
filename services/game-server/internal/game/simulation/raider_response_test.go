@@ -19,8 +19,8 @@ import (
 // RN-COMBAT-039 y RN-COMBAT-040). Mundo de newHarness: la ciudad enemiga de
 // conEnemigo en (20,40), con su muralla de (19,39) a (21,41). Los saqueadores
 // del jugador del harness (100, 101, 102) están ya en el anillo norte, en
-// (19,38), (20,38) y (21,38); los guardias del vecino (201, 202), parados justo
-// detrás de ellos, en (19,37) y (20,37), a 3 del centro de su ciudad.
+// (19,36), (20,36) y (21,36); los guardias del vecino (201, 202), parados justo
+// detrás de ellos, en (19,35) y (20,35), a 5 del centro de su ciudad.
 
 // muerteEn es una muerte de un encuentro: quién, a cuántos ms de la orden y
 // quién la causó.
@@ -39,11 +39,11 @@ func encuentroDeSaqueo(t *testing.T, saqueadores, guardias int) (*harness, int64
 	h.maderaDe(ciudad.ID, 5_000)
 	for i := 0; i < saqueadores; i++ {
 		ponerUnidad(h, guerreroID+int64(i), h.playerID, h.cityID, unit.TypeWarrior,
-			world.Tile{X: 19 + int32(i), Y: 38}, 60)
+			world.Tile{X: 19 + int32(i), Y: 36}, 60)
 	}
 	for i := 0; i < guardias; i++ {
 		ponerUnidad(h, guardiaID+int64(i), enemigo, ciudad.ID, unit.TypeWarrior,
-			world.Tile{X: 19 + int32(i), Y: 37}, 60)
+			world.Tile{X: 19 + int32(i), Y: 35}, 60)
 	}
 	for i := 0; i < saqueadores; i++ {
 		h.commands <- simulation.PillageCity{PlayerID: h.playerID, RequestID: uuid.NewString(),
@@ -79,7 +79,7 @@ func TestGoldenTresSaqueadoresGananADosGuardias(t *testing.T) {
 	assert.Equal(t, guerreroID, objetivo)
 
 	h.tick() // los guardias golpean a 100; responden 100 y sus compañeros
-	for i, puesto := range []world.Tile{{X: 19, Y: 38}, {X: 20, Y: 38}, {X: 21, Y: 38}} {
+	for i, puesto := range []world.Tile{{X: 19, Y: 36}, {X: 20, Y: 36}, {X: 21, Y: 36}} {
 		id := guerreroID + int64(i)
 		_, saquea := h.state.Pillaging(id)
 		assert.False(t, saquea, "%d deja de saquear al responder", id)
@@ -102,7 +102,7 @@ func TestGoldenTresSaqueadoresGananADosGuardias(t *testing.T) {
 		id   int64
 		hp   int32
 		tile world.Tile
-	}{{guerreroID + 1, 44, world.Tile{X: 20, Y: 38}}, {guerreroID + 2, 60, world.Tile{X: 21, Y: 38}}} {
+	}{{guerreroID + 1, 44, world.Tile{X: 20, Y: 36}}, {guerreroID + 2, 60, world.Tile{X: 21, Y: 36}}} {
 		u, vive := h.state.Unit(c.id)
 		require.True(t, vive)
 		assert.Equal(t, c.hp, u.HP)
@@ -171,8 +171,8 @@ func TestElSaqueadorDeCaminoRespondeYNoRetomaElSaqueo(t *testing.T) {
 // y, al ganar, vuelve a su puesto IDLE sin seguir derribando.
 func TestElAsediadorRespondeYNoReanudaElAsedio(t *testing.T) {
 	h := newHarness(t)
-	enemigo, ciudad, g := conAsedio(h, world.Tile{X: 20, Y: 38})
-	ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeWarrior, world.Tile{X: 20, Y: 37}, 16)
+	enemigo, ciudad, g := conAsedio(h, world.Tile{X: 20, Y: 36})
+	ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeWarrior, world.Tile{X: 20, Y: 35}, 16)
 
 	h.derribar(guerreroID, casaID)
 	h.tick() // el primer golpe de asedio despierta al guardia
@@ -184,7 +184,7 @@ func TestElAsediadorRespondeYNoReanudaElAsedio(t *testing.T) {
 	assert.False(t, derriba)
 	desde, auto := h.state.Responding(guerreroID)
 	require.True(t, auto)
-	assert.Equal(t, world.Tile{X: 20, Y: 38}, desde)
+	assert.Equal(t, world.Tile{X: 20, Y: 36}, desde)
 
 	require.True(t, h.tickHasta(100, func() bool { _, vive := h.state.Unit(enemigoID); return !vive }))
 	vida, _ := vidaDe(h, casaID)
@@ -192,25 +192,25 @@ func TestElAsediadorRespondeYNoReanudaElAsedio(t *testing.T) {
 	despues, _ := vidaDe(h, casaID)
 	assert.Equal(t, vida, despues, "la casa no recibe más golpes")
 	assert.Equal(t, unit.StatusIdle, g.Status)
-	assert.Equal(t, world.Tile{X: 20, Y: 38}, g.Tile())
+	assert.Equal(t, world.Tile{X: 20, Y: 36}, g.Tile())
 }
 
 // encuentroDeAsedio monta `asediadores` contra `guardias` como
-// encuentroDeSaqueo, pero con la casa de conAsedio en (20,39): los asediadores
-// del jugador (100, 101, 102), en (19,38), (20,38) y (21,38), ya junto a ella;
-// los guardias del vecino (201, 202), en (19,37) y (20,37). Ordena el asedio a
+// encuentroDeSaqueo, pero con la casa de conAsedio en (20,38): los asediadores
+// del jugador (100, 101, 102), en (19,36), (20,36) y (21,36), ya junto a ella;
+// los guardias del vecino (201, 202), en (19,35) y (20,35). Ordena el asedio a
 // todos en el mismo tick y devuelve el harness y el instante de la orden.
 func encuentroDeAsedio(t *testing.T, asediadores, guardias int) (*harness, int64) {
 	t.Helper()
 	h := newHarness(t)
-	enemigo, ciudad, _ := conAsedio(h, world.Tile{X: 19, Y: 38})
+	enemigo, ciudad, _ := conAsedio(h, world.Tile{X: 19, Y: 36})
 	for i := 1; i < asediadores; i++ {
 		ponerUnidad(h, guerreroID+int64(i), h.playerID, h.cityID, unit.TypeWarrior,
-			world.Tile{X: 19 + int32(i), Y: 38}, 60)
+			world.Tile{X: 19 + int32(i), Y: 36}, 60)
 	}
 	for i := 0; i < guardias; i++ {
 		ponerUnidad(h, guardiaID+int64(i), enemigo, ciudad.ID, unit.TypeWarrior,
-			world.Tile{X: 19 + int32(i), Y: 37}, 60)
+			world.Tile{X: 19 + int32(i), Y: 35}, 60)
 	}
 	for i := 0; i < asediadores; i++ {
 		h.commands <- simulation.DemolishBuilding{PlayerID: h.playerID, RequestID: uuid.NewString(),
@@ -239,7 +239,7 @@ func TestElCompaneroQueAsediaAlLadoResponde(t *testing.T) {
 	}
 
 	h.tick() // el guardia golpea a 100; responden 100 y su compañero
-	for i, puesto := range []world.Tile{{X: 19, Y: 38}, {X: 20, Y: 38}} {
+	for i, puesto := range []world.Tile{{X: 19, Y: 36}, {X: 20, Y: 36}} {
 		id := guerreroID + int64(i)
 		_, derriba := h.state.Demolishing(id)
 		assert.False(t, derriba, "%d deja la casa al responder", id)
@@ -275,7 +275,7 @@ func TestGoldenTresAsediadoresGananADosGuardias(t *testing.T) {
 		id   int64
 		hp   int32
 		tile world.Tile
-	}{{guerreroID + 1, 44, world.Tile{X: 20, Y: 38}}, {guerreroID + 2, 60, world.Tile{X: 21, Y: 38}}} {
+	}{{guerreroID + 1, 44, world.Tile{X: 20, Y: 36}}, {guerreroID + 2, 60, world.Tile{X: 21, Y: 36}}} {
 		u, vive := h.state.Unit(c.id)
 		require.True(t, vive)
 		assert.Equal(t, c.hp, u.HP)
@@ -292,8 +292,8 @@ func TestElArieteNoResponde(t *testing.T) {
 	h := newHarness(t)
 	enemigo, ciudad, _ := conAsedio(h, world.Tile{X: 5, Y: 5})
 	conMuralla(h, ciudad, true, 0)
-	ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeWarrior, world.Tile{X: 20, Y: 37}, 60)
-	ponerAriete(h, arieteID, world.Tile{X: 20, Y: 38})
+	ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeWarrior, world.Tile{X: 20, Y: 35}, 60)
+	ponerAriete(h, arieteID, world.Tile{X: 20, Y: 36})
 
 	h.send(h.derribarCon(arieteID, murallaID))
 	require.Empty(t, h.codigos())
@@ -309,7 +309,7 @@ func TestElArieteNoResponde(t *testing.T) {
 // que vuelve a casa cargado camina con una orden del jugador y no responde.
 func TestElSaqueadorQueVuelveCargadoNoResponde(t *testing.T) {
 	h := newHarness(t)
-	enemigo, ciudad, _ := conSaqueo(h, 500, world.Tile{X: 20, Y: 38})
+	enemigo, ciudad, _ := conSaqueo(h, 500, world.Tile{X: 20, Y: 36})
 	h.saquear(guerreroID, ciudad.ID)
 	h.advance(2 * time.Second)
 	h.send(simulation.MoveUnit{PlayerID: h.playerID, RequestID: uuid.NewString(), UnitID: guerreroID,

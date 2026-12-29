@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { v1 } from '@empires-online/protocol';
 
 import {
   EMPTY_MEMORY,
@@ -30,7 +31,7 @@ import {
   unit,
   view,
 } from './fixtures.test-helpers';
-import { PROFILES, colonyProfile } from './profiles';
+import { GUARD_RADIUS, PROFILES, colonyProfile } from './profiles';
 import { createRng } from './random';
 
 const NOW = 1_757_376_000_000;
@@ -95,7 +96,7 @@ describe('reglas 2 y 3: casas y aldeanos', () => {
   it('con la población al tope encarga una casa en el primer hueco', () => {
     const v = view({ city: city({ population: 10, populationLimit: 10, stocks: stocks(30) }) });
     expect(decide(v, constructor, EMPTY_MEMORY, NOW, rng()).commands).toEqual([
-      { key: 'build:HOUSE', type: 'city.build', cityId: 10, building: 'HOUSE', tile: { x: 99, y: 99 } },
+      { key: 'build:HOUSE', type: 'city.build', cityId: 10, building: 'HOUSE', tile: { x: 98, y: 98 } },
     ]);
   });
 
@@ -109,19 +110,19 @@ describe('reglas 2 y 3: casas y aldeanos', () => {
 
   it('el constructor deja libre el hueco del taller y el del mercado; el saqueador, sólo el del taller', () => {
     const seven = [
-      [99, 99],
-      [100, 99],
-      [101, 99],
-      [99, 100],
-      [101, 100],
-      [99, 101],
-      [100, 101],
+      [98, 98],
+      [100, 98],
+      [102, 98],
+      [98, 100],
+      [102, 100],
+      [98, 102],
+      [100, 102],
     ].map(([x, y], i) => building({ id: i + 1, x: x as number, y: y as number }));
     const v = view({ city: city({ population: 40, populationLimit: 40, stocks: stocks(100) }), buildings: seven });
     expect(types(decide(v, constructor, EMPTY_MEMORY, NOW, rng()).commands)).not.toContain('city.build');
     // Desde E29 el saqueador también elabora su bien, así que guarda el hueco del taller.
     expect(types(decide(v, saqueador, EMPTY_MEMORY, NOW, rng()).commands)).not.toContain('city.build');
-    const withWorkshop = { ...v, buildings: [...seven.slice(1), building({ id: 1, type: 'WORKSHOP', x: 99, y: 99 })] };
+    const withWorkshop = { ...v, buildings: [...seven.slice(1), building({ id: 1, type: 'WORKSHOP', x: 98, y: 98 })] };
     expect(types(decide(withWorkshop, saqueador, EMPTY_MEMORY, NOW, rng()).commands)).toContain('city.build');
     expect(types(decide(withWorkshop, constructor, EMPTY_MEMORY, NOW, rng()).commands)).not.toContain('city.build');
   });
@@ -431,12 +432,12 @@ describe('el saqueo', () => {
     const v = view({ ...base, units: warriors, botCities: [botCity({ centerX: far.x })] });
     const { commands, memory } = decide(v, saqueador, EMPTY_MEMORY, NOW, rng(), solo);
     expect(memory.raid?.rally).toEqual({ x: 284, y: 100 });
-    expect(memory.raid?.waypoint).toEqual({ x: 150, y: 100 });
+    expect(memory.raid?.waypoint).toEqual({ x: 152, y: 100 });
     expect(commands).toEqual([
-      { key: 'raid:march:1:150,100', type: 'unit.move', unitId: 1, target: { x: 150, y: 100 } },
-      { key: 'raid:march:2:150,100', type: 'unit.move', unitId: 2, target: { x: 150, y: 100 } },
+      { key: 'raid:march:1:152,100', type: 'unit.move', unitId: 1, target: { x: 152, y: 100 } },
+      { key: 'raid:march:2:152,100', type: 'unit.move', unitId: 2, target: { x: 152, y: 100 } },
     ]);
-    expect(fieldFocus(memory)).toEqual({ x: 150, y: 100 });
+    expect(fieldFocus(memory)).toEqual({ x: 152, y: 100 });
   });
 
   it('un último tramo desplazado lejos en espiral también es el del punto de reunión: no se repite sin fin', () => {
@@ -563,8 +564,21 @@ describe('el saqueo', () => {
 
 describe('ayudantes', () => {
   it('el depósito es el primer tile transitable del anillo, en el orden del servidor', () => {
-    const water = (x: number, y: number) => (x === 102 && y === 100 ? 3 : 0);
-    expect(depositTile(city(), water)).toEqual({ x: 98, y: 100 });
+    const water = (x: number, y: number) => (x === 104 && y === 100 ? 3 : 0);
+    expect(depositTile(city(), () => 0)).toEqual({ x: 104, y: 100 });
+    expect(depositTile(city(), water)).toEqual({ x: 96, y: 100 });
+  });
+
+  it('SPEC-CITY-SCALE: el punto junto a un blanco nunca cae en su bloque, aunque lo de alrededor no se pise', () => {
+    const target = { x: 140, y: 100 };
+    for (const home of [{ x: 100, y: 100 }, { x: 180, y: 130 }, { x: 140, y: 60 }]) {
+      const base = rallyPoint(target, home, v1.CITY_LAYOUT.spawnRadius + 1, () => 0);
+      expect(v1.inUrbanBlock(base.x - target.x, base.y - target.y)).toBe(false);
+      // Con todo a un tile de la base bajo el agua, salvo hacia la ciudad.
+      const water = (x: number, y: number) => (v1.inUrbanBlock(x - target.x, y - target.y) || Math.max(Math.abs(x - base.x), Math.abs(y - base.y)) > 3 ? 0 : 3);
+      const moved = rallyPoint(target, home, v1.CITY_LAYOUT.spawnRadius + 1, water);
+      expect(v1.inUrbanBlock(moved.x - target.x, moved.y - target.y), JSON.stringify(moved)).toBe(false);
+    }
   });
 
   it('un tramo de marcha no pasa de 48 tiles y se desplaza al reintentar', () => {
@@ -654,7 +668,7 @@ describe('RN-BOT-027: la reserva de los arietes (SPEC-BOTS-RAM-STONE §4.1)', ()
         populationLimit: 40,
         stocks: stocks(1_000, stone, { FURS: 30, ...extra }),
       }),
-      buildings: [building({ id: 61, type: 'WORKSHOP', x: 99, y: 99 })],
+      buildings: [building({ id: 61, type: 'WORKSHOP', x: 98, y: 98 })],
       units: army,
     });
 
@@ -694,7 +708,7 @@ describe('la defensa del constructor (SPEC-BOTS-DEFENSE §4)', () => {
   // Sin buscar sitio para fundar: no es lo que se prueba y barre el anillo entero.
   const CALM: Memory = { ...EMPTY_MEMORY, foundNoSite: true, foundSearchAtMs: NOW + 3_600_000 };
   const guard = (id: number, over: Partial<ReturnType<typeof unit>> = {}) =>
-    unit({ id, unitType: 'WARRIOR', hp: 60, maxHp: 60, x: 103, y: 100, ...over });
+    unit({ id, unitType: 'WARRIOR', hp: 60, maxHp: 60, x: 105, y: 100, ...over });
   const castle = (over: Parameters<typeof city>[0] = {}) =>
     city({ era: 'CASTLE_AGE', population: 22, populationLimit: 60, stocks: stocks(5_000, 5_000), ...over });
   const assault = { playerId: OTHER_BOT, unitId: 900, startedAtMs: NOW, endsAtMs: NOW + 900_000 };
@@ -729,8 +743,9 @@ describe('la defensa del constructor (SPEC-BOTS-DEFENSE §4)', () => {
     expect(moves.map((m) => m.unitId)).toEqual([1, 2]);
     for (const m of moves) {
       const d = Math.max(Math.abs(m.target.x - 100), Math.abs(m.target.y - 100));
-      expect(d).toBeGreaterThan(1);
-      expect(d).toBeLessThanOrEqual(4);
+      // Fuera del bloque (3) y del anillo (4), dentro del radio de respuesta (6).
+      expect(d).toBeGreaterThan(v1.CITY_LAYOUT.spawnRadius);
+      expect(d).toBeLessThanOrEqual(GUARD_RADIUS);
     }
     expect(moves[0]?.target).not.toEqual(moves[1]?.target);
   });
@@ -738,8 +753,8 @@ describe('la defensa del constructor (SPEC-BOTS-DEFENSE §4)', () => {
   it('RN-BOT-030: no toca al que está en su puesto, pelea, camina, está guarnecido o es un varado', () => {
     const posted = (u: ReturnType<typeof guard>, memory: Memory = CALM) =>
       decide(view({ city: castle(), units: [u] }), constructor, memory, NOW, rng(), solo).commands.filter((c) => c.key.startsWith('post:'));
-    expect(posted(guard(1, { x: 104, y: 100 }))).toEqual([]);
-    expect(posted(guard(1, { x: 105, y: 100 }))).toHaveLength(1);
+    expect(posted(guard(1, { x: 106, y: 100 }))).toEqual([]);
+    expect(posted(guard(1, { x: 107, y: 100 }))).toHaveLength(1);
     expect(posted(guard(1, { x: 82, status: 'ATTACKING' }))).toEqual([]);
     expect(posted(guard(1, { x: 82, status: 'MOVING' }))).toEqual([]);
     expect(posted(guard(1, { x: 82, garrisonCityId: 10 }))).toEqual([]);
@@ -749,7 +764,7 @@ describe('la defensa del constructor (SPEC-BOTS-DEFENSE §4)', () => {
     expect(posted(guard(1, { x: 82 }), { ...CALM, strays: [stray] })).toEqual([]);
   });
 
-  it('RN-BOT-030: un puesto rechazado se aparta y el guardia va a otro; ni a un edificio ni a lo que no se pisa', () => {
+  it('RN-BOT-030: un puesto rechazado se aparta y el guardia va a otro, nunca a lo que no se pisa', () => {
     const v = view({ city: castle(), units: [guard(1, { x: 82 })] });
     const first = of(decide(v, constructor, CALM, NOW, rng(), solo).commands, 'unit.move')[0];
     if (!first) throw new Error('sin orden de puesto');
@@ -757,10 +772,6 @@ describe('la defensa del constructor (SPEC-BOTS-DEFENSE §4)', () => {
     const second = of(decide(v, constructor, memory, NOW, rng(), solo).commands, 'unit.move')[0];
     expect(second?.unitId).toBe(1);
     expect(second?.target).not.toEqual(first.target);
-    const house = building({ id: 7, x: first.target.x, y: first.target.y });
-    const built = of(decide({ ...v, buildings: [house] }, constructor, CALM, NOW, rng(), solo).commands, 'unit.move')[0];
-    expect(built?.unitId).toBe(1);
-    expect(built?.target).not.toEqual(first.target);
     const water = { ...v, terrainAt: (x: number, y: number) => (x === first.target.x && y === first.target.y ? 3 : 0) };
     const dry = of(decide(water, constructor, CALM, NOW, rng(), solo).commands, 'unit.move')[0];
     expect(dry?.unitId).toBe(1);

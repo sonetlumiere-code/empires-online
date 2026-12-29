@@ -69,7 +69,7 @@ func TestElCierreDelMovimientoLlevaLaPosicionFinal(t *testing.T) {
 	h := newHarness(t)
 	llega, cancela := h.units[0], h.units[1]
 	h.send(simulation.MoveUnit{PlayerID: h.playerID, RequestID: uuid.NewString(),
-		UnitID: llega.ID, Target: world.Tile{X: 14, Y: 10}})
+		UnitID: llega.ID, Target: world.Tile{X: 16, Y: 10}})
 	h.send(simulation.MoveUnit{PlayerID: h.playerID, RequestID: uuid.NewString(),
 		UnitID: cancela.ID, Target: world.Tile{X: 2, Y: 10}})
 	h.advance(1300 * time.Millisecond)
@@ -81,7 +81,7 @@ func TestElCierreDelMovimientoLlevaLaPosicionFinal(t *testing.T) {
 	}
 	require.Contains(t, porUnidad, llega.ID)
 	assert.Equal(t, movement.StatusCompleted, porUnidad[llega.ID].Status)
-	assert.Equal(t, world.Tile{X: 14, Y: 10}, porUnidad[llega.ID].At)
+	assert.Equal(t, world.Tile{X: 16, Y: 10}, porUnidad[llega.ID].At)
 	require.Contains(t, porUnidad, cancela.ID)
 	assert.Equal(t, movement.StatusCancelled, porUnidad[cancela.ID].Status)
 	assert.Equal(t, cancela.Tile(), porUnidad[cancela.ID].At, "donde se detuvo")

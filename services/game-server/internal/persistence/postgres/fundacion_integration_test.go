@@ -479,7 +479,8 @@ func TestElSegundoJugadorNaceAlAlcanceDelPrimero(t *testing.T) {
 		require.NoError(t, err)
 		centro := world.Tile{X: c.CenterX, Y: c.CenterY}
 		// Lo que hace IntroducePlayer en la simulación: la zona urbana bloqueada.
-		w.SetBlocked(centro.X-1, centro.Y-1, centro.X+1, centro.Y+1, true)
+		urbana := city.UrbanRectAt(centro)
+		w.SetBlocked(urbana.MinX, urbana.MinY, urbana.MaxX, urbana.MaxY, true)
 		return centro
 	}
 	primero := centroDe("alcance_uno")

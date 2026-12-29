@@ -224,7 +224,6 @@ func (a *FoundingAPI) Found() http.HandlerFunc {
 			return
 		}
 
-		var site founding.Site
 		hasWood, err := a.hasWood(ctx)
 		if err != nil {
 			a.foundingFailed(ctx, w, err, playerID, req.Username)
@@ -249,7 +248,6 @@ func (a *FoundingAPI) Found() http.HandlerFunc {
 				if err != nil {
 					return postgres.Placement{}, err
 				}
-				site = s
 				return postgres.Placement{
 					Center: s.Center, Spawns: s.Spawns, TerritoryID: a.territoryAt(s.Center),
 				}, nil
@@ -264,10 +262,8 @@ func (a *FoundingAPI) Found() http.HandlerFunc {
 		// El mundo en RAM sólo conoce al jugador DESPUÉS de que la transacción
 		// haya confirmado. Nunca antes (INV-PLAYER-008).
 		a.dispatch(simulation.IntroducePlayer{
-			City:        result.City,
-			Units:       result.Units,
-			BlockedMinX: site.MinX, BlockedMinY: site.MinY,
-			BlockedMaxX: site.MaxX, BlockedMaxY: site.MaxY,
+			City:             result.City,
+			Units:            result.Units,
 			TerritoryControl: result.TerritoryControl,
 		})
 		a.log.Info("jugador fundado", "player_id", playerID, "username", req.Username,

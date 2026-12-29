@@ -37,6 +37,7 @@ import {
   escalarDuracion,
   huecoParaCasa,
   indexarTerreno,
+  juntoALaCiudad,
   esReclamacionDe,
   pactoVigente,
   pasoDeFaccion,
@@ -187,27 +188,31 @@ test('cookieDeSesion devuelve sólo nombre=valor, lo que el navegador reenvía',
 test('elegirBosque toma el bosque más cercano a la ciudad, fuera de su muralla', () => {
   const mapa = new Map([
     ['10,10', FOREST], // el centro: es muralla
-    ['11,9', FOREST], // dentro del 3×3: también
-    ['14,10', FOREST], // a 4
-    ['10,13', FOREST], // a 3, el más cercano
-    ['7,7', FOREST], // a 3, pero de menor y: gana el desempate
-    ['12,10', GRASSLAND],
+    ['13,7', FOREST], // la esquina del bloque de 7 × 7: también
+    ['15,10', FOREST], // a 5
+    ['10,14', FOREST], // a 4, el más cercano
+    ['6,6', FOREST], // a 4, pero de menor y: gana el desempate
+    ['14,10', GRASSLAND],
   ]);
-  assert.deepEqual(elegirBosque(mapa, { centerX: 10, centerY: 10 }), { x: 7, y: 7, d: 3 });
+  assert.deepEqual(elegirBosque(mapa, { centerX: 10, centerY: 10 }), { x: 6, y: 6, d: 4 });
   assert.equal(elegirBosque(new Map([['3,3', GRASSLAND]]), { centerX: 10, centerY: 10 }), null);
   // SPEC-ECON-FOREST: un tile agotado no se elige; uno a medias, sí.
-  assert.deepEqual(elegirBosque(mapa, { centerX: 10, centerY: 10 }, [{ x: 7, y: 7, remaining: 0 }]), { x: 10, y: 13, d: 3 });
-  assert.deepEqual(elegirBosque(mapa, { centerX: 10, centerY: 10 }, [{ x: 7, y: 7, remaining: 40 }]), { x: 7, y: 7, d: 3 });
+  assert.deepEqual(elegirBosque(mapa, { centerX: 10, centerY: 10 }, [{ x: 6, y: 6, remaining: 0 }]), { x: 10, y: 14, d: 4 });
+  assert.deepEqual(elegirBosque(mapa, { centerX: 10, centerY: 10 }, [{ x: 6, y: 6, remaining: 40 }]), { x: 6, y: 6, d: 4 });
 });
 
-test('huecoParaCasa toma el primer tile libre del 3 × 3, fila a fila y sin el centro', () => {
+test('huecoParaCasa toma el ancla del primer hueco libre, fila a fila y sin el centro', () => {
   const ciudad = { centerX: 10, centerY: 10 };
-  assert.deepEqual(huecoParaCasa(ciudad, []), { x: 9, y: 9 });
-  assert.deepEqual(huecoParaCasa(ciudad, [{ x: 9, y: 9 }, { x: 10, y: 9 }]), { x: 11, y: 9 });
+  assert.deepEqual(huecoParaCasa(ciudad, []), { x: 8, y: 8 });
+  assert.deepEqual(huecoParaCasa(ciudad, [{ x: 8, y: 8 }, { x: 10, y: 8 }]), { x: 12, y: 8 });
   const todos = [];
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) todos.push({ x: 10 + dx, y: 10 + dy });
+  for (const dy of [-2, 0, 2]) for (const dx of [-2, 0, 2]) if (dx || dy) todos.push({ x: 10 + dx, y: 10 + dy });
   assert.equal(huecoParaCasa(ciudad, todos), null);
-  assert.deepEqual(huecoParaCasa(ciudad, todos.slice(0, 4)), { x: 11, y: 10 }, 'el centro nunca es un hueco');
+  assert.deepEqual(huecoParaCasa(ciudad, todos.slice(0, 4)), { x: 12, y: 10 }, 'el centro nunca es un hueco');
+});
+
+test('juntoALaCiudad queda fuera del bloque y de su anillo (SPEC-CITY-SCALE)', () => {
+  assert.deepEqual(juntoALaCiudad({ centerX: 10, centerY: 10 }), { x: 10, y: 17 });
 });
 
 test('elegirColina toma la colina más cercana a la ciudad y salta las agotadas (SPEC-ECON-STONE)', () => {
@@ -569,7 +574,7 @@ test('sitioParaFundar: transitable, lejos de los centros, con bosque y en territ
   const conAgua = new Map(terreno);
   for (let y = 30; y <= 50; y++) for (let x = 30; x <= 43; x++) conAgua.set(`${x},${y}`, WATER);
   const s2 = sitioParaFundar(conAgua, [capital], libre, capital);
-  assert.ok(!s2 || s2.x >= 47, 'nunca con agua en su 7 × 7');
+  assert.ok(!s2 || s2.x >= 48, 'nunca con agua en su 9 × 9');
 });
 
 test('ciudadTomada: la del vencedor con ese id, en el centro de la caída, con su nombre y su era', () => {

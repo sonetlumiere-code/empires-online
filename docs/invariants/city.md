@@ -1006,6 +1006,45 @@ una defensa que la regla no le da.
 
 ---
 
+<a id="inv-city-027"></a>
+## INV-CITY-027 — Dos edificios en pie no comparten ningún tile, y ninguno sale del bloque de su ciudad
+
+| Campo | Valor |
+|---|---|
+| Severidad | ALTO |
+| Aplicación | DB, DOMAIN, TEST |
+| Milestone | E48 |
+| Política ante violación | El encargo se rechaza como un sitio inválido; la base rechaza dos edificios en pie con la misma ancla |
+| Cobertura | **Cubierto** por `TestDosEdificiosEnPieNoComparteNingunTile` y `TestSoloSeConstruyeEnElAnclaDeUnHueco` (dominio), `TestLosNueveHuecosParticionanElBloque` (dominio) y `TestLaMigracionDeEscalaLlevaCadaEdificioASuAncla` (integración) |
+
+**Enunciado.** Cada edificio en pie ocupa un hueco del bloque urbano de su ciudad, entero y sólo ése: dos edificios en
+pie no tienen ningún tile en común, y ningún tile de un edificio queda fuera del bloque. La muralla, que pertenece al
+tile del centro, es la única excepción: comparte el hueco central con el centro urbano.
+
+**Razón.** Con un edificio por tile bastaba el índice único de `buildings (x, y)`. Con huecos de varios tiles
+([ADR-055](../decisions/ADR-055-city-footprint-and-slots.md)), el índice sólo protege el ancla: dos anclas distintas
+podrían dar huellas que se pisan si se aceptara cualquier tile como ancla.
+
+**Cómo se garantiza.**
+
+- `DOMAIN` — sólo se acepta un encargo en el ancla de un hueco libre (`RN-SCALE-003`), y los nueve huecos son disjuntos y
+  cubren el bloque (`RN-SCALE-002`).
+- `DB` — el índice único `buildings_unique_tile` sigue impidiendo dos edificios en pie con la misma ancla.
+
+**Cómo se verifica.** `TestDosEdificiosEnPieNoComparteNingunTile` (los ocho huecos llenos no comparten tile y ninguno
+sale del bloque), `TestSoloSeConstruyeEnElAnclaDeUnHueco` (el resto del hueco, el centro y el anillo se rechazan),
+`TestLosNueveHuecosParticionanElBloque` (los nueve huecos son disjuntos y cubren el 7 × 7) y, en la base,
+`TestLaMigracionDeEscalaLlevaCadaEdificioASuAncla` (dos ciudades con sus ocho huecos, ida y vuelta con el índice único
+puesto). **Verificado por mutación** (2026-12-24), tres veces: con `CanPlace` aceptando tiles del hueco central que no
+son ancla caen los dos primeros; con los huecos de los lados ensanchados hasta pisar los de las esquinas (`slotSpan`)
+caen el tercero, el primero y el contraste con la tabla del protocolo (`TestLaTablaDeHuecosEsLaDelDominio`); y sin
+`buildings_unique_tile` en la base de tests cae el de la migración.
+
+**Violación en runtime.** El encargo se rechaza y no deja estado; una fila que lo incumpliera al cargar se registra y no
+impide el arranque.
+
+---
+
 ## Trazabilidad
 
 | Invariante | Componente propietario | Relacionado con |
@@ -1036,3 +1075,4 @@ una defensa que la regla no le da.
 | INV-CITY-024 | `internal/persistence/postgres`, `internal/game/simulation` | [INV-CITY-023](#inv-city-023), [ADR-052](../decisions/ADR-052-city-taken.md) |
 | INV-CITY-025 | `internal/domain/city`, `internal/persistence/postgres` | [INV-CITY-022](#inv-city-022), [INV-CITY-024](#inv-city-024) |
 | INV-CITY-026 | `internal/game/simulation` | [INV-CITY-021](#inv-city-021), [ADR-053](../decisions/ADR-053-wall-does-not-break-assault.md) |
+| INV-CITY-027 | `internal/domain/building`, `internal/domain/city`, `internal/persistence/postgres` | [INV-CITY-008](#inv-city-008), [ADR-055](../decisions/ADR-055-city-footprint-and-slots.md) |

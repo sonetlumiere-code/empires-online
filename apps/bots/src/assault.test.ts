@@ -251,7 +251,7 @@ describe('el asalto reunido (SPEC-BOTS-ASSAULT §4.3, §4.4)', () => {
     ]);
     expect(memory.raid?.stage).toBe('breach');
 
-    // Con los arietes golpeando, la escolta se acerca al anillo (a 3 tiles, en el lado de la reunión).
+    // Con los arietes golpeando, la escolta se acerca al anillo (a 5 tiles, en el lado de la reunión).
     const busy = view({
       city: ironCity(),
       units: [...atRally, ram(5, { status: 'ATTACKING' }), ram(6, { status: 'ATTACKING' })],
@@ -260,8 +260,8 @@ describe('el asalto reunido (SPEC-BOTS-ASSAULT §4.3, §4.4)', () => {
     });
     const next = decide(busy, saqueador, withRaid(assaultRaid()), NOW + 2_000, rng(), solo);
     expect(next.commands).toEqual([
-      { key: 'assault:escort:1', type: 'unit.move', unitId: 1, target: { x: 137, y: 100 } },
-      { key: 'assault:escort:2', type: 'unit.move', unitId: 2, target: { x: 137, y: 100 } },
+      { key: 'assault:escort:1', type: 'unit.move', unitId: 1, target: { x: 135, y: 100 } },
+      { key: 'assault:escort:2', type: 'unit.move', unitId: 2, target: { x: 135, y: 100 } },
     ]);
     expectRamsOnlyMoveOrDemolish([...commands, ...next.commands]);
   });
@@ -279,7 +279,7 @@ describe('el asalto reunido (SPEC-BOTS-ASSAULT §4.3, §4.4)', () => {
     const { commands, memory } = decide(v, saqueador, withRaid(assaultRaid()), NOW, rng(), solo);
     expect(commands).toEqual([
       { key: 'assault:plant:1', type: 'unit.assault', unitId: 1, cityId: 20 },
-      { key: 'assault:escort:4', type: 'unit.move', unitId: 4, target: { x: 137, y: 100 } },
+      { key: 'assault:escort:4', type: 'unit.move', unitId: 4, target: { x: 135, y: 100 } },
     ]);
     expect(memory.raid).toMatchObject({ stage: 'plant', holder: 1 });
   });

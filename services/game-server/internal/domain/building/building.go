@@ -1,9 +1,9 @@
 // Package building modela los edificios de una ciudad.
 //
-// En el primer slice de economía hay uno, la casa, y vive dentro de la zona
-// urbana 3×3: no toca el pathfinding, porque esa zona ya es muralla en la capa
-// de ocupación. Es dominio puro: decide si se puede construir y qué aporta, sin
-// escribir ni conocer el protocolo.
+// Cada uno ocupa un hueco de la zona urbana de su ciudad (SPEC-CITY-SCALE): no
+// toca el pathfinding, porque esa zona ya es muralla en la capa de ocupación. Es
+// dominio puro: decide si se puede construir y qué aporta, sin escribir ni
+// conocer el protocolo.
 //
 // Spec: ../../../../../docs/specs/economy-wood.md §4.3.
 package building
@@ -80,7 +80,8 @@ type Definition struct {
 	AtCenter bool
 	// AttackDamage, AttackIntervalMs y AttackRange son su perfil de disparo,
 	// si lo tiene (SPEC-CASTLE-AGE §4.3, ADR-044 §1): el daño de un golpe, el
-	// intervalo entre golpes y el alcance en Chebyshev desde su tile.
+	// intervalo entre golpes y el alcance en Chebyshev desde su hueco
+	// (RN-SCALE-007).
 	AttackDamage     int32
 	AttackIntervalMs int64
 	AttackRange      int32
@@ -115,7 +116,10 @@ var catalog = map[Type]Definition{
 		UniquePerCity: true,
 	},
 	// SPEC-CASTLE-AGE Q4 y Q5: pide Castillos, es único, no da población,
-	// aguanta 1 000 y golpea 10 cada 2 s a 5 tiles.
+	// aguanta 1 000 y golpea 10 cada 2 s. Su alcance es 8 desde E48
+	// (SPEC-CITY-SCALE Q4 y Q9): lo justo para cubrir desde cualquier hueco a quien
+	// asedia su ciudad desde tres tiles, el alcance del arquero a caballo, por el
+	// lado contrario.
 	TypeCastle: {
 		Type: TypeCastle,
 		Costs: economy.Costs{
@@ -128,7 +132,7 @@ var catalog = map[Type]Definition{
 		UniquePerCity:    true,
 		AttackDamage:     10,
 		AttackIntervalMs: 2_000,
-		AttackRange:      5,
+		AttackRange:      8,
 	},
 	// SPEC-MARKETS Q3: pide Bronce, es único, no da población y aguanta 200,
 	// como el taller.
@@ -186,16 +190,33 @@ func Lookup(t Type) (Definition, error) {
 
 // Building es un edificio del mundo.
 type Building struct {
-	ID            int64
-	CityID        int64
-	Type          Type
+	ID     int64
+	CityID int64
+	Type   Type
+	// X e Y son el ancla de su hueco (RN-SCALE-003); la muralla lleva el tile
+	// del centro.
 	X, Y          int32
 	Status        Status
 	CompletesAtMs int64
 }
 
-// Tile devuelve el tile que ocupa.
+// Tile devuelve el ancla de su hueco, que es su identidad en el mapa: lo que
+// ocupa lo dice Footprint.
 func (b *Building) Tile() world.Tile { return world.Tile{X: b.X, Y: b.Y} }
+
+// Footprint es su huella, a la que se mide toda distancia a él (RN-SCALE-004):
+// su hueco entero, y para la muralla, que rodea la ciudad, el bloque urbano
+// aunque su fila esté en el tile del centro. Una fila cuyo tile no es un ancla
+// de la ciudad, que ningún encargo escribe (INV-CITY-027), ocupa sólo ese tile.
+func (b *Building) Footprint(c *city.City) world.Rect {
+	if b.Type == TypeWall {
+		return c.UrbanRect()
+	}
+	if s, ok := c.SlotAt(b.Tile()); ok {
+		return s.Rect
+	}
+	return world.RectAround(b.Tile(), 0)
+}
 
 // IsComplete indica si ya aporta su bono.
 func (b *Building) IsComplete() bool { return b.Status == StatusComplete }
@@ -241,10 +262,11 @@ func (b *Building) Validate() error {
 	return nil
 }
 
-// CanPlace aplica la parte de RN-ECON-007 que depende del sitio: el tile está
-// dentro de la zona urbana 3×3 de la ciudad, no es su centro y no tiene ya un
-// edificio. `occupied` dice si un tile ya tiene edificio, confirmado o
-// encargado.
+// CanPlace aplica la parte de RN-ECON-007 que depende del sitio: el tile es el
+// ancla de uno de los ocho huecos de la ciudad y no tiene ya un edificio
+// (RN-SCALE-003). Aceptar sólo anclas es lo que impide que dos edificios se
+// pisen (INV-CITY-027). `occupied` dice si un ancla ya tiene edificio,
+// confirmado o encargado.
 func CanPlace(c *city.City, t world.Tile, occupied func(world.Tile) bool) error {
 	if c == nil {
 		return ErrCityNotFound
@@ -254,6 +276,9 @@ func CanPlace(c *city.City, t world.Tile, occupied func(world.Tile) bool) error 
 	}
 	if t == c.Center() {
 		return fmt.Errorf("%w: el centro es del Centro Urbano", ErrInvalidSite)
+	}
+	if _, ok := c.SlotAt(t); !ok {
+		return fmt.Errorf("%w: %s no es el ancla de un hueco", ErrInvalidSite, t)
 	}
 	if occupied != nil && occupied(t) {
 		return fmt.Errorf("%w: %s ya tiene un edificio", ErrInvalidSite, t)

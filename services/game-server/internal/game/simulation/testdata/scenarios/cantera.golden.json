@@ -10,63 +10,53 @@
           "movementId": 1,
           "path": [
             {
-              "x": 12,
+              "x": 14,
               "y": 10,
               "tMs": 0
             },
             {
-              "x": 13,
+              "x": 15,
               "y": 10,
               "tMs": 600
             },
             {
-              "x": 14,
+              "x": 16,
               "y": 10,
               "tMs": 1200
             },
             {
-              "x": 15,
+              "x": 17,
               "y": 10,
               "tMs": 1800
             },
             {
-              "x": 16,
+              "x": 18,
               "y": 10,
               "tMs": 2400
             },
             {
-              "x": 17,
+              "x": 19,
               "y": 10,
               "tMs": 3000
             },
             {
-              "x": 18,
+              "x": 20,
               "y": 10,
               "tMs": 3600
             },
             {
-              "x": 19,
+              "x": 21,
               "y": 10,
               "tMs": 4200
             },
             {
-              "x": 20,
-              "y": 10,
-              "tMs": 4800
-            },
-            {
-              "x": 21,
-              "y": 10,
-              "tMs": 5400
-            },
-            {
               "x": 22,
               "y": 10,
-              "tMs": 6480
+              "tMs": 5280
             }
           ],
           "startTimeMs": 1757376000000,
-          "arrivalTimeMs": 1757376006480,
+          "arrivalTimeMs": 1757376005280,
           "target": {
             "x": 22,
             "y": 10
@@ -80,7 +70,7 @@
       "type": "entity.update",
       "payload": {
         "id": 1,
-        "x": 13,
+        "x": 15,
         "y": 10
       }
     },
@@ -90,7 +80,7 @@
       "type": "entity.update",
       "payload": {
         "id": 1,
-        "x": 14,
+        "x": 16,
         "y": 10
       }
     },
@@ -100,7 +90,7 @@
       "type": "entity.update",
       "payload": {
         "id": 1,
-        "x": 15,
+        "x": 17,
         "y": 10
       }
     },
@@ -110,7 +100,7 @@
       "type": "entity.update",
       "payload": {
         "id": 1,
-        "x": 16,
+        "x": 18,
         "y": 10
       }
     },
@@ -120,7 +110,7 @@
       "type": "entity.update",
       "payload": {
         "id": 1,
-        "x": 17,
+        "x": 19,
         "y": 10
       }
     },
@@ -130,7 +120,7 @@
       "type": "entity.update",
       "payload": {
         "id": 1,
-        "x": 18,
+        "x": 20,
         "y": 10
       }
     },
@@ -140,32 +130,12 @@
       "type": "entity.update",
       "payload": {
         "id": 1,
-        "x": 19,
-        "y": 10
-      }
-    },
-    {
-      "tick": 48,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 20,
-        "y": 10
-      }
-    },
-    {
-      "tick": 54,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
         "x": 21,
         "y": 10
       }
     },
     {
-      "tick": 65,
+      "tick": 53,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -175,7 +145,7 @@
       }
     },
     {
-      "tick": 65,
+      "tick": 53,
       "to": "chunk 0,0",
       "type": "unit.movement.completed",
       "payload": {
@@ -188,7 +158,7 @@
       }
     },
     {
-      "tick": 65,
+      "tick": 53,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -197,18 +167,18 @@
       }
     },
     {
-      "tick": 165,
+      "tick": 153,
       "to": "chunk 0,0",
       "type": "hill.update",
       "payload": {
         "x": 22,
         "y": 10,
         "remaining": 15,
-        "regrowsAtMs": 1757462416480
+        "regrowsAtMs": 1757462415280
       }
     },
     {
-      "tick": 165,
+      "tick": 153,
       "to": "chunk 0,0",
       "type": "unit.movement.started",
       "payload": {
@@ -260,29 +230,19 @@
               "x": 14,
               "y": 10,
               "tMs": 4800
-            },
-            {
-              "x": 13,
-              "y": 10,
-              "tMs": 5400
-            },
-            {
-              "x": 12,
-              "y": 10,
-              "tMs": 6000
             }
           ],
-          "startTimeMs": 1757376016480,
-          "arrivalTimeMs": 1757376022480,
+          "startTimeMs": 1757376015280,
+          "arrivalTimeMs": 1757376020080,
           "target": {
-            "x": 12,
+            "x": 14,
             "y": 10
           }
         }
       }
     },
     {
-      "tick": 165,
+      "tick": 153,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -292,7 +252,7 @@
       }
     },
     {
-      "tick": 171,
+      "tick": 159,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -302,7 +262,7 @@
       }
     },
     {
-      "tick": 177,
+      "tick": 165,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -312,7 +272,7 @@
       }
     },
     {
-      "tick": 183,
+      "tick": 171,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -322,7 +282,7 @@
       }
     },
     {
-      "tick": 189,
+      "tick": 177,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -332,7 +292,7 @@
       }
     },
     {
-      "tick": 195,
+      "tick": 183,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -342,13 +302,135 @@
       }
     },
     {
-      "tick": 201,
+      "tick": 189,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
         "id": 1,
         "x": 16,
         "y": 10
+      }
+    },
+    {
+      "tick": 195,
+      "to": "chunk 0,0",
+      "type": "entity.update",
+      "payload": {
+        "id": 1,
+        "x": 15,
+        "y": 10
+      }
+    },
+    {
+      "tick": 201,
+      "to": "chunk 0,0",
+      "type": "entity.update",
+      "payload": {
+        "id": 1,
+        "x": 14,
+        "y": 10
+      }
+    },
+    {
+      "tick": 201,
+      "to": "chunk 0,0",
+      "type": "unit.movement.completed",
+      "payload": {
+        "unitId": 1,
+        "movementId": 2,
+        "finalPosition": {
+          "x": 14,
+          "y": 10
+        }
+      }
+    },
+    {
+      "tick": 201,
+      "to": "chunk 0,0",
+      "type": "city.update",
+      "payload": {
+        "id": 1,
+        "stocks": {
+          "WOOD": 400,
+          "STONE": 185,
+          "WINE": 0,
+          "SILK": 0,
+          "SPICES": 0,
+          "FURS": 0
+        }
+      }
+    },
+    {
+      "tick": 201,
+      "to": "chunk 0,0",
+      "type": "entity.update",
+      "payload": {
+        "id": 1,
+        "carrying": 0
+      }
+    },
+    {
+      "tick": 201,
+      "to": "chunk 0,0",
+      "type": "unit.movement.started",
+      "payload": {
+        "unitId": 1,
+        "movement": {
+          "movementId": 3,
+          "path": [
+            {
+              "x": 14,
+              "y": 10,
+              "tMs": 0
+            },
+            {
+              "x": 15,
+              "y": 10,
+              "tMs": 600
+            },
+            {
+              "x": 16,
+              "y": 10,
+              "tMs": 1200
+            },
+            {
+              "x": 17,
+              "y": 10,
+              "tMs": 1800
+            },
+            {
+              "x": 18,
+              "y": 10,
+              "tMs": 2400
+            },
+            {
+              "x": 19,
+              "y": 10,
+              "tMs": 3000
+            },
+            {
+              "x": 20,
+              "y": 10,
+              "tMs": 3600
+            },
+            {
+              "x": 21,
+              "y": 10,
+              "tMs": 4200
+            },
+            {
+              "x": 22,
+              "y": 10,
+              "tMs": 5280
+            }
+          ],
+          "startTimeMs": 1757376020080,
+          "arrivalTimeMs": 1757376025360,
+          "target": {
+            "x": 22,
+            "y": 10
+          }
+        }
       }
     },
     {
@@ -367,7 +449,7 @@
       "type": "entity.update",
       "payload": {
         "id": 1,
-        "x": 14,
+        "x": 16,
         "y": 10
       }
     },
@@ -377,184 +459,12 @@
       "type": "entity.update",
       "payload": {
         "id": 1,
-        "x": 13,
-        "y": 10
-      }
-    },
-    {
-      "tick": 225,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 12,
-        "y": 10
-      }
-    },
-    {
-      "tick": 225,
-      "to": "chunk 0,0",
-      "type": "unit.movement.completed",
-      "payload": {
-        "unitId": 1,
-        "movementId": 2,
-        "finalPosition": {
-          "x": 12,
-          "y": 10
-        }
-      }
-    },
-    {
-      "tick": 225,
-      "to": "chunk 0,0",
-      "type": "city.update",
-      "payload": {
-        "id": 1,
-        "stocks": {
-          "WOOD": 400,
-          "STONE": 185,
-          "WINE": 0,
-          "SILK": 0,
-          "SPICES": 0,
-          "FURS": 0
-        }
-      }
-    },
-    {
-      "tick": 225,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "carrying": 0
-      }
-    },
-    {
-      "tick": 225,
-      "to": "chunk 0,0",
-      "type": "unit.movement.started",
-      "payload": {
-        "unitId": 1,
-        "movement": {
-          "movementId": 3,
-          "path": [
-            {
-              "x": 12,
-              "y": 10,
-              "tMs": 0
-            },
-            {
-              "x": 13,
-              "y": 10,
-              "tMs": 600
-            },
-            {
-              "x": 14,
-              "y": 10,
-              "tMs": 1200
-            },
-            {
-              "x": 15,
-              "y": 10,
-              "tMs": 1800
-            },
-            {
-              "x": 16,
-              "y": 10,
-              "tMs": 2400
-            },
-            {
-              "x": 17,
-              "y": 10,
-              "tMs": 3000
-            },
-            {
-              "x": 18,
-              "y": 10,
-              "tMs": 3600
-            },
-            {
-              "x": 19,
-              "y": 10,
-              "tMs": 4200
-            },
-            {
-              "x": 20,
-              "y": 10,
-              "tMs": 4800
-            },
-            {
-              "x": 21,
-              "y": 10,
-              "tMs": 5400
-            },
-            {
-              "x": 22,
-              "y": 10,
-              "tMs": 6480
-            }
-          ],
-          "startTimeMs": 1757376022480,
-          "arrivalTimeMs": 1757376028960,
-          "target": {
-            "x": 22,
-            "y": 10
-          }
-        }
-      }
-    },
-    {
-      "tick": 231,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 13,
-        "y": 10
-      }
-    },
-    {
-      "tick": 237,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 14,
-        "y": 10
-      }
-    },
-    {
-      "tick": 243,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 15,
-        "y": 10
-      }
-    },
-    {
-      "tick": 249,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 16,
-        "y": 10
-      }
-    },
-    {
-      "tick": 255,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
         "x": 17,
         "y": 10
       }
     },
     {
-      "tick": 261,
+      "tick": 225,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -564,7 +474,7 @@
       }
     },
     {
-      "tick": 267,
+      "tick": 231,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -574,7 +484,7 @@
       }
     },
     {
-      "tick": 273,
+      "tick": 237,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -584,7 +494,7 @@
       }
     },
     {
-      "tick": 279,
+      "tick": 243,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -594,7 +504,7 @@
       }
     },
     {
-      "tick": 290,
+      "tick": 254,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -604,7 +514,7 @@
       }
     },
     {
-      "tick": 290,
+      "tick": 254,
       "to": "chunk 0,0",
       "type": "unit.movement.completed",
       "payload": {
@@ -617,7 +527,7 @@
       }
     },
     {
-      "tick": 290,
+      "tick": 254,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -626,18 +536,18 @@
       }
     },
     {
-      "tick": 390,
+      "tick": 354,
       "to": "chunk 0,0",
       "type": "hill.update",
       "payload": {
         "x": 22,
         "y": 10,
         "remaining": 5,
-        "regrowsAtMs": 1757462438960
+        "regrowsAtMs": 1757462435360
       }
     },
     {
-      "tick": 390,
+      "tick": 354,
       "to": "chunk 0,0",
       "type": "unit.movement.started",
       "payload": {
@@ -689,29 +599,19 @@
               "x": 14,
               "y": 10,
               "tMs": 4800
-            },
-            {
-              "x": 13,
-              "y": 10,
-              "tMs": 5400
-            },
-            {
-              "x": 12,
-              "y": 10,
-              "tMs": 6000
             }
           ],
-          "startTimeMs": 1757376038960,
-          "arrivalTimeMs": 1757376044960,
+          "startTimeMs": 1757376035360,
+          "arrivalTimeMs": 1757376040160,
           "target": {
-            "x": 12,
+            "x": 14,
             "y": 10
           }
         }
       }
     },
     {
-      "tick": 390,
+      "tick": 354,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -721,7 +621,7 @@
       }
     },
     {
-      "tick": 396,
+      "tick": 360,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -731,7 +631,7 @@
       }
     },
     {
-      "tick": 402,
+      "tick": 366,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -741,7 +641,7 @@
       }
     },
     {
-      "tick": 408,
+      "tick": 372,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -751,12 +651,174 @@
       }
     },
     {
-      "tick": 414,
+      "tick": 378,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
         "id": 1,
         "x": 18,
+        "y": 10
+      }
+    },
+    {
+      "tick": 384,
+      "to": "chunk 0,0",
+      "type": "entity.update",
+      "payload": {
+        "id": 1,
+        "x": 17,
+        "y": 10
+      }
+    },
+    {
+      "tick": 390,
+      "to": "chunk 0,0",
+      "type": "entity.update",
+      "payload": {
+        "id": 1,
+        "x": 16,
+        "y": 10
+      }
+    },
+    {
+      "tick": 396,
+      "to": "chunk 0,0",
+      "type": "entity.update",
+      "payload": {
+        "id": 1,
+        "x": 15,
+        "y": 10
+      }
+    },
+    {
+      "tick": 402,
+      "to": "chunk 0,0",
+      "type": "entity.update",
+      "payload": {
+        "id": 1,
+        "x": 14,
+        "y": 10
+      }
+    },
+    {
+      "tick": 402,
+      "to": "chunk 0,0",
+      "type": "unit.movement.completed",
+      "payload": {
+        "unitId": 1,
+        "movementId": 4,
+        "finalPosition": {
+          "x": 14,
+          "y": 10
+        }
+      }
+    },
+    {
+      "tick": 402,
+      "to": "chunk 0,0",
+      "type": "city.update",
+      "payload": {
+        "id": 1,
+        "stocks": {
+          "WOOD": 400,
+          "STONE": 195,
+          "WINE": 0,
+          "SILK": 0,
+          "SPICES": 0,
+          "FURS": 0
+        }
+      }
+    },
+    {
+      "tick": 402,
+      "to": "chunk 0,0",
+      "type": "entity.update",
+      "payload": {
+        "id": 1,
+        "carrying": 0
+      }
+    },
+    {
+      "tick": 402,
+      "to": "chunk 0,0",
+      "type": "unit.movement.started",
+      "payload": {
+        "unitId": 1,
+        "movement": {
+          "movementId": 5,
+          "path": [
+            {
+              "x": 14,
+              "y": 10,
+              "tMs": 0
+            },
+            {
+              "x": 15,
+              "y": 10,
+              "tMs": 600
+            },
+            {
+              "x": 16,
+              "y": 10,
+              "tMs": 1200
+            },
+            {
+              "x": 17,
+              "y": 10,
+              "tMs": 1800
+            },
+            {
+              "x": 18,
+              "y": 10,
+              "tMs": 2400
+            },
+            {
+              "x": 19,
+              "y": 10,
+              "tMs": 3000
+            },
+            {
+              "x": 20,
+              "y": 10,
+              "tMs": 3600
+            },
+            {
+              "x": 21,
+              "y": 10,
+              "tMs": 4200
+            },
+            {
+              "x": 22,
+              "y": 10,
+              "tMs": 5280
+            }
+          ],
+          "startTimeMs": 1757376040160,
+          "arrivalTimeMs": 1757376045440,
+          "target": {
+            "x": 22,
+            "y": 10
+          }
+        }
+      }
+    },
+    {
+      "tick": 408,
+      "to": "chunk 0,0",
+      "type": "entity.update",
+      "payload": {
+        "id": 1,
+        "x": 15,
+        "y": 10
+      }
+    },
+    {
+      "tick": 414,
+      "to": "chunk 0,0",
+      "type": "entity.update",
+      "payload": {
+        "id": 1,
+        "x": 16,
         "y": 10
       }
     },
@@ -776,7 +838,7 @@
       "type": "entity.update",
       "payload": {
         "id": 1,
-        "x": 16,
+        "x": 18,
         "y": 10
       }
     },
@@ -786,7 +848,7 @@
       "type": "entity.update",
       "payload": {
         "id": 1,
-        "x": 15,
+        "x": 19,
         "y": 10
       }
     },
@@ -796,7 +858,7 @@
       "type": "entity.update",
       "payload": {
         "id": 1,
-        "x": 14,
+        "x": 20,
         "y": 10
       }
     },
@@ -806,224 +868,12 @@
       "type": "entity.update",
       "payload": {
         "id": 1,
-        "x": 13,
-        "y": 10
-      }
-    },
-    {
-      "tick": 450,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 12,
-        "y": 10
-      }
-    },
-    {
-      "tick": 450,
-      "to": "chunk 0,0",
-      "type": "unit.movement.completed",
-      "payload": {
-        "unitId": 1,
-        "movementId": 4,
-        "finalPosition": {
-          "x": 12,
-          "y": 10
-        }
-      }
-    },
-    {
-      "tick": 450,
-      "to": "chunk 0,0",
-      "type": "city.update",
-      "payload": {
-        "id": 1,
-        "stocks": {
-          "WOOD": 400,
-          "STONE": 195,
-          "WINE": 0,
-          "SILK": 0,
-          "SPICES": 0,
-          "FURS": 0
-        }
-      }
-    },
-    {
-      "tick": 450,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "carrying": 0
-      }
-    },
-    {
-      "tick": 450,
-      "to": "chunk 0,0",
-      "type": "unit.movement.started",
-      "payload": {
-        "unitId": 1,
-        "movement": {
-          "movementId": 5,
-          "path": [
-            {
-              "x": 12,
-              "y": 10,
-              "tMs": 0
-            },
-            {
-              "x": 13,
-              "y": 10,
-              "tMs": 600
-            },
-            {
-              "x": 14,
-              "y": 10,
-              "tMs": 1200
-            },
-            {
-              "x": 15,
-              "y": 10,
-              "tMs": 1800
-            },
-            {
-              "x": 16,
-              "y": 10,
-              "tMs": 2400
-            },
-            {
-              "x": 17,
-              "y": 10,
-              "tMs": 3000
-            },
-            {
-              "x": 18,
-              "y": 10,
-              "tMs": 3600
-            },
-            {
-              "x": 19,
-              "y": 10,
-              "tMs": 4200
-            },
-            {
-              "x": 20,
-              "y": 10,
-              "tMs": 4800
-            },
-            {
-              "x": 21,
-              "y": 10,
-              "tMs": 5400
-            },
-            {
-              "x": 22,
-              "y": 10,
-              "tMs": 6480
-            }
-          ],
-          "startTimeMs": 1757376044960,
-          "arrivalTimeMs": 1757376051440,
-          "target": {
-            "x": 22,
-            "y": 10
-          }
-        }
-      }
-    },
-    {
-      "tick": 456,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 13,
-        "y": 10
-      }
-    },
-    {
-      "tick": 462,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 14,
-        "y": 10
-      }
-    },
-    {
-      "tick": 468,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 15,
-        "y": 10
-      }
-    },
-    {
-      "tick": 474,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 16,
-        "y": 10
-      }
-    },
-    {
-      "tick": 480,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 17,
-        "y": 10
-      }
-    },
-    {
-      "tick": 486,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 18,
-        "y": 10
-      }
-    },
-    {
-      "tick": 492,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 19,
-        "y": 10
-      }
-    },
-    {
-      "tick": 498,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 20,
-        "y": 10
-      }
-    },
-    {
-      "tick": 504,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
         "x": 21,
         "y": 10
       }
     },
     {
-      "tick": 515,
+      "tick": 455,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -1033,7 +883,7 @@
       }
     },
     {
-      "tick": 515,
+      "tick": 455,
       "to": "chunk 0,0",
       "type": "unit.movement.completed",
       "payload": {
@@ -1046,7 +896,7 @@
       }
     },
     {
-      "tick": 515,
+      "tick": 455,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -1055,18 +905,18 @@
       }
     },
     {
-      "tick": 615,
+      "tick": 555,
       "to": "chunk 0,0",
       "type": "hill.update",
       "payload": {
         "x": 22,
         "y": 10,
         "remaining": 0,
-        "regrowsAtMs": 1757462461440
+        "regrowsAtMs": 1757462455440
       }
     },
     {
-      "tick": 615,
+      "tick": 555,
       "to": "chunk 0,0",
       "type": "unit.movement.started",
       "payload": {
@@ -1118,29 +968,19 @@
               "x": 14,
               "y": 10,
               "tMs": 4800
-            },
-            {
-              "x": 13,
-              "y": 10,
-              "tMs": 5400
-            },
-            {
-              "x": 12,
-              "y": 10,
-              "tMs": 6000
             }
           ],
-          "startTimeMs": 1757376061440,
-          "arrivalTimeMs": 1757376067440,
+          "startTimeMs": 1757376055440,
+          "arrivalTimeMs": 1757376060240,
           "target": {
-            "x": 12,
+            "x": 14,
             "y": 10
           }
         }
       }
     },
     {
-      "tick": 615,
+      "tick": 555,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -1150,7 +990,7 @@
       }
     },
     {
-      "tick": 621,
+      "tick": 561,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -1160,12 +1000,214 @@
       }
     },
     {
-      "tick": 627,
+      "tick": 567,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
         "id": 1,
         "x": 20,
+        "y": 10
+      }
+    },
+    {
+      "tick": 573,
+      "to": "chunk 0,0",
+      "type": "entity.update",
+      "payload": {
+        "id": 1,
+        "x": 19,
+        "y": 10
+      }
+    },
+    {
+      "tick": 579,
+      "to": "chunk 0,0",
+      "type": "entity.update",
+      "payload": {
+        "id": 1,
+        "x": 18,
+        "y": 10
+      }
+    },
+    {
+      "tick": 585,
+      "to": "chunk 0,0",
+      "type": "entity.update",
+      "payload": {
+        "id": 1,
+        "x": 17,
+        "y": 10
+      }
+    },
+    {
+      "tick": 591,
+      "to": "chunk 0,0",
+      "type": "entity.update",
+      "payload": {
+        "id": 1,
+        "x": 16,
+        "y": 10
+      }
+    },
+    {
+      "tick": 597,
+      "to": "chunk 0,0",
+      "type": "entity.update",
+      "payload": {
+        "id": 1,
+        "x": 15,
+        "y": 10
+      }
+    },
+    {
+      "tick": 603,
+      "to": "chunk 0,0",
+      "type": "entity.update",
+      "payload": {
+        "id": 1,
+        "x": 14,
+        "y": 10
+      }
+    },
+    {
+      "tick": 603,
+      "to": "chunk 0,0",
+      "type": "unit.movement.completed",
+      "payload": {
+        "unitId": 1,
+        "movementId": 6,
+        "finalPosition": {
+          "x": 14,
+          "y": 10
+        }
+      }
+    },
+    {
+      "tick": 603,
+      "to": "chunk 0,0",
+      "type": "city.update",
+      "payload": {
+        "id": 1,
+        "stocks": {
+          "WOOD": 400,
+          "STONE": 200,
+          "WINE": 0,
+          "SILK": 0,
+          "SPICES": 0,
+          "FURS": 0
+        }
+      }
+    },
+    {
+      "tick": 603,
+      "to": "chunk 0,0",
+      "type": "entity.update",
+      "payload": {
+        "id": 1,
+        "carrying": 0
+      }
+    },
+    {
+      "tick": 603,
+      "to": "chunk 0,0",
+      "type": "unit.movement.started",
+      "payload": {
+        "unitId": 1,
+        "movement": {
+          "movementId": 7,
+          "path": [
+            {
+              "x": 14,
+              "y": 10,
+              "tMs": 0
+            },
+            {
+              "x": 15,
+              "y": 10,
+              "tMs": 600
+            },
+            {
+              "x": 16,
+              "y": 10,
+              "tMs": 1200
+            },
+            {
+              "x": 17,
+              "y": 10,
+              "tMs": 1800
+            },
+            {
+              "x": 18,
+              "y": 10,
+              "tMs": 2400
+            },
+            {
+              "x": 19,
+              "y": 10,
+              "tMs": 3000
+            },
+            {
+              "x": 20,
+              "y": 10,
+              "tMs": 3600
+            },
+            {
+              "x": 21,
+              "y": 9,
+              "tMs": 4449
+            },
+            {
+              "x": 22,
+              "y": 9,
+              "tMs": 5529
+            }
+          ],
+          "startTimeMs": 1757376060240,
+          "arrivalTimeMs": 1757376065769,
+          "target": {
+            "x": 22,
+            "y": 9
+          }
+        }
+      }
+    },
+    {
+      "tick": 609,
+      "to": "chunk 0,0",
+      "type": "entity.update",
+      "payload": {
+        "id": 1,
+        "x": 15,
+        "y": 10
+      }
+    },
+    {
+      "tick": 615,
+      "to": "chunk 0,0",
+      "type": "entity.update",
+      "payload": {
+        "id": 1,
+        "x": 16,
+        "y": 10
+      }
+    },
+    {
+      "tick": 621,
+      "to": "chunk 0,0",
+      "type": "entity.update",
+      "payload": {
+        "id": 1,
+        "x": 17,
+        "y": 10
+      }
+    },
+    {
+      "tick": 627,
+      "to": "chunk 0,0",
+      "type": "entity.update",
+      "payload": {
+        "id": 1,
+        "x": 18,
         "y": 10
       }
     },
@@ -1185,220 +1227,50 @@
       "type": "entity.update",
       "payload": {
         "id": 1,
-        "x": 18,
+        "x": 20,
         "y": 10
       }
     },
     {
-      "tick": 645,
+      "tick": 647,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
         "id": 1,
-        "x": 17,
-        "y": 10
+        "x": 21,
+        "y": 9
       }
     },
     {
-      "tick": 651,
+      "tick": 658,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
         "id": 1,
-        "x": 16,
-        "y": 10
+        "x": 22,
+        "y": 9
       }
     },
     {
-      "tick": 657,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 15,
-        "y": 10
-      }
-    },
-    {
-      "tick": 663,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 14,
-        "y": 10
-      }
-    },
-    {
-      "tick": 669,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 13,
-        "y": 10
-      }
-    },
-    {
-      "tick": 675,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 12,
-        "y": 10
-      }
-    },
-    {
-      "tick": 675,
+      "tick": 658,
       "to": "chunk 0,0",
       "type": "unit.movement.completed",
       "payload": {
         "unitId": 1,
-        "movementId": 6,
+        "movementId": 7,
         "finalPosition": {
-          "x": 12,
-          "y": 10
+          "x": 22,
+          "y": 9
         }
       }
     },
     {
-      "tick": 675,
-      "to": "chunk 0,0",
-      "type": "city.update",
-      "payload": {
-        "id": 1,
-        "stocks": {
-          "WOOD": 400,
-          "STONE": 200,
-          "WINE": 0,
-          "SILK": 0,
-          "SPICES": 0,
-          "FURS": 0
-        }
-      }
-    },
-    {
-      "tick": 675,
+      "tick": 658,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
         "id": 1,
-        "carrying": 0
-      }
-    },
-    {
-      "tick": 675,
-      "to": "chunk 0,0",
-      "type": "unit.movement.started",
-      "payload": {
-        "unitId": 1,
-        "movement": {
-          "movementId": 7,
-          "path": [
-            {
-              "x": 12,
-              "y": 10,
-              "tMs": 0
-            },
-            {
-              "x": 13,
-              "y": 10,
-              "tMs": 600
-            },
-            {
-              "x": 14,
-              "y": 10,
-              "tMs": 1200
-            },
-            {
-              "x": 15,
-              "y": 10,
-              "tMs": 1800
-            },
-            {
-              "x": 16,
-              "y": 10,
-              "tMs": 2400
-            },
-            {
-              "x": 17,
-              "y": 10,
-              "tMs": 3000
-            },
-            {
-              "x": 18,
-              "y": 10,
-              "tMs": 3600
-            },
-            {
-              "x": 19,
-              "y": 10,
-              "tMs": 4200
-            },
-            {
-              "x": 20,
-              "y": 10,
-              "tMs": 4800
-            },
-            {
-              "x": 21,
-              "y": 9,
-              "tMs": 5649
-            },
-            {
-              "x": 22,
-              "y": 9,
-              "tMs": 6729
-            }
-          ],
-          "startTimeMs": 1757376067440,
-          "arrivalTimeMs": 1757376074169,
-          "target": {
-            "x": 22,
-            "y": 9
-          }
-        }
-      }
-    },
-    {
-      "tick": 681,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 13,
-        "y": 10
-      }
-    },
-    {
-      "tick": 687,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 14,
-        "y": 10
-      }
-    },
-    {
-      "tick": 693,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 15,
-        "y": 10
-      }
-    },
-    {
-      "tick": 699,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 16,
-        "y": 10
+        "status": "WORKING"
       }
     },
     {
@@ -1432,100 +1304,18 @@
       }
     },
     {
-      "tick": 705,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 17,
-        "y": 10
-      }
-    },
-    {
-      "tick": 711,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 18,
-        "y": 10
-      }
-    },
-    {
-      "tick": 717,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 19,
-        "y": 10
-      }
-    },
-    {
-      "tick": 723,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 20,
-        "y": 10
-      }
-    },
-    {
-      "tick": 731,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 21,
-        "y": 9
-      }
-    },
-    {
-      "tick": 742,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 22,
-        "y": 9
-      }
-    },
-    {
-      "tick": 742,
-      "to": "chunk 0,0",
-      "type": "unit.movement.completed",
-      "payload": {
-        "unitId": 1,
-        "movementId": 7,
-        "finalPosition": {
-          "x": 22,
-          "y": 9
-        }
-      }
-    },
-    {
-      "tick": 742,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "status": "WORKING"
-      }
-    },
-    {
-      "tick": 842,
+      "tick": 758,
       "to": "chunk 0,0",
       "type": "hill.update",
       "payload": {
         "x": 22,
         "y": 9,
         "remaining": 0,
-        "regrowsAtMs": 1757462484169
+        "regrowsAtMs": 1757462475769
       }
     },
     {
-      "tick": 842,
+      "tick": 758,
       "to": "chunk 0,0",
       "type": "unit.movement.started",
       "payload": {
@@ -1575,31 +1365,21 @@
             },
             {
               "x": 14,
-              "y": 9,
-              "tMs": 4800
-            },
-            {
-              "x": 13,
-              "y": 9,
-              "tMs": 5400
-            },
-            {
-              "x": 12,
               "y": 10,
-              "tMs": 6249
+              "tMs": 5049
             }
           ],
-          "startTimeMs": 1757376084169,
-          "arrivalTimeMs": 1757376090418,
+          "startTimeMs": 1757376075769,
+          "arrivalTimeMs": 1757376080818,
           "target": {
-            "x": 12,
+            "x": 14,
             "y": 10
           }
         }
       }
     },
     {
-      "tick": 842,
+      "tick": 758,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -1609,7 +1389,7 @@
       }
     },
     {
-      "tick": 848,
+      "tick": 764,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -1619,7 +1399,7 @@
       }
     },
     {
-      "tick": 854,
+      "tick": 770,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -1629,7 +1409,7 @@
       }
     },
     {
-      "tick": 860,
+      "tick": 776,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -1639,7 +1419,7 @@
       }
     },
     {
-      "tick": 866,
+      "tick": 782,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -1649,7 +1429,7 @@
       }
     },
     {
-      "tick": 872,
+      "tick": 788,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -1659,7 +1439,7 @@
       }
     },
     {
-      "tick": 878,
+      "tick": 794,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -1669,7 +1449,7 @@
       }
     },
     {
-      "tick": 884,
+      "tick": 800,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -1679,50 +1459,30 @@
       }
     },
     {
-      "tick": 890,
+      "tick": 809,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
         "id": 1,
         "x": 14,
-        "y": 9
-      }
-    },
-    {
-      "tick": 896,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 13,
-        "y": 9
-      }
-    },
-    {
-      "tick": 905,
-      "to": "chunk 0,0",
-      "type": "entity.update",
-      "payload": {
-        "id": 1,
-        "x": 12,
         "y": 10
       }
     },
     {
-      "tick": 905,
+      "tick": 809,
       "to": "chunk 0,0",
       "type": "unit.movement.completed",
       "payload": {
         "unitId": 1,
         "movementId": 8,
         "finalPosition": {
-          "x": 12,
+          "x": 14,
           "y": 10
         }
       }
     },
     {
-      "tick": 905,
+      "tick": 809,
       "to": "chunk 0,0",
       "type": "city.update",
       "payload": {
@@ -1738,7 +1498,7 @@
       }
     },
     {
-      "tick": 905,
+      "tick": 809,
       "to": "chunk 0,0",
       "type": "entity.update",
       "payload": {
@@ -1775,9 +1535,9 @@
     "task.write",
     "task.write",
     "stocks.flush",
-    "city.advance",
     "task.write",
     "units.flush",
+    "city.advance",
     "task.write",
     "task.write",
     "stocks.flush",
@@ -1789,7 +1549,7 @@
       {
         "ref": "u1",
         "id": 1,
-        "x": 12,
+        "x": 14,
         "y": 10,
         "status": "IDLE"
       }
@@ -1824,7 +1584,7 @@
           },
           "state": {
             "remaining": 0,
-            "regrowsAtMs": 1757462484169
+            "regrowsAtMs": 1757462475769
           }
         },
         {
@@ -1834,7 +1594,7 @@
           },
           "state": {
             "remaining": 0,
-            "regrowsAtMs": 1757462461440
+            "regrowsAtMs": 1757462455440
           }
         },
         {

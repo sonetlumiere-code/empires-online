@@ -28,7 +28,7 @@ describe('los bienes de civilización', () => {
 
   it('el botón «Taller» dice por qué no responde (RN-GOODS-003)', () => {
     expect(workshopBlockReason(ciudad({ era: 'STONE_AGE' }), [])).toMatch(/Bronce/);
-    expect(workshopBlockReason(ciudad(), [{ type: 'WORKSHOP', x: 4, y: 4 }])).toMatch(/ya tiene un taller/);
+    expect(workshopBlockReason(ciudad(), [{ type: 'WORKSHOP', x: 3, y: 3 }])).toMatch(/ya tiene un taller/);
     expect(workshopBlockReason(ciudad({ stocks: { WOOD: 90, STONE: 50 } }), [])).toBe('Faltan 10 de madera.');
     expect(workshopBlockReason(ciudad(), [])).toBeNull();
   });

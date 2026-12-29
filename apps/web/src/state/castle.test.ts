@@ -37,13 +37,13 @@ describe('la Edad de los Castillos', () => {
   it('el botón «Castillo» dice por qué no responde (RN-CASTLE-002)', () => {
     expect(CASTLE_COST).toEqual({ WOOD: 500, STONE: 800 });
     expect(castleBlockReason(ciudad({ era: 'IRON_AGE' }), [])).toMatch(/Edad de los Castillos/);
-    expect(castleBlockReason(ciudad(), [{ type: 'CASTLE', x: 4, y: 4 }])).toMatch(/ya tiene un castillo/);
+    expect(castleBlockReason(ciudad(), [{ type: 'CASTLE', x: 3, y: 3 }])).toMatch(/ya tiene un castillo/);
     expect(castleBlockReason(ciudad({ stocks: { WOOD: 500, STONE: 700 } }), [])).toBe('Faltan 100 de piedra.');
     const llena = [
-      { x: 4, y: 4 }, { x: 5, y: 4 }, { x: 6, y: 4 }, { x: 4, y: 5 }, { x: 6, y: 5 }, { x: 4, y: 6 }, { x: 5, y: 6 }, { x: 6, y: 6 },
+      { x: 3, y: 3 }, { x: 5, y: 3 }, { x: 7, y: 3 }, { x: 3, y: 5 }, { x: 7, y: 5 }, { x: 3, y: 7 }, { x: 5, y: 7 }, { x: 7, y: 7 },
     ].map((t) => ({ type: 'HOUSE', ...t }));
     expect(castleBlockReason(ciudad(), llena)).toMatch(/hueco/);
-    expect(castleBlockReason(ciudad(), [{ type: 'WORKSHOP', x: 4, y: 4 }])).toBeNull();
+    expect(castleBlockReason(ciudad(), [{ type: 'WORKSHOP', x: 3, y: 3 }])).toBeNull();
   });
 
   it('una unidad que mató un castillo es una pérdida; lo que mató el propio, no', () => {

@@ -99,7 +99,7 @@ func TestGuarnecerEnUnaCiudadAjenaSinTratadoLlegaComoTreatyRequired(t *testing.T
 	ajeno := uuid.New()
 	// Una unidad del otro jugador, pegada a la muralla de la ciudad 1.
 	env.state.AddUnit(&unit.Unit{ID: 100, PlayerID: ajeno, Type: unit.TypeVillager,
-		X: 42, Y: 41, HP: 40, MaxHP: 40, Status: unit.StatusIdle})
+		X: 44, Y: 41, HP: 40, MaxHP: 40, Status: unit.StatusIdle})
 	visitante, _ := conectar(t, env, ajeno)
 
 	req := visitante.send(protocol.TypeUnitGarrison, map[string]any{"unitId": 100, "cityId": 1})

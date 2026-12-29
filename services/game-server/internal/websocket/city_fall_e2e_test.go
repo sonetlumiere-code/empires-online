@@ -77,7 +77,7 @@ func (m *memoryCityFall) FallCity(_ context.Context, f cityfall.Fall) (*cityfall
 // sitioFijoDeRefundacion: la búsqueda real la prueban los tests de founding.
 func sitioFijoDeRefundacion(_ context.Context, _, _ []world.Tile, _ int32, _ uint64) (cityfall.Site, error) {
 	return cityfall.Site{Center: world.Tile{X: 200, Y: 200},
-		Spawns: []world.Tile{{X: 202, Y: 200}, {X: 198, Y: 200}, {X: 200, Y: 202}}}, nil
+		Spawns: []world.Tile{{X: 204, Y: 200}, {X: 196, Y: 200}, {X: 200, Y: 204}}}, nil
 }
 
 // Un guerrero propio asalta la ciudad ajena en brecha: el vencido recibe el
@@ -97,7 +97,7 @@ func TestUnaCiudadCaePorLaRed(t *testing.T) {
 	propia.Era = city.EraBronze
 	const guerrero int64 = 600
 	env.state.AddUnit(&unit.Unit{ID: guerrero, PlayerID: env.playerID, CityID: &[]int64{1}[0], Type: unit.TypeWarrior,
-		X: 58, Y: 40, HP: 60, MaxHP: 60, Status: unit.StatusIdle})
+		X: 56, Y: 40, HP: 60, MaxHP: 60, Status: unit.StatusIdle})
 
 	vencedor, _ := conectar(t, env, env.playerID)
 	vencido, _ := conectar(t, env, ajeno)

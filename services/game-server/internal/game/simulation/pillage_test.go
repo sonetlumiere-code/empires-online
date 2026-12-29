@@ -19,8 +19,8 @@ import (
 )
 
 // Tests del saqueo (SPEC-COMBAT-PILLAGE §9). Mundo de newHarness: la ciudad
-// propia en (10,10); la enemiga de conEnemigo en (20,40), con su muralla de
-// (19,39) a (21,41) y el anillo de alcance de (18,38) a (22,42).
+// propia en (10,10); la enemiga de conEnemigo en (20,40), con su bloque de
+// (17,37) a (23,43) y el anillo de alcance de (16,36) a (24,44).
 
 // maderaDe instala el stock de madera de una ciudad.
 func (h *harness) maderaDe(cityID, n int64) {
@@ -47,7 +47,7 @@ func conSaqueo(h *harness, madera int64, at world.Tile) (uuid.UUID, *city.City, 
 }
 
 // Golden «saqueo» (RN-COMBAT-021, RN-COMBAT-025, RN-COMBAT-026): el guerrero va
-// al tile del anillo más cercano —(18,38): empate en distancia, menor x—, roba
+// al tile del anillo más cercano —(16,36): empate en distancia, menor x—, roba
 // 5 por golpe cada 1 500 ms exactos, se para con la carga llena (20) junto a la
 // muralla, y al llevarla a su depósito la entrega entera. INV-COMBAT-003: lo que
 // pierde el almacén es lo que gana el guerrero y lo que llega a casa.
@@ -60,7 +60,7 @@ func TestElSaqueoGoldenCuatroGolpesYDeposito(t *testing.T) {
 	require.Empty(t, h.codigos())
 	m, va := h.state.Movement(guerreroID)
 	require.True(t, va, "lejos de la muralla, se pone en marcha")
-	assert.Equal(t, world.Tile{X: 18, Y: 38}, m.Target)
+	assert.Equal(t, world.Tile{X: 16, Y: 36}, m.Target)
 	cid, ok := h.state.Pillaging(guerreroID)
 	require.True(t, ok)
 	assert.Equal(t, ciudad.ID, cid)
@@ -93,7 +93,7 @@ func TestElSaqueoGoldenCuatroGolpesYDeposito(t *testing.T) {
 	}
 
 	h.send(simulation.MoveUnit{PlayerID: h.playerID, RequestID: uuid.NewString(), UnitID: guerreroID,
-		Target: world.Tile{X: 12, Y: 10}})
+		Target: world.Tile{X: 14, Y: 10}})
 	h.advance(40 * time.Second)
 	assert.Equal(t, int32(0), g.Loot)
 	assert.Equal(t, int64(20), h.madera(), "deposita exactamente lo robado")
@@ -173,7 +173,7 @@ func TestNoSeSaqueaDesdeUnaZonaSegura(t *testing.T) {
 // al guerrero le quede hueco.
 func TestElSaqueoRespetaElSuelo(t *testing.T) {
 	h := newHarness(t)
-	_, ciudad, g := conSaqueo(h, 57, world.Tile{X: 20, Y: 37})
+	_, ciudad, g := conSaqueo(h, 57, world.Tile{X: 20, Y: 35})
 
 	h.saquear(guerreroID, ciudad.ID)
 	require.Empty(t, h.codigos())
@@ -205,8 +205,8 @@ func TestElSaqueoRespetaElSuelo(t *testing.T) {
 // otro 3, y el almacén queda en el suelo.
 func TestDosSaqueadoresSeRepartenLoQueQuedaPorEncimaDelSuelo(t *testing.T) {
 	h := newHarness(t)
-	_, ciudad, a := conSaqueo(h, 58, world.Tile{X: 20, Y: 38})
-	b := ponerUnidad(h, guerreroID+1, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 21, Y: 38}, 60)
+	_, ciudad, a := conSaqueo(h, 58, world.Tile{X: 20, Y: 36})
+	b := ponerUnidad(h, guerreroID+1, h.playerID, h.cityID, unit.TypeWarrior, world.Tile{X: 21, Y: 36}, 60)
 
 	h.commands <- simulation.PillageCity{PlayerID: h.playerID, RequestID: uuid.NewString(), UnitID: b.ID, CityID: ciudad.ID}
 	h.commands <- simulation.PillageCity{PlayerID: h.playerID, RequestID: uuid.NewString(), UnitID: a.ID, CityID: ciudad.ID}
@@ -222,7 +222,7 @@ func TestDosSaqueadoresSeRepartenLoQueQuedaPorEncimaDelSuelo(t *testing.T) {
 // sigue; con el dueño ausente, termina.
 func TestElSaqueoTerminaConElDuenoAusente(t *testing.T) {
 	h := newHarness(t)
-	_, ciudad, _ := conSaqueo(h, 500, world.Tile{X: 20, Y: 38})
+	_, ciudad, _ := conSaqueo(h, 500, world.Tile{X: 20, Y: 36})
 	h.saquear(guerreroID, ciudad.ID)
 	h.tick()
 	require.Len(t, h.combat.pillages, 1)
@@ -242,7 +242,7 @@ func TestElSaqueoTerminaConElDuenoAusente(t *testing.T) {
 // RN-COMBAT-025: la protección de la ciudad a mitad del saqueo lo termina.
 func TestLaProteccionAMitadDelSaqueoLoTermina(t *testing.T) {
 	h := newHarness(t)
-	_, ciudad, g := conSaqueo(h, 500, world.Tile{X: 20, Y: 38})
+	_, ciudad, g := conSaqueo(h, 500, world.Tile{X: 20, Y: 36})
 	h.saquear(guerreroID, ciudad.ID)
 	h.tick()
 	require.Len(t, h.combat.pillages, 1)
@@ -259,7 +259,7 @@ func TestLaProteccionAMitadDelSaqueoLoTermina(t *testing.T) {
 // sólo recibe el dueño de la ciudad; el stock va a todo el chunk.
 func TestElAvisoDeSaqueoSoloLoRecibeElDueno(t *testing.T) {
 	h := newHarness(t)
-	enemigo, ciudad, _ := conSaqueo(h, 200, world.Tile{X: 20, Y: 38})
+	enemigo, ciudad, _ := conSaqueo(h, 200, world.Tile{X: 20, Y: 36})
 	h.rec.reset()
 	h.saquear(guerreroID, ciudad.ID)
 	h.tick()
@@ -276,13 +276,13 @@ func TestElAvisoDeSaqueoSoloLoRecibeElDueno(t *testing.T) {
 	assert.Equal(t, ciudad.ID, avisos[0].Payload.(protocol.CityUpdatePayload).ID)
 }
 
-// RN-COMBAT-027 y RN-COMBAT-026: un guerrero parado del saqueado a ≤ 4 del
+// RN-COMBAT-027 y RN-COMBAT-026: un guerrero parado del saqueado a ≤ 6 del
 // centro de su ciudad responde al primer golpe de saqueo; si mata al
 // saqueador, se queda con lo que llevaba.
 func TestLosGuerrerosDeLaCiudadDefiendenDelSaqueo(t *testing.T) {
 	h := newHarness(t)
-	enemigo, ciudad, _ := conSaqueo(h, 500, world.Tile{X: 20, Y: 37})
-	guardia := ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeWarrior, world.Tile{X: 20, Y: 43}, 60)
+	enemigo, ciudad, _ := conSaqueo(h, 500, world.Tile{X: 20, Y: 35})
+	guardia := ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeWarrior, world.Tile{X: 25, Y: 40}, 60)
 
 	h.saquear(guerreroID, ciudad.ID)
 	require.True(t, h.tickHasta(50, func() bool { return len(h.combat.pillages) > 0 }))
@@ -303,7 +303,7 @@ func TestLosGuerrerosDeLaCiudadDefiendenDelSaqueo(t *testing.T) {
 // al almacén de la víctima y la carga pendiente desaparece.
 func TestUnGolpeDeSaqueoQueNoSeEscribeDevuelveLaMadera(t *testing.T) {
 	h := newHarness(t)
-	_, ciudad, g := conSaqueo(h, 200, world.Tile{X: 20, Y: 38})
+	_, ciudad, g := conSaqueo(h, 200, world.Tile{X: 20, Y: 36})
 	h.combat.pillageErr = economy.ErrInsufficientResources
 
 	h.saquear(guerreroID, ciudad.ID)
@@ -319,7 +319,7 @@ func TestUnGolpeDeSaqueoQueNoSeEscribeDevuelveLaMadera(t *testing.T) {
 // asesino no la hereda, y la confirmación posterior no se la da a nadie.
 func TestLaCargaPendienteNoSeVuelcaNiSeHereda(t *testing.T) {
 	h := newHarness(t)
-	enemigo, ciudad, g := conSaqueo(h, 200, world.Tile{X: 20, Y: 38})
+	enemigo, ciudad, g := conSaqueo(h, 200, world.Tile{X: 20, Y: 36})
 	// Un fallo transitorio: el trabajo queda «en vuelo», sin respuesta.
 	h.combat.pillageErr = errors.New("conexión perdida")
 
@@ -331,7 +331,7 @@ func TestLaCargaPendienteNoSeVuelcaNiSeHereda(t *testing.T) {
 
 	// Muere a manos de un guardia antes de que vuelva la transacción.
 	g.HP = 8
-	asesino := ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeWarrior, world.Tile{X: 19, Y: 37}, 60)
+	asesino := ponerUnidad(h, enemigoID, enemigo, ciudad.ID, unit.TypeWarrior, world.Tile{X: 19, Y: 35}, 60)
 	h.commands <- simulation.AttackUnit{PlayerID: enemigo, RequestID: uuid.NewString(), UnitID: enemigoID, TargetID: guerreroID}
 	h.tick()
 	_, vive := h.state.Unit(guerreroID)
@@ -349,7 +349,7 @@ func TestLaCargaPendienteNoSeVuelcaNiSeHereda(t *testing.T) {
 // caída tras el débito de la víctima pierde lo pendiente; nunca lo duplica.
 func TestElVolcadoEscribeAlSaqueadorIdleYSinLaCargaPendiente(t *testing.T) {
 	h := newHarness(t)
-	_, ciudad, g := conSaqueo(h, 200, world.Tile{X: 20, Y: 38})
+	_, ciudad, g := conSaqueo(h, 200, world.Tile{X: 20, Y: 36})
 	h.saquear(guerreroID, ciudad.ID)
 	h.tick() // el primer golpe se confirma por el buzón
 	require.Equal(t, int32(5), g.Loot)

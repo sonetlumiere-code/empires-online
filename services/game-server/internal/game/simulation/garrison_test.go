@@ -149,7 +149,7 @@ func TestRechazosDeGuarnicion(t *testing.T) {
 	}{
 		{"unidad inexistente", func(h *harness) (int64, int64) { return 999, h.cityID }, protocol.CodeUnitNotFound},
 		{"unidad ajena", func(h *harness) (int64, int64) {
-			h.state.AddUnit(&unit.Unit{ID: 50, PlayerID: ajeno, Type: unit.TypeVillager, X: 12, Y: 11,
+			h.state.AddUnit(&unit.Unit{ID: 50, PlayerID: ajeno, Type: unit.TypeVillager, X: 14, Y: 11,
 				HP: 40, MaxHP: 40, Status: unit.StatusIdle})
 			return 50, h.cityID
 		}, protocol.CodeUnitNotOwned},
@@ -203,7 +203,7 @@ func TestLaCiudadAjenaSinTratadoSeRechazaEnLaTransaccion(t *testing.T) {
 	h.state.AddCity(&city.City{ID: 2, OwnerPlayerID: ajeno, Name: "Ajena", CenterX: 40, CenterY: 40,
 		Era: city.EraStone, PopulationLimit: 20, PresenceState: city.PresenceProtected})
 	u := h.units[0]
-	h.state.MoveUnitTo(u, world.Tile{X: 42, Y: 41})
+	h.state.MoveUnitTo(u, world.Tile{X: 44, Y: 41})
 	h.garrisons.enterErr = garrison.ErrTreatyRequired
 	h.rec.reset()
 
@@ -287,8 +287,8 @@ func guarnecida(h *harness) *unit.Unit {
 	return u
 }
 
-// RN-GARR-011: el anillo exterior de la zona urbana (9..11) en orden (y, x):
-// el primero es (8,8).
+// RN-GARR-011: el anillo exterior de la zona urbana (7..13) en orden (y, x):
+// el primero es (6,6).
 func TestSalirDeLaGuarnicionVuelveAlAnilloEnOrden(t *testing.T) {
 	h := newHarness(t)
 	u := guarnecida(h)
@@ -297,18 +297,18 @@ func TestSalirDeLaGuarnicionVuelveAlAnilloEnOrden(t *testing.T) {
 	h.send(simulation.UngarrisonUnit{PlayerID: h.playerID, RequestID: "req-salir", UnitID: u.ID})
 
 	assert.Equal(t, unit.StatusIdle, u.Status)
-	assert.Equal(t, world.Tile{X: 8, Y: 8}, u.Tile())
+	assert.Equal(t, world.Tile{X: 6, Y: 6}, u.Tile())
 	_, dentro := h.state.GarrisonCity(u.ID)
 	assert.False(t, dentro)
-	require.Equal(t, []fakeLeave{{UnitID: u.ID, X: 8, Y: 8, CX: 0, CY: 0}}, h.garrisons.salidas())
+	require.Equal(t, []fakeLeave{{UnitID: u.ID, X: 6, Y: 6, CX: 0, CY: 0}}, h.garrisons.salidas())
 
 	updates := h.rec.byType(protocol.TypeEntityUpdate)
 	require.Len(t, updates, 1)
 	assert.Equal(t, "req-salir", updates[0].RequestID)
 	p := updates[0].Payload.(protocol.EntityUpdatePayload)
 	assert.Equal(t, "IDLE", *p.Status)
-	assert.Equal(t, int32(8), *p.X)
-	assert.Equal(t, int32(8), *p.Y)
+	assert.Equal(t, int32(6), *p.X)
+	assert.Equal(t, int32(6), *p.Y)
 	require.NotNil(t, p.GarrisonCityID, "la clave viaja")
 	assert.Nil(t, *p.GarrisonCityID, "con null: ya no está en ninguna ciudad")
 
@@ -322,12 +322,12 @@ func TestSalirDeLaGuarnicionVuelveAlAnilloEnOrden(t *testing.T) {
 }
 
 func TestElPrimerTileDeReentradaIntransitablePasaAlSiguiente(t *testing.T) {
-	h := newHarnessConTerreno(t, func(terrain []byte) { terrain[8*64+8] = byte(world.Water) })
+	h := newHarnessConTerreno(t, func(terrain []byte) { terrain[6*64+6] = byte(world.Water) })
 	u := guarnecida(h)
 
 	h.send(simulation.UngarrisonUnit{PlayerID: h.playerID, RequestID: "req", UnitID: u.ID})
 
-	assert.Equal(t, world.Tile{X: 9, Y: 8}, u.Tile())
+	assert.Equal(t, world.Tile{X: 7, Y: 6}, u.Tile())
 }
 
 // RN-GARR-014: sin tile de reentrada la salida no falla: queda pendiente, se
@@ -336,7 +336,7 @@ func TestUnaCiudadRodeadaDejaLaSalidaPendienteYLaReintenta(t *testing.T) {
 	h := newHarness(t)
 	u := guarnecida(h)
 	w := h.state.World()
-	w.SetBlocked(8, 8, 12, 12, true) // el anillo, cerrado
+	w.SetBlocked(6, 6, 14, 14, true) // el anillo, cerrado
 	h.rec.reset()
 
 	h.send(simulation.UngarrisonUnit{PlayerID: h.playerID, RequestID: "req-pendiente", UnitID: u.ID})
@@ -352,11 +352,11 @@ func TestUnaCiudadRodeadaDejaLaSalidaPendienteYLaReintenta(t *testing.T) {
 	assert.Equal(t, protocol.CodeUnitNotMovable, codigo)
 	h.rec.reset()
 
-	w.SetBlocked(12, 12, 12, 12, false) // se abre la esquina (12,12)
+	w.SetBlocked(14, 14, 14, 14, false) // se abre la esquina (14,14)
 	h.advance(100 * time.Millisecond)
 
 	assert.Equal(t, unit.StatusIdle, u.Status)
-	assert.Equal(t, world.Tile{X: 12, Y: 12}, u.Tile())
+	assert.Equal(t, world.Tile{X: 14, Y: 14}, u.Tile())
 	updates := h.rec.byType(protocol.TypeEntityUpdate)
 	require.Len(t, updates, 1)
 	assert.Equal(t, "req-pendiente", updates[0].RequestID, "contesta a la orden original")

@@ -23,7 +23,7 @@ import (
 // Simulación de la economía (SPEC-ECON-WOOD §9, «simulation»). La ciudad de
 // newHarness está en (10,10); su depósito es el primer tile del anillo de
 // nacimiento, (12,10), donde empieza el aldeano 1. El bosque es la franja
-// x = 22..23: el tile (22,10) está a diez pasos del depósito.
+// x = 24..25: el tile (24,10) está a diez pasos del depósito.
 //
 // Línea temporal de un viaje, desde una orden en `epoch`:
 //
@@ -35,8 +35,8 @@ import (
 // primero en o tras ellos (múltiplos de 100 ms desde `epoch`).
 
 var (
-	bosque   = world.Tile{X: 22, Y: 10}
-	deposito = world.Tile{X: 12, Y: 10}
+	bosque   = world.Tile{X: 24, Y: 10}
+	deposito = world.Tile{X: 14, Y: 10}
 	sesion   = uuid.MustParse("22222222-2222-4222-8222-222222222222")
 )
 
@@ -44,8 +44,8 @@ func newHarnessMadera(t *testing.T) *harness {
 	t.Helper()
 	return newHarnessConTerreno(t, func(terrain []byte) {
 		for y := 0; y < 64; y++ {
-			terrain[y*64+22] = byte(world.Forest)
-			terrain[y*64+23] = byte(world.Forest)
+			terrain[y*64+24] = byte(world.Forest)
+			terrain[y*64+25] = byte(world.Forest)
 		}
 	})
 }
@@ -310,7 +310,7 @@ func TestUnGatherNuevoSustituyeLaTarea(t *testing.T) {
 	h.conectar()
 	h.recolectar(1, bosque)
 	h.hasta(epoch + 17_000)
-	otro := world.Tile{X: 23, Y: 20}
+	otro := world.Tile{X: 25, Y: 20}
 	h.recolectar(1, otro)
 	tk, ok := h.state.Task(1)
 	require.True(t, ok)
@@ -343,7 +343,7 @@ func TestRechazosDeRecoleccion(t *testing.T) {
 		for _, d := range [][2]int{{-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {0, 1}, {1, 1}} {
 			terrain[(30+d[1])*64+40+d[0]] = byte(world.Water)
 		}
-		terrain[10*64+22] = byte(world.Forest)
+		terrain[10*64+24] = byte(world.Forest)
 	})
 	ajeno := uuid.New()
 	h.ponerUnidad(50, ajeno, world.Tile{X: 5, Y: 5}, unit.StatusIdle, 40)
@@ -356,10 +356,10 @@ func TestRechazosDeRecoleccion(t *testing.T) {
 		target world.Tile
 		code   string
 	}{
-		{"no existe", 999, world.Tile{X: 22, Y: 10}, protocol.CodeUnitNotFound},
-		{"ajena", 50, world.Tile{X: 22, Y: 10}, protocol.CodeUnitNotOwned},
-		{"muerta", 51, world.Tile{X: 22, Y: 10}, protocol.CodeUnitDead},
-		{"guarnecida", 52, world.Tile{X: 22, Y: 10}, protocol.CodeUnitGarrisoned},
+		{"no existe", 999, world.Tile{X: 24, Y: 10}, protocol.CodeUnitNotFound},
+		{"ajena", 50, world.Tile{X: 24, Y: 10}, protocol.CodeUnitNotOwned},
+		{"muerta", 51, world.Tile{X: 24, Y: 10}, protocol.CodeUnitDead},
+		{"guarnecida", 52, world.Tile{X: 24, Y: 10}, protocol.CodeUnitGarrisoned},
 		{"hierba", 1, world.Tile{X: 21, Y: 10}, protocol.CodeInvalidTarget},
 		{"fuera del mundo", 1, world.Tile{X: 64, Y: 10}, protocol.CodeTargetOutOfBounds},
 		{"bosque sin ruta", 1, world.Tile{X: 40, Y: 30}, protocol.CodePathNotFound},
@@ -388,7 +388,7 @@ func (h *harness) construir(tile world.Tile) string {
 func TestConstruirUnaCasaEnDosFases(t *testing.T) {
 	h := newHarness(t)
 	h.darMadera(40)
-	hueco := world.Tile{X: 9, Y: 9}
+	hueco := world.Tile{X: 8, Y: 8}
 
 	h.construir(hueco)
 	assert.Equal(t, int64(10), h.madera(), "la madera queda reservada en el tick")
@@ -420,7 +420,7 @@ func TestElEncargoLlevaLosDepositosSinVolcar(t *testing.T) {
 	h.recolectar(1, bosque)
 	h.hasta(epoch + 22_400) // +10 sin volcar todavía: el volcado ya pasó en 20 000
 	require.Equal(t, int64(10), h.state.UnflushedDeposits(h.cityID))
-	h.construir(world.Tile{X: 11, Y: 11})
+	h.construir(world.Tile{X: 12, Y: 12})
 	require.Len(t, h.economy.builds, 1)
 	assert.Equal(t, int64(10-30), h.economy.builds[0].Stocks[0].Delta)
 	assert.Equal(t, int64(0), h.state.UnflushedDeposits(h.cityID))
@@ -433,7 +433,7 @@ func TestUnEncargoRechazadoDevuelveLaMadera(t *testing.T) {
 	h := newHarness(t)
 	h.darMadera(40)
 	h.economy.buildErr = economy.ErrInsufficientResources
-	h.construir(world.Tile{X: 9, Y: 9})
+	h.construir(world.Tile{X: 8, Y: 8})
 	assert.Equal(t, int64(10), h.madera())
 	h.tick()
 	assert.Equal(t, int64(40), h.madera())
@@ -443,7 +443,7 @@ func TestUnEncargoRechazadoDevuelveLaMadera(t *testing.T) {
 	// El tile vuelve a estar libre: el mismo encargo, ya sin rechazo, entra.
 	h.economy.buildErr = nil
 	h.rec.reset()
-	h.construir(world.Tile{X: 9, Y: 9})
+	h.construir(world.Tile{X: 8, Y: 8})
 	h.tick()
 	assert.Len(t, h.rec.byType(protocol.TypeBuildingSpawn), 1)
 }
@@ -455,7 +455,7 @@ func TestUnFalloDefinitivoDelEncargoDevuelveLaReserva(t *testing.T) {
 	h.darMadera(40)
 	h.persister.permanent = true
 	h.economy.buildErr = errors.New("conexión perdida")
-	h.construir(world.Tile{X: 9, Y: 9})
+	h.construir(world.Tile{X: 8, Y: 8})
 	h.tick()
 	assert.Equal(t, int64(40), h.madera())
 	assert.Equal(t, []string{protocol.CodeInternalError}, h.codigos())
@@ -473,10 +473,12 @@ func TestRechazosDeConstruccion(t *testing.T) {
 		tile   world.Tile
 		code   string
 	}{
-		{"ciudad ajena", ajeno, h.cityID, world.Tile{X: 9, Y: 9}, protocol.CodeCityNotFound},
-		{"ciudad inexistente", h.playerID, 77, world.Tile{X: 9, Y: 9}, protocol.CodeCityNotFound},
+		{"ciudad ajena", ajeno, h.cityID, world.Tile{X: 8, Y: 8}, protocol.CodeCityNotFound},
+		{"ciudad inexistente", h.playerID, 77, world.Tile{X: 8, Y: 8}, protocol.CodeCityNotFound},
 		{"centro", h.playerID, h.cityID, world.Tile{X: 10, Y: 10}, protocol.CodeInvalidTarget},
-		{"fuera del 3×3", h.playerID, h.cityID, world.Tile{X: 12, Y: 10}, protocol.CodeInvalidTarget},
+		{"el anillo", h.playerID, h.cityID, world.Tile{X: 14, Y: 10}, protocol.CodeInvalidTarget},
+		{"un hueco libre, pero no su ancla", h.playerID, h.cityID, world.Tile{X: 13, Y: 13}, protocol.CodeInvalidTarget},
+		{"el centro urbano", h.playerID, h.cityID, world.Tile{X: 11, Y: 11}, protocol.CodeInvalidTarget},
 	}
 	for _, c := range casos {
 		h.rec.reset()
@@ -486,13 +488,13 @@ func TestRechazosDeConstruccion(t *testing.T) {
 
 	// Un tile con encargo pendiente ya está ocupado.
 	h.rec.reset()
-	h.construir(world.Tile{X: 9, Y: 9})
-	h.construir(world.Tile{X: 9, Y: 9})
+	h.construir(world.Tile{X: 8, Y: 8})
+	h.construir(world.Tile{X: 8, Y: 8})
 	assert.Equal(t, []string{protocol.CodeInvalidTarget}, h.codigos())
 
 	h.rec.reset()
 	h.darMadera(29)
-	h.construir(world.Tile{X: 11, Y: 9})
+	h.construir(world.Tile{X: 12, Y: 8})
 	assert.Equal(t, []string{protocol.CodeInsufficientResources}, h.codigos())
 	assert.Equal(t, int64(29), h.madera(), "un rechazo no toca el stock")
 }
@@ -502,17 +504,17 @@ func TestRechazosDeConstruccion(t *testing.T) {
 func TestLaCasaSeCompletaEnElTickPrevistoYSubeElLimite(t *testing.T) {
 	h := newHarness(t)
 	h.darMadera(30)
-	h.construir(world.Tile{X: 9, Y: 9})
+	h.construir(world.Tile{X: 8, Y: 8})
 	h.tick()
 	require.Equal(t, int32(20), h.ciudad().PopulationLimit)
 
 	h.hasta(epoch + 14_900)
-	b, _ := h.state.BuildingAt(world.Tile{X: 9, Y: 9})
+	b, _ := h.state.BuildingAt(world.Tile{X: 8, Y: 8})
 	assert.Equal(t, building.StatusUnderConstruction, b.Status)
 
 	h.rec.reset()
 	h.hasta(epoch + 15_000)
-	b, _ = h.state.BuildingAt(world.Tile{X: 9, Y: 9})
+	b, _ = h.state.BuildingAt(world.Tile{X: 8, Y: 8})
 	assert.Equal(t, building.StatusComplete, b.Status)
 	assert.Equal(t, int32(25), h.ciudad().PopulationLimit)
 	assert.Equal(t, building.PopulationLimit(20, h.state.BuildingsOf(h.cityID), 0), h.ciudad().PopulationLimit,
@@ -571,7 +573,7 @@ func TestEntrenarUnAldeanoReservaYNaceAlVencer(t *testing.T) {
 	h.rec.reset()
 	h.hasta(epoch + 20_000) // vence: el nacimiento se escribe
 	require.Len(t, h.economy.births, 1)
-	assert.Equal(t, world.Tile{X: 12, Y: 10}, h.economy.births[0].At, "el primer tile del anillo, como los iniciales")
+	assert.Equal(t, world.Tile{X: 14, Y: 10}, h.economy.births[0].At, "el primer tile del anillo, como los iniciales")
 	assert.Empty(t, h.rec.byType(protocol.TypeEntitySpawn), "nace cuando la base le da su id")
 	h.tick()
 	spawns := h.rec.byType(protocol.TypeEntitySpawn)

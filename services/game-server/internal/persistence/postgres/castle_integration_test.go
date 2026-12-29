@@ -35,26 +35,26 @@ func Test_INV_ECON_012_UnCastilloEnPiePorCiudad(t *testing.T) {
 	e := nuevaEconomia(t, ctx, store)
 	e.recursos(t, ctx, 1_500, 2_400)
 
-	id, err := e.economia.Build(ctx, "req-1", e.jugador.Player.ID, castillo(e.ciudad(), 21, 21), e.debitos(500, 800, 2), 1)
+	id, err := e.economia.Build(ctx, "req-1", e.jugador.Player.ID, castillo(e.ciudad(), 22, 22), e.debitos(500, 800, 2), 1)
 	require.NoError(t, err)
 	madera, _ := stockDe(t, ctx, store, e.ciudad(), economy.ResourceWood)
 	piedra, _ := stockDe(t, ctx, store, e.ciudad(), economy.ResourceStone)
 	assert.Equal(t, [2]int64{1_000, 1_600}, [2]int64{madera, piedra})
 
-	_, err = e.economia.Build(ctx, "req-2", e.jugador.Player.ID, castillo(e.ciudad(), 19, 19), e.debitos(500, 800, 3), 1)
+	_, err = e.economia.Build(ctx, "req-2", e.jugador.Player.ID, castillo(e.ciudad(), 18, 18), e.debitos(500, 800, 3), 1)
 	assert.ErrorIs(t, err, building.ErrInvalidSite)
 	madera, _ = stockDe(t, ctx, store, e.ciudad(), economy.ResourceWood)
 	assert.Equal(t, int64(1_000), madera, "el rechazo no debita")
 
 	// Un taller no choca con el castillo: cada único es de su tipo.
-	_, err = e.economia.Build(ctx, "req-taller", e.jugador.Player.ID, taller(e.ciudad(), 19, 21), e.debitos(100, 50, 3), 1)
+	_, err = e.economia.Build(ctx, "req-taller", e.jugador.Player.ID, taller(e.ciudad(), 18, 22), e.debitos(100, 50, 3), 1)
 	require.NoError(t, err)
 
 	require.NoError(t, e.economia.DestroyBuilding(ctx, postgres.BuildingDestruction{
 		BuildingID: id, CityID: e.ciudad(), VictimPlayer: e.jugador.Player.ID, AttackerPlayer: e.jugador.Player.ID,
 		Type: building.TypeCastle, Tick: 2,
 	}))
-	_, err = e.economia.Build(ctx, "req-3", e.jugador.Player.ID, castillo(e.ciudad(), 19, 19), e.debitos(500, 800, 4), 3)
+	_, err = e.economia.Build(ctx, "req-3", e.jugador.Player.ID, castillo(e.ciudad(), 18, 18), e.debitos(500, 800, 4), 3)
 	assert.NoError(t, err, "con el anterior derribado, otro castillo")
 
 	var castillos int

@@ -22,6 +22,7 @@ import { ServerMessage } from '../v1/server.js';
 import { ERROR_CODES } from '../v1/errors.js';
 import { CIVILIZATIONS } from '../v1/civilizations.js';
 import { UNITS } from '../v1/units.js';
+import { CITY_LAYOUT } from '../v1/cityLayout.js';
 import { TECHNOLOGIES } from '../v1/technologies.js';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
@@ -68,6 +69,12 @@ function buildArtifacts(): Artifact[] {
       // Server lo compara con el catálogo de Go campo a campo.
       filename: 'units.json',
       content: `${JSON.stringify({ version: 1, units: UNITS }, null, 2)}\n`,
+    },
+    {
+      // La huella de la ciudad y de sus huecos (ADR-055 §3): un test del Game Server
+      // la compara con el dominio (`city`, `building`).
+      filename: 'city-layout.json',
+      content: `${JSON.stringify({ version: 1, layout: CITY_LAYOUT }, null, 2)}\n`,
     },
     {
       // Catálogo de presentación de las tecnologías (ADR-046 §1): el Game Server

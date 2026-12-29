@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "image": "city.png",
+  "width": 1024,
+  "height": 712,
+  "resolution": 2,
+  "frames": {
+    "img.building.city.ok": {"x":0,"y":0,"w":345,"h":497,"ax":173,"ay":415,"mask":{"x":347,"y":0},"shadow":{"x":0,"y":499,"w":565,"h":210,"ax":165,"ay":128}}
+  }
+}

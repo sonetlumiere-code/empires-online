@@ -337,14 +337,14 @@ func TestGuarnecidasYSinVidaNoSeOcultan(t *testing.T) {
 // Fundar una ciudad sobre la zona: su muralla deja de ser refugio
 // (INV-SAFE-002 en runtime).
 //
-// La muralla cubre exactamente el ancho de la franja (x 20..22). RN-CITY-022
+// La bloque urbano (x 18..24) cubre de lado a lado la franja (x 20..22). RN-CITY-022
 // aparta antes lo que queda dentro, y la fase 5 del mismo tick decide en el tile
 // nuevo: la unidad que acaba fuera del bosque se revela (T8), la que acaba en el
 // bosque sigue oculta y su desplazamiento sólo lo ve su dueño.
 func TestFundarSobreLaZonaRetiraLaMurallaYApartaLoQueQuedaDentro(t *testing.T) {
 	h := newHarnessConZona(t)
 	aLaHierba := h.ponerUnidad(40, otroJugador, world.Tile{X: 20, Y: 50}, unit.StatusIdle, 40)
-	alBosque := h.ponerUnidad(41, otroJugador, world.Tile{X: 21, Y: 51}, unit.StatusIdle, 40)
+	alBosque := h.ponerUnidad(41, otroJugador, world.Tile{X: 22, Y: 52}, unit.StatusIdle, 40)
 	h.loop.Step(h.clk.NowMs())
 	require.Equal(t, unit.StatusHidden, aLaHierba.Status)
 	require.Equal(t, unit.StatusHidden, alBosque.Status)
@@ -356,11 +356,10 @@ func TestFundarSobreLaZonaRetiraLaMurallaYApartaLoQueQuedaDentro(t *testing.T) {
 			CenterX: 21, CenterY: 50, Era: city.EraStone, PopulationLimit: 20,
 			PresenceState: city.PresenceOnline,
 		},
-		BlockedMinX: 20, BlockedMinY: 49, BlockedMaxX: 22, BlockedMaxY: 51,
 	})
 
-	for y := int32(49); y <= 51; y++ {
-		for x := int32(20); x <= 22; x++ {
+	for y := int32(47); y <= 53; y++ {
+		for x := int32(18); x <= 24; x++ {
 			_, ok := h.state.SafeZoneAt(x, y)
 			assert.False(t, ok, "(%d,%d) está amurallado y no puede seguir en el índice", x, y)
 		}
@@ -368,9 +367,9 @@ func TestFundarSobreLaZonaRetiraLaMurallaYApartaLoQueQuedaDentro(t *testing.T) {
 	_, sigue := h.state.SafeZoneAt(21, 40)
 	assert.True(t, sigue, "el resto de la zona sigue funcionando")
 
-	assert.Equal(t, world.Tile{X: 19, Y: 49}, aLaHierba.Tile(), "el tile libre más cercano, fuera del bosque")
+	assert.Equal(t, world.Tile{X: 17, Y: 47}, aLaHierba.Tile(), "el tile libre más cercano, fuera del bosque")
 	assert.Equal(t, unit.StatusIdle, aLaHierba.Status, "fuera de la zona se revela")
-	assert.Equal(t, world.Tile{X: 20, Y: 52}, alBosque.Tile(), "el tile libre más cercano, dentro del bosque")
+	assert.Equal(t, world.Tile{X: 20, Y: 54}, alBosque.Tile(), "el tile libre más cercano, dentro del bosque")
 	assert.Equal(t, unit.StatusHidden, alBosque.Status, "dentro de la zona sigue oculta")
 
 	for _, m := range h.rec.byType(protocol.TypeEntityUpdate) {

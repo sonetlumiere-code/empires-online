@@ -167,7 +167,8 @@ func (s *Simulation) stepCastles(nowMs int64, now time.Time) []castleHit {
 				continue
 			}
 			posA := s.authoritativePosition(a, nowMs)
-			d := chebyshevTiles(posA, b.Tile())
+			// RN-SCALE-007: desde su huella, no desde un tile suyo.
+			d := b.Footprint(c).DistanceTo(posA)
 			if d > def.AttackRange || s.castleBlocked(owner, a, posA, now) {
 				continue
 			}

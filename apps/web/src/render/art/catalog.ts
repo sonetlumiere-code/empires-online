@@ -323,7 +323,7 @@ function castle(owner: OwnerArt, state: BuildingState): Art {
   };
 }
 
-/** Medio anillo de muralla alrededor del 3 × 3: el de detrás o el de delante de la ciudad. */
+/** Medio anillo de muralla de 3 × 3 tiles, que la escena amplía al bloque: el de detrás o el de delante de la ciudad. */
 function wall(part: 'back' | 'front', owner: OwnerArt, state: BuildingState): Art {
   return {
     w: 216, h: 148, ax: 108, ay: 82,

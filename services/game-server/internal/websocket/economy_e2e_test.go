@@ -158,19 +158,19 @@ func TestConstruirUnaCasaPorLaRed(t *testing.T) {
 	env := newE2E(t)
 	dueno, _ := conectar(t, env, env.playerID)
 
-	req := dueno.send(protocol.TypeCityBuild, map[string]any{"cityId": 1, "type": "HOUSE", "x": 39, "y": 39})
+	req := dueno.send(protocol.TypeCityBuild, map[string]any{"cityId": 1, "type": "HOUSE", "x": 38, "y": 38})
 	env.pump()
 	errEnv, _ := dueno.awaitWhere(protocol.TypeSystemError, func(json.RawMessage) bool { return true }, 3*time.Second)
 	assert.Equal(t, req, errEnv.RequestID)
 	assert.Equal(t, protocol.CodeInsufficientResources, decode[protocol.SystemErrorPayload](t, errEnv.Payload).Code)
 
 	darMaderaE2E(env, 30)
-	dueno.send(protocol.TypeCityBuild, map[string]any{"cityId": 1, "type": "HOUSE", "x": 39, "y": 39})
+	dueno.send(protocol.TypeCityBuild, map[string]any{"cityId": 1, "type": "HOUSE", "x": 38, "y": 38})
 	env.pump()
 	spawn, _ := dueno.awaitWhere(protocol.TypeBuildingSpawn, func(json.RawMessage) bool { return true }, 3*time.Second)
 	casa := decode[protocol.BuildingSpawnPayload](t, spawn.Payload).Building
 	assert.Equal(t, "UNDER_CONSTRUCTION", casa.Status)
-	assert.Equal(t, int32(39), casa.X)
+	assert.Equal(t, [2]int32{38, 38}, [2]int32{casa.X, casa.Y}, "el ancla del hueco")
 
 	env.tick(151)
 	update, _ := dueno.awaitWhere(protocol.TypeBuildingUpdate, func(json.RawMessage) bool { return true }, 3*time.Second)
@@ -184,6 +184,38 @@ func TestConstruirUnaCasaPorLaRed(t *testing.T) {
 	_, snap := conectar(t, env, env.playerID)
 	require.Len(t, snap.Buildings, 1)
 	assert.Equal(t, "COMPLETE", snap.Buildings[0].Status)
+}
+
+// RN-SCALE-003 por la red: con madera de sobra, un tile que no es el ancla de un
+// hueco responde INVALID_TARGET con su requestId, sin edificio ni cobro: el tile
+// de antes de E48, el resto de un hueco libre, el centro y el anillo. El ancla
+// del mismo hueco se acepta, y una segunda vez ya no.
+func TestSoloSeConstruyeEnUnAnclaPorLaRed(t *testing.T) {
+	env := newE2E(t)
+	darMaderaE2E(env, 200)
+	dueno, _ := conectar(t, env, env.playerID)
+	rechaza := func(x, y int) {
+		t.Helper()
+		req := dueno.send(protocol.TypeCityBuild, map[string]any{"cityId": 1, "type": "HOUSE", "x": x, "y": y})
+		env.pump()
+		errEnv, vistos := dueno.awaitWhere(protocol.TypeSystemError, func(json.RawMessage) bool { return true }, 3*time.Second)
+		assert.Equal(t, req, errEnv.RequestID, "(%d,%d)", x, y)
+		assert.Equal(t, protocol.CodeInvalidTarget, decode[protocol.SystemErrorPayload](t, errEnv.Payload).Code, "(%d,%d)", x, y)
+		for _, v := range vistos {
+			assert.NotEqual(t, protocol.TypeBuildingSpawn, v.Type, "(%d,%d)", x, y)
+		}
+	}
+	for _, at := range [][2]int{{39, 39}, {43, 43}, {42, 41}, {40, 40}, {44, 40}} {
+		rechaza(at[0], at[1])
+	}
+
+	dueno.send(protocol.TypeCityBuild, map[string]any{"cityId": 1, "type": "HOUSE", "x": 42, "y": 42})
+	env.pump()
+	spawn, _ := dueno.awaitWhere(protocol.TypeBuildingSpawn, func(json.RawMessage) bool { return true }, 3*time.Second)
+	casa := decode[protocol.BuildingSpawnPayload](t, spawn.Payload).Building
+	assert.Equal(t, [2]int32{42, 42}, [2]int32{casa.X, casa.Y})
+	assert.Equal(t, int64(170), env.state.Stock(1).Amount, "cobra una sola casa")
+	rechaza(42, 42)
 }
 
 // city.train → city.update { production } → entity.spawn; un segundo encargo
@@ -212,7 +244,7 @@ func TestEntrenarUnAldeanoPorLaRed(t *testing.T) {
 	}, 3*time.Second)
 	nacido := decode[protocol.EntitySpawnPayload](t, spawn.Payload).Unit
 	assert.Equal(t, string(unit.StatusIdle), nacido.Status)
-	assert.Equal(t, int32(42), nacido.X, "el primer tile del anillo, como los iniciales")
+	assert.Equal(t, int32(44), nacido.X, "el primer tile del anillo, como los iniciales")
 }
 
 // SPEC-CIVILIZATION-GOODS §6: city.craft por la red. El encargo llega como
@@ -229,7 +261,7 @@ func TestElaborarVinoPorLaRed(t *testing.T) {
 			{CityID: 1, Stock: economy.Stock{Resource: economy.ResourceWood, Amount: 100}},
 			{CityID: 1, Stock: economy.Stock{Resource: economy.ResourceStone, Amount: 40}},
 		},
-		Buildings: []building.Building{{ID: 77, CityID: 1, Type: building.TypeWorkshop, X: 41, Y: 41, Status: building.StatusComplete}},
+		Buildings: []building.Building{{ID: 77, CityID: 1, Type: building.TypeWorkshop, X: 42, Y: 42, Status: building.StatusComplete}},
 	})
 	dueno, _ := conectar(t, env, env.playerID)
 

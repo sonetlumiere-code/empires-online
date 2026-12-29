@@ -510,7 +510,7 @@ func TestLasClavesDelCierreDelMercado(t *testing.T) {
 // conserva sus 3 lotes, que vuelven enteros al retirarla.
 func TestUnSaqueoNoTocaLaCustodia(t *testing.T) {
 	h := newHarness(t)
-	victima, ciudad, _ := conSaqueo(h, 100, world.Tile{X: 20, Y: 37})
+	victima, ciudad, _ := conSaqueo(h, 100, world.Tile{X: 20, Y: 35})
 	ciudad.Era = city.EraBronze
 	h.mercadoEn(ciudad.ID)
 	h.publicar(victima, madera(10), piedra(1), 3)

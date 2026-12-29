@@ -600,14 +600,14 @@ func (s *Simulation) guardRadius() int32 {
 	if s.deps.CombatGuardRadiusTiles > 0 {
 		return s.deps.CombatGuardRadiusTiles
 	}
-	return 4
+	return 6 // tres tiles desde el borde del bloque urbano (RN-SCALE-006)
 }
 
 func (s *Simulation) leash() int32 {
 	if s.deps.CombatLeashTiles > 0 {
 		return s.deps.CombatLeashTiles
 	}
-	return 8
+	return 10 // el radio de respuesta más el del anillo: alcanza el lado contrario (SPEC-CITY-SCALE Q8)
 }
 
 func (s *Simulation) maxChase() int32 {
