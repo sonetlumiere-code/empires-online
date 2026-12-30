@@ -238,5 +238,111 @@
         "thirdParty": []
       }
     }
+  ],
+  "ground": [
+    {
+      "id": "ground-dry",
+      "kind": "dry",
+      "image": "ground-dry.webp",
+      "size": 512,
+      "provenance": {
+        "source": "tools/art/ground.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-29",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "ground-earth",
+      "kind": "earth",
+      "image": "ground-earth.webp",
+      "size": 512,
+      "provenance": {
+        "source": "tools/art/ground.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-29",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "ground-forest",
+      "kind": "forest",
+      "image": "ground-forest.webp",
+      "size": 512,
+      "provenance": {
+        "source": "tools/art/ground.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-29",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "ground-grass",
+      "kind": "grass",
+      "image": "ground-grass.webp",
+      "size": 512,
+      "provenance": {
+        "source": "tools/art/ground.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-29",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "ground-hill",
+      "kind": "hill",
+      "image": "ground-hill.webp",
+      "size": 512,
+      "provenance": {
+        "source": "tools/art/ground.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-29",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "ground-mountain",
+      "kind": "mountain",
+      "image": "ground-mountain.webp",
+      "size": 512,
+      "provenance": {
+        "source": "tools/art/ground.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-29",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "ground-sand",
+      "kind": "sand",
+      "image": "ground-sand.webp",
+      "size": 512,
+      "provenance": {
+        "source": "tools/art/ground.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-29",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "ground-water",
+      "kind": "water",
+      "image": "ground-water.webp",
+      "size": 512,
+      "provenance": {
+        "source": "tools/art/ground.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-29",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    }
   ]
 }

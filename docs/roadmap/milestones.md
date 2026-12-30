@@ -4351,8 +4351,14 @@ unidades, los caminos curvos, la niebla y la medida de los fps.
    precisiones de [SPEC-WORLD-LOOK](../specs/world-look.md) (la orilla), [SPEC-WORLD-SPRITES](../specs/world-sprites.md)
    y [SPEC-BUILDING-SPRITES](../specs/building-sprites.md) (el suelo deja de estar fuera) y
    [SPEC-UNIT-SPRITES](../specs/unit-sprites.md) (el formato con pérdida, sólo para el suelo).
-2. **PENDIENTE** — Primera entrega: las texturas, el suelo por capas con la variación grande, la tierra de la ciudad y
-   el respaldo por código sin mosaico.
+2. **HECHO (2026-12-29)** — Primera entrega: las ocho texturas (`tools/art/ground.py`, `--ground`; 0,23 MB en total),
+   el suelo por capas con el sombreador y la variación grande, la tierra de la ciudad y el respaldo por código sin
+   mosaico. Visto en el navegador a zoom 1, con el panel a la vista: el suelo continuo y sin rejilla con las imágenes
+   apagadas (texturas por código) y con `?arte=imagen` (las ocho texturas llegan y sustituyen a las de código), el
+   cambio lento de tono, una mancha de pasto seco, el camino, el borde de un bosque y la tierra pisada bajo una ciudad
+   propia amurallada; sin errores en la consola. **Sin comprobar en el navegador:** la colina, la montaña y el agua con
+   su textura, los otros cuatro pasos de zoom, una ciudad ajena o sin muralla, el borde entre dos chunks, el respaldo
+   sin WebGL 2 y los fps.
 3. **PENDIENTE** — Segunda entrega: la mezcla de fronteras, también entre chunks, y la orilla.
 4. **PENDIENTE** — Docs (spec §9.1, `frontend.md`), `pnpm run verify:full` y la prueba en vivo. La medida de los fps
    sigue pendiente de [SPEC-WORLD-SPRITES](../specs/world-sprites.md) §4.10 e incluye ya el suelo.

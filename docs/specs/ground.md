@@ -197,6 +197,27 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
 | Unit (Vitest, `apps/web/src/render/art`) | Cada terreno tiene su textura en el índice, con su procedencia; los dos topes de peso; el respaldo cuando una textura falta o falla y con las imágenes apagadas (`RN-LOOK-028`, `RN-LOOK-013`). |
 | En vivo | El suelo en el navegador a los cinco pasos de zoom, con una ciudad propia y una ajena, una orilla y un borde de chunk; y los fps con el panel a la vista. |
 
+### 9.1 Precisiones de la implementación (2026-12-29)
+
+De la primera entrega (las texturas, la variación grande, la tierra de la ciudad y el respaldo):
+
+- **Las texturas** las genera `tools/art/ground.py` (`render.py --ground`) a 1024 × 1024 y las reduce a 512 × 512; en
+  WebP a calidad 85 pesan 0,23 MB las ocho. A esa calidad las briznas casi se pierden y queda un moteado suave: es el
+  estilo fino de la Q1, algo más liso que la muestra. Subir la calidad a 90 costaría unos 80 KB más.
+- **El índice** de `apps/web/public/art/` gana una lista `ground` junto a `atlases`, con una fila por textura (clase,
+  fichero, lado y procedencia) y sin cambiar de versión: un cliente anterior la ignora.
+- **La variación grande:** el tono cambia un ±8 % con manchas de 14 tiles, y el pasto seco entra con manchas de 9
+  tiles hasta un 75 % de opacidad, como un fundido sin borde.
+- **La tierra de la ciudad** cubre el bloque y un anillo de un tile donde se desvanece; su borde cae a algo menos de
+  medio tile del bloque y el ruido lo mueve un cuarto de tile. No se pinta sobre el agua. Es una malla por ciudad, sobre
+  el suelo de los chunks.
+- **El respaldo:** el suelo por capas se usa siempre que el navegador tiene WebGL 2, también con las imágenes
+  apagadas, con texturas pintadas por código de un solo tono. Sin WebGL 2 queda la malla de rombos del atlas, ya con
+  un solo tono por terreno, y sin atlas, los rombos lisos.
+- **El brillo de la textura** mueve muy poco el borde de una capa, porque las texturas tienen poco contraste: lo
+  irregular lo pone casi todo el ruido.
+- **Lo que no se probó con tests:** el sombreador. Se miró en el navegador (milestones §E51).
+
 ## 10. Decisiones de producto (2026-12-29)
 
 La persona usuaria vio las muestras (`tools/art/out/samples-e51/`, fuera del repo; las genera

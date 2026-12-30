@@ -1378,6 +1378,23 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 > obras cambian de dibujo al pasar de tramo (`SceneBuilding.completesAtMs`). Las olas son tres mallas por chunk de las que
 > se ve una. Lo puro tiene tests (`art.test.ts`, `frames.test.ts`, `projection.test.ts`); la integración en `scene.ts`,
 > no: pide un navegador.
+>
+> **El suelo continuo (2026-12-29, [SPEC-GROUND](../specs/ground.md), [ADR-056](../decisions/ADR-056-ground-layers-and-textures.md), E51).**
+> El suelo de un chunk ya no es una malla de rombos recortados del atlas: son capas de malla, una por textura
+> (`art/ground.ts`, puro). `baseLayers` da la base, cada tile con la textura de su terreno (`TERRAIN_GROUND`; el camino
+> usa la tierra); encima va `dryLayer`, el pasto seco sobre la hierba; y cada ciudad lleva su tierra pisada
+> (`cityEarth`, el bloque y un tile más) en `earthLayer`, sobre el suelo de los chunks, que se crea y se va con ella.
+> Cada vértice lleva su posición, dónde cae en la textura (por la posición en la escena, no por tile: 512 píxeles de
+> lado, con un desplazamiento entero por chunk para que las coordenadas sean pequeñas), un peso y un tono
+> (`toneAt`, la variación grande, que sale de las coordenadas del mundo con `art/noise.ts`). `GroundTextures`
+> (`art/groundTextures.ts`) tiene una textura repetida por clase de suelo, la textura de ruido y el sombreador, el
+> único escrito a mano del proyecto: la capa se ve donde su peso, movido por el ruido y por el brillo de su propia
+> textura, pasa de un umbral (`LayerLook`). Las texturas nacen pintadas por código (`art/groundPaint.ts`: un tono por
+> terreno y un grano que casa consigo mismo) y, con las imágenes encendidas, `ImageArtLoader` pide las de la lista
+> `ground` del índice (WebP de 512 × 512) y cada una sustituye a la suya sin rehacer mallas. El sombreador pide WebGL 2
+> (`groundSupported`); sin él, el suelo es la malla de rombos del atlas de antes, ya con un solo tono por terreno, y sin
+> atlas, el `Graphics` de rombos lisos. Lo puro tiene tests (`ground.test.ts`); lo que decide el sombreador, no: se
+> mira en el navegador.
 
 > **Las imágenes (2026-12-23, [SPEC-WORLD-SPRITES](../specs/world-sprites.md), E47).** El catálogo tiene dos fuentes:
 > el dibujo por código de siempre y los atlas de imagen de `public/art/` (un PNG y un JSON por atlas, listados en
@@ -1464,7 +1481,9 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 > **Estado: objetivo.** El grafo real (`IsoScene`, `src/render/scene.ts`) es `Application` (`antialias: true`,
 > `resolution = devicePixelRatio`, `autoDensity`) → `root` (la cámara) → `terrainLayer`, `territoryLayer` (el
 > overlay de territorios, entre el suelo y las entidades) y `entityLayer` (ciudades y unidades). No hay `fxLayer`
-> ni overlay de safe zones, tile resaltado o ruta prevista. El terreno es un `Graphics` **por chunk** a la
+> ni overlay de safe zones, tile resaltado o ruta prevista. Desde E51 el terreno de un chunk son capas de malla con
+> un sombreador propio (§7.1, «El suelo continuo»), y entre `terrainLayer` y las olas va `earthLayer`, la tierra de
+> las ciudades; lo que sigue describe el respaldo sin atlas. El terreno es un `Graphics` **por chunk** a la
 > vista —los rombos de sus `size × size` tiles en un solo objeto de escena, construido cuando el chunk entra en
 > la caja de tiles visible y retirado cuando queda a más de un chunk de ella (§7.4)—, no una `RenderTexture`
 > por chunk: Pixi lo tesela y lo pinta en pocos *draw calls*, pero sigue siendo geometría, no una textura

@@ -55,6 +55,9 @@ export function assaultOutline(top: number): { readonly x: number; readonly y: n
   return { x: -side * TILE_W, y: -up, w: 2 * side * TILE_W, h: up + side * TILE_H };
 }
 
+/** El lado del bloque urbano, en tiles. */
+export const URBAN_SIDE = v1.CITY_LAYOUT.urbanRadius * 2 + 1;
+
 /** Los tiles del bloque urbano: sin árboles ni rocas. */
 export function urbanTiles(center: Tile): Tile[] {
   const r = v1.CITY_LAYOUT.urbanRadius;
