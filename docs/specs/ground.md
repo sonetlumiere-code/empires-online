@@ -1,19 +1,19 @@
 # El suelo continuo
 
-Propuesta para que **el suelo deje de verse como un mosaico de rombos**: cada terreno lleva una textura continua mayor
+Para que **el suelo deje de verse como un mosaico de rombos**: cada terreno lleva una textura continua mayor
 que el tile, los terrenos se mezclan en su frontera con un borde irregular, el agua tiene orilla y la ciudad se asienta
 sobre tierra pisada.
 
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-GROUND` |
-| Estado | Draft (2026-12-29). Espera las decisiones de producto de §10; nada se implementa hasta entonces. |
-| Milestone | E51 El suelo continuo (se abre al aceptarla) |
+| Estado | Accepted (2026-12-29). Propuesta en `Draft` el mismo día; la persona usuaria vio las muestras y aceptó las nueve recomendaciones de §10. |
+| Milestone | E51 El suelo continuo |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [world-look.md](world-look.md) (el terreno por código y `RN-LOOK-002`), [world-sprites.md](world-sprites.md) (el catálogo con dos fuentes, la procedencia y el interruptor), [unit-sprites.md](unit-sprites.md) (los topes de peso), [city-scale.md](city-scale.md) (el bloque de 7 × 7) |
-| Decisiones | [ADR-054](../decisions/ADR-054-art-asset-pipeline.md) sigue valiendo: las texturas salen de `tools/art`, por código. Si se acepta, pide un ADR nuevo (sería el 056) con cómo mezcla el cliente los terrenos y, según la Q5, el formato de las texturas. No cambia el servidor, ni el protocolo, ni la base. |
-| Reemplaza a | — (si se acepta, precisa [world-look.md](world-look.md) §4.3, que prometía «agua con orilla», y cierra la exclusión «el suelo con imágenes y las transiciones entre terrenos» de [world-sprites.md](world-sprites.md) §2, [unit-sprites.md](unit-sprites.md) y [building-sprites.md](building-sprites.md)) |
-| Invariantes | No asigna invariantes. Reglas nuevas propuestas: `RN-LOOK-024` a `RN-LOOK-028` (§4.8), que continúan la familia de [world-look.md](world-look.md). Cita [INV-SEC-001](../invariants/security.md#inv-sec-001) (§8). |
+| Decisiones | [ADR-056](../decisions/ADR-056-ground-layers-and-textures.md): el suelo por capas de malla con un sombreador propio, y sus texturas con pérdida. [ADR-054](../decisions/ADR-054-art-asset-pipeline.md) sigue valiendo: las texturas salen de `tools/art`, por código. No cambia el servidor, ni el protocolo, ni la base. |
+| Reemplaza a | — (precisa [world-look.md](world-look.md) §4.3, que prometía «agua con orilla»; [unit-sprites.md](unit-sprites.md), cuya Q5 descartó un formato con pérdida; y cierra la exclusión «el suelo con imágenes y las transiciones entre terrenos» de [world-sprites.md](world-sprites.md) §2, [unit-sprites.md](unit-sprites.md) y [building-sprites.md](building-sprites.md)) |
+| Invariantes | No asigna invariantes. Reglas nuevas: `RN-LOOK-024` a `RN-LOOK-028` (§4.8), que continúan la familia de [world-look.md](world-look.md). Cita [INV-SEC-001](../invariants/security.md#inv-sec-001) (§8). |
 
 ## 1. Objetivo
 
@@ -107,6 +107,10 @@ Entre dos tiles de terreno distinto, el borde deja de ser la arista del rombo:
 - **Lo jugable no se mueve:** la franja no pasa de medio tile, para que se siga viendo de qué terreno es cada tile, y
   el clic sigue mirando el tile (`RN-LOOK-005`).
 
+Cómo lo hace el cliente lo fija [ADR-056](../decisions/ADR-056-ground-layers-and-textures.md): el terreno de más
+prioridad se pinta sobre el vecino de menos, nunca al revés, así que el borde queda algo dentro del tile de menor
+prioridad. De menos a más: camino, hierba, colina, bosque, montaña. El agua va aparte (§4.4).
+
 ### 4.4 La orilla
 
 El agua es un terreno más en la mezcla, con su franja propia (Q3):
@@ -127,16 +131,20 @@ la ciudad.
 ### 4.6 El peso y el interruptor
 
 - **Los topes** son los de la Q5 de [SPEC-UNIT-SPRITES](unit-sprites.md): 12 MB en el repo y 4 MB de descarga con una
-  ciudad propia en pantalla. Hoy hay 5,5 MB y 3,5 MB. El suelo se pide al encender, porque siempre está a la vista, así
+  ciudad propia en pantalla, y no se tocan. Hoy hay 5,5 MB y 3,5 MB. El suelo se pide al encender, porque siempre está a la vista, así
   que cuenta entero en el tope de descarga.
 - **Lo que pesan** ocho texturas, medidas con las de la muestra: con la paleta de 256 colores, 1,74 MB a densidad 1
   (512 × 512) y 6,9 MB a densidad 2, porque un grano fino apenas se comprime sin pérdida; no caben en lo que queda. Con
-  pérdida (el suelo no lleva transparencia), a densidad 1: 0,27 MB en JPEG y 0,21 MB en WebP, a calidad 85 (Q5).
+  pérdida (el suelo no lleva transparencia), a densidad 1: 0,27 MB en JPEG y 0,21 MB en WebP, a calidad 85. Van en
+  WebP con pérdida y a densidad 1 (Q5, [ADR-056](../decisions/ADR-056-ground-layers-and-textures.md)); los atlas de
+  recortes siguen en PNG.
 - **El interruptor:** el suelo con texturas va con las demás imágenes, tras `?arte=imagen` hasta que se enciendan para
   todos (`RN-LOOK-014`, `RN-LOOK-023`). La medida de los fps pendiente incluye el suelo nuevo.
 - **El respaldo:** si las texturas no llegan, o con las imágenes apagadas, el suelo se pinta por código, como hoy
   (`RN-LOOK-007`). Ese dibujo pierde el mosaico: un solo tono por terreno y la variación en manchas de varios tiles
-  (Q8). La mezcla de fronteras vale también para el respaldo si el ADR lo permite sin coste.
+  (Q8). Las fronteras, la orilla y la tierra de la ciudad valen también para el respaldo: son las mismas capas con
+  otra textura ([ADR-056](../decisions/ADR-056-ground-layers-and-textures.md) §5). Si el navegador no puede con ellas,
+  quedan los rombos lisos de siempre.
 
 ### 4.7 El original
 
@@ -189,24 +197,24 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
 | Unit (Vitest, `apps/web/src/render/art`) | Cada terreno tiene su textura en el índice, con su procedencia; los dos topes de peso; el respaldo cuando una textura falta o falla y con las imágenes apagadas (`RN-LOOK-028`, `RN-LOOK-013`). |
 | En vivo | El suelo en el navegador a los cinco pasos de zoom, con una ciudad propia y una ajena, una orilla y un borde de chunk; y los fps con el panel a la vista. |
 
-## 10. Preguntas de producto (pendientes)
+## 10. Decisiones de producto (2026-12-29)
 
-La persona usuaria decide; cada fila lleva la recomendación del agente (en negrita) y las alternativas. Las muestras
-están en `tools/art/out/samples-e51/` (fuera del repo) y las genera `tools/art/sample_ground.py`. Son maquetas: la
-ciudad, los árboles y las unidades son las imágenes publicadas, y el suelo sale de un generador de prueba, no del
-definitivo.
+La persona usuaria vio las muestras (`tools/art/out/samples-e51/`, fuera del repo; las genera
+`tools/art/sample_ground.py`) y aceptó el 2026-12-29 las nueve recomendaciones del agente. Cada fila deja la decisión
+(en negrita) y las alternativas que se descartaron. Son decisiones de producto, no de ingeniería: cambiarlas es cambiar
+la spec.
 
-| # | Pregunta | Recomendación |
+| # | Pregunta | Decisión |
 |---|---|---|
-| Q1 | ¿Cómo es la textura? | **La A: fina y apagada.** Es la que pide el estilo aprobado ([SPEC-WORLD-LOOK](world-look.md) Q1: «paleta apagada, textura fina en el suelo») y la que menos compite con los edificios y las unidades; la variación la ponen las manchas grandes (`suelo-campo`), no el grano. Muestras: `suelo-textura`, `suelo-campo`. Alternativa: la B, más marcada (el prado tiene más carácter de cerca, pero de lejos hace ruido bajo las unidades y delata antes la repetición). |
-| Q2 | ¿Cuánto entra un terreno en el vecino? | **La 3: media**, una franja de en torno a un tercio de tile a cada lado, con el borde irregular. Borra el diente de sierra y redondea las esquinas, y el camino de un tile de ancho sigue siendo un camino. Muestras: `suelo-transicion`, `suelo-comparada`. Alternativas: la 2, estrecha (aún se adivina la escalera del tile); la 4, ancha (la más natural en la orilla, pero un camino o un río de un tile se deshacen y cuesta saber de qué terreno es un tile: roza `RN-LOOK-027`); la 1, borde duro, es la textura nueva sin mezcla. |
-| Q3 | ¿Cómo es la orilla? | **La 3: una playa estrecha de arena, con una línea rota de espuma y el agua clara junto a ella.** Es la que mejor separa el verde del azul a tamaño de pantalla. La arena es dibujo: el tile sigue siendo hierba o agua. Muestra: `suelo-orilla`. Alternativas: la 2, orilla mojada y espuma, sin arena (más sobria; la tierra se oscurece al llegar al agua); la 1, sin orilla. |
-| Q4 | ¿Se pinta tierra pisada bajo la ciudad? | **Sí, bajo el bloque de 7 × 7 y saliendo un poco de él**, con el mismo borde irregular. Es lo que más asienta los edificios y casi no cuesta una vez hecha la mezcla. Sin muralla, la ciudad deja de parecer posada en un prado. Muestra: `suelo-ciudad`. Alternativas: dejar la hierba; dejarlo para el slice de los adornos, con calles entre los huecos. |
-| Q5 | ¿Qué se hace con el peso? | **Texturas a densidad 1 (512 × 512) y con pérdida (WebP, o JPEG si el ADR lo prefiere): unos 0,2 a 0,3 MB las ocho, y los topes no se tocan.** El suelo no lleva transparencia ni bordes nítidos, que es donde la pérdida se nota, y a densidad 1 queda algo más blando que las figuras, lo que ayuda a separarlas del fondo. En una pantalla de densidad 2 se verá más blando que en la hoja grande de la muestra y como en la `.half`. Pide un ADR nuevo, porque [SPEC-UNIT-SPRITES](unit-sprites.md) Q5 descartó «otro formato de imagen con pérdida» para los atlas con transparencia; aquí sería sólo para el suelo. Alternativas: PNG con paleta a densidad 1 y subir el tope de descarga de 4 a 6 MB (1,74 MB más); texturas de 256 × 256 con paleta (unos 0,45 MB: caben justas, pero se repiten cada 4 tiles); generar las texturas en el cliente al arrancar, sin descarga (el mismo algoritmo en dos lenguajes y fuera del registro de procedencia). |
-| Q6 | ¿De dónde salen las texturas? | **De `tools/art`, por código, como todo el arte: ninguna foto ni textura de terceros, tampoco con licencia libre.** Las de la muestra ya salen así. Mantiene «en este slice no entra ninguno» de [SPEC-WORLD-SPRITES](world-sprites.md) §4.3 y evita obligaciones de compartir igual. Lo que se paga: una textura hecha con ruido es menos rica que una fotográfica. Alternativa: admitir texturas de dominio público (CC0) como base, con su procedencia registrada. |
-| Q7 | ¿Se relaja la regla de no usar capturas de ningún juego como referencia? | **No.** Lo aprendido del análisis cabe en palabras y medidas y ya está en §4; además la fija [ADR-054](../decisions/ADR-054-art-asset-pipeline.md), que es inmutable: relajarla pediría un ADR que lo reemplace. Alternativa: permitir capturas como referencia de técnica, nunca para calcar ni generar. |
-| Q8 | ¿Se le quita el mosaico al suelo por código? | **Sí: un solo tono por terreno y la variación en manchas de varios tiles.** Las imágenes siguen apagadas por defecto hasta medir los fps, así que es lo que ve hoy todo el mundo, y es el respaldo si una textura no llega. Cambia el aspecto por defecto del juego en cuanto se fusione. Muestra: `suelo-respaldo`. Alternativa: dejar el respaldo como está. |
-| Q9 | ¿En cuántas entregas? | **Dos:** primero las texturas, la variación grande, la tierra de la ciudad y el respaldo sin mosaico (ya quita el tablero); después la mezcla de fronteras y la orilla, que es lo caro en el cliente. Alternativa: una sola. |
+| Q1 | ¿Cómo es la textura? | **La A: fina y apagada,** como pide el estilo aprobado; la variación la ponen las manchas grandes, no el grano. Descartada: la B, más marcada (de lejos hace ruido bajo las unidades y delata antes la repetición). |
+| Q2 | ¿Cuánto entra un terreno en el vecino? | **La 3: media,** una franja de en torno a un tercio de tile, con el borde irregular; el camino de un tile de ancho sigue siendo un camino. Descartadas: la 2, estrecha (aún se adivina la escalera del tile); la 4, ancha (un camino o un río de un tile se deshacen); la 1, borde duro. |
+| Q3 | ¿Cómo es la orilla? | **La 3: una playa estrecha de arena, con una línea rota de espuma y el agua clara junto a ella.** La arena es dibujo: el tile sigue siendo hierba o agua. Descartadas: la 2, orilla mojada y espuma, sin arena; la 1, sin orilla. |
+| Q4 | ¿Se pinta tierra pisada bajo la ciudad? | **Sí, bajo el bloque de 7 × 7 y saliendo un poco de él,** con el mismo borde irregular. Descartadas: dejar la hierba; dejarlo para el slice de los adornos. |
+| Q5 | ¿Qué se hace con el peso? | **Texturas a densidad 1 (512 × 512) y con pérdida, y los topes no se tocan** (12 MB en el repo y 4 MB de descarga con una ciudad propia). El formato lo fija [ADR-056](../decisions/ADR-056-ground-layers-and-textures.md): WebP, sólo para el suelo. Descartadas: PNG con paleta y subir el tope de descarga a 6 MB; texturas de 256 × 256 (se repiten cada 4 tiles); generar las texturas en el cliente al arrancar. |
+| Q6 | ¿De dónde salen las texturas? | **De `tools/art`, por código, como todo el arte: ninguna foto ni textura de terceros, tampoco con licencia libre.** Descartada: admitir texturas de dominio público como base. |
+| Q7 | ¿Se relaja la regla de no usar capturas de ningún juego como referencia? | **No:** [SPEC-WORLD-SPRITES](world-sprites.md) §4.3 y [ADR-054](../decisions/ADR-054-art-asset-pipeline.md) siguen como están. Descartada: permitir capturas como referencia de técnica. |
+| Q8 | ¿Se le quita el mosaico al suelo por código? | **Sí: un solo tono por terreno y la variación en manchas de varios tiles.** Cambia el aspecto por defecto del juego en cuanto se fusione, porque las imágenes siguen apagadas hasta medir los fps. Descartada: dejar el respaldo como está. |
+| Q9 | ¿En cuántas entregas? | **Dos:** primero las texturas, la variación grande, la tierra de la ciudad y el respaldo sin mosaico; después la mezcla de fronteras y la orilla. Descartada: una sola. |
 
 ## 11. Documentos relacionados
 
@@ -215,4 +223,5 @@ definitivo.
   interruptor.
 - [unit-sprites.md](unit-sprites.md) — los topes de peso y la paleta.
 - [city-scale.md](city-scale.md) y [building-sprites.md](building-sprites.md) — el bloque de la ciudad y sus edificios.
-- [ADR-005](../decisions/ADR-005-pixijs-renderer.md), [ADR-054](../decisions/ADR-054-art-asset-pipeline.md).
+- [ADR-005](../decisions/ADR-005-pixijs-renderer.md), [ADR-054](../decisions/ADR-054-art-asset-pipeline.md),
+  [ADR-056](../decisions/ADR-056-ground-layers-and-textures.md).

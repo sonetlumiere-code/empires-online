@@ -4323,3 +4323,36 @@ del castillo, rehacer el daño de la casa y del mercado, y encender las imágene
    corregido; y la sombra de un atlas que llega tarde. **Pendiente:** la medida de los fps con una ciudad a la vista,
    que necesita el panel visible; de ella depende encender las imágenes para todos (Q5), que es cambiar
    `IMAGES_BY_DEFAULT` y su test. Hasta entonces siguen tras `?arte=imagen`.
+
+## E51 — El suelo continuo
+
+**Estado: EN CURSO (2026-12-29)**, en la rama `claude/slice-suelo`, abierta sobre `main` (con E47 a E50 fusionados y sin
+empujar). Contrato: [SPEC-GROUND](../specs/ground.md), propuesta y aceptada el 2026-12-29: la persona usuaria pidió
+comparar nuestros gráficos con los de un juego de navegador del género y acercarlos a ese nivel; el análisis, de técnica
+y con palabras y medidas, dio que la diferencia que más se ve es el suelo. Vio las muestras (el suelo de hoy frente al
+propuesto, dos texturas, cuatro anchuras de frontera, tres orillas, la ciudad con y sin tierra pisada, el prado con y
+sin manchas y el respaldo por código) y aceptó las nueve decisiones con la recomendación del agente. Con
+[ADR-056](../decisions/ADR-056-ground-layers-and-textures.md) y sin invariantes: sólo cambian el cliente web y la
+herramienta de arte.
+
+**Objetivo.** Que el suelo deje de verse como un mosaico de rombos: una superficie continua, con fronteras irregulares
+entre terrenos, orilla en el agua y la ciudad sobre tierra pisada.
+
+**Alcance.** En `tools/art`: las ocho texturas del suelo (hierba, pasto seco, suelo de bosque, tierra, colina, montaña,
+arena y agua), sin costuras, en WebP con pérdida de 512 × 512. En `apps/web`: el suelo por capas de malla con un
+sombreador propio (`RN-LOOK-024`), la variación grande, la mezcla de fronteras con prioridad (`RN-LOOK-025`), la orilla
+(`RN-LOOK-026`), la tierra de la ciudad, y el respaldo por código sin el mosaico (`RN-LOOK-028`). **No entra** (spec
+§2): el servidor, el protocolo, la base, los bots, el relieve, los adornos nuevos y el orden de los árboles con las
+unidades, los caminos curvos, la niebla y la medida de los fps.
+
+### Entregables
+
+1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones, `RN-LOOK-024` a `RN-LOOK-028` y ADR-056. Las
+   precisiones de [SPEC-WORLD-LOOK](../specs/world-look.md) (la orilla), [SPEC-WORLD-SPRITES](../specs/world-sprites.md)
+   y [SPEC-BUILDING-SPRITES](../specs/building-sprites.md) (el suelo deja de estar fuera) y
+   [SPEC-UNIT-SPRITES](../specs/unit-sprites.md) (el formato con pérdida, sólo para el suelo).
+2. **PENDIENTE** — Primera entrega: las texturas, el suelo por capas con la variación grande, la tierra de la ciudad y
+   el respaldo por código sin mosaico.
+3. **PENDIENTE** — Segunda entrega: la mezcla de fronteras, también entre chunks, y la orilla.
+4. **PENDIENTE** — Docs (spec §9.1, `frontend.md`), `pnpm run verify:full` y la prueba en vivo. La medida de los fps
+   sigue pendiente de [SPEC-WORLD-SPRITES](../specs/world-sprites.md) §4.10 e incluye ya el suelo.

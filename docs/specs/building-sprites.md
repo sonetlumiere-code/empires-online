@@ -41,7 +41,7 @@ banderas y deja decidido si las imágenes pasan a verse sin interruptor.
 **No entra:**
 
 - El servidor, el protocolo, la base y los bots; reglas, costes, tiempos o vida de ningún edificio.
-- El suelo con imágenes y las transiciones entre terrenos.
+- El suelo con imágenes y las transiciones entre terrenos. **Precisión (2026-12-29).** Los hace [SPEC-GROUND](ground.md).
 - La flecha del castillo: sigue apuntando a su blanco como hoy, con el trazo por código
   ([SPEC-CASTLE-AGE](castle-age.md) §4.7).
 - Edificios distintos por civilización; edificios nuevos; la colocación libre.
