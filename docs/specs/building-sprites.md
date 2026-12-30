@@ -46,6 +46,7 @@ banderas y deja decidido si las imágenes pasan a verse sin interruptor.
   ([SPEC-CASTLE-AGE](castle-age.md) §4.7).
 - Edificios distintos por civilización; edificios nuevos; la colocación libre.
 - Rehacer el daño de la casa y las ruinas del mercado, que [SPEC-CITY-SCALE](city-scale.md) §9.1 dejó como flojos (Q7).
+  **Precisión (2026-12-30).** Los rehace [SPEC-BUILDING-VARIANTS](building-variants.md).
 - La medida de los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10: sigue pendiente allí y condiciona la Q5.
 
 ## 3. Actores
@@ -106,7 +107,8 @@ lo más alto. Los paños colgados y los toldos del color del dueño no son ense�
 
 Los topes son los de la Q5 de [SPEC-UNIT-SPRITES](unit-sprites.md): 12 MB en el repo y 4 MB de descarga con una ciudad
 propia en pantalla. Hoy hay 5,2 MB y 3,1 MB. Las dos mitades de la muralla son las imágenes más grandes del juego (el
-bloque mide 896 píxeles de ancho al doble de densidad).
+bloque mide 896 píxeles de ancho al doble de densidad). **Precisión (2026-12-30).** El tope de descarga pasa a 5 MB
+([SPEC-BUILDING-VARIANTS](building-variants.md) Q7).
 
 - Los atlas de edificios se piden al encender, como hoy: una ciudad a la vista los necesita todos.
 - En color completo lo nuevo no cabe en el tope de descarga. Todos los atlas de edificios, los nuevos y los que ya hay,
@@ -225,8 +227,8 @@ decisiones de producto, no de ingeniería: cambiarlas es cambiar la spec.
 | Q3 | ¿Cuánto se levanta la muralla? | **La C: alta por detrás (1,18 tiles, con torres de hasta 1,66) y baja por delante (0,55).** Una unidad pegada por fuera a los dos lados del fondo queda oculta tras el muro; se acepta. Descartadas: la A, un pretil de 0,55 por los cuatro lados; la B, 1,04 por los cuatro lados (tapa la mitad de la casa de la esquina). |
 | Q4 | ¿Cómo queda una sola enseña? | **La 2: el modelo trae el mástil desnudo y el cliente pinta en su punta la enseña, con su forma según el dueño, algo mayor que hoy (unos 14 píxeles de vuelo).** Obliga a regenerar el centro urbano y el mercado sin el paño. Descartadas: la 1, como hoy, con dos banderas; la 3, sólo la bandera del modelo (incumple `RN-LOOK-004`). |
 | Q5 | ¿Se encienden las imágenes para todos al terminar? | **Sí, en cuanto se midan los fps:** las imágenes pasan a verse sin pedirlas y el dibujo por código queda tras `?arte=codigo` y como respaldo. La condición es la Q6 de [SPEC-WORLD-SPRITES](world-sprites.md) (no ser peor que el dibujo por código y 60 fps con una ciudad a la vista), que pide el panel del navegador a la vista. Si la medida no llega o no da, el interruptor se queda como está y decide la persona. Descartadas: encenderlas sin medir; dejarlas apagadas hasta que el suelo tenga imagen. |
-| Q6 | ¿Qué se hace con el peso? | **Todos los atlas de edificios pasan a la paleta de 256 colores, los tres nuevos y los tres que ya hay, y los topes no se tocan** (12 MB en el repo y 4 MB de descarga con una ciudad propia). Descartadas: color completo y subir el tope de descarga a 8 MB; pedir cada estado de la muralla sólo cuando hace falta. |
-| Q7 | ¿Entra rehacer el daño de la casa y las ruinas del mercado? | **No en este slice:** se apuntan para un repaso del arte cuando todo se haya visto en movimiento. Descartada: hacerlos aquí. |
+| Q6 | ¿Qué se hace con el peso? | **Todos los atlas de edificios pasan a la paleta de 256 colores, los tres nuevos y los tres que ya hay, y los topes no se tocan** (12 MB en el repo y 4 MB de descarga con una ciudad propia). Descartadas: color completo y subir el tope de descarga a 8 MB; pedir cada estado de la muralla sólo cuando hace falta. **Precisión (2026-12-30).** [SPEC-BUILDING-VARIANTS](building-variants.md) (su Q7) sube el de descarga a 5 MB. |
+| Q7 | ¿Entra rehacer el daño de la casa y las ruinas del mercado? | **No en este slice:** se apuntan para un repaso del arte cuando todo se haya visto en movimiento. Descartada: hacerlos aquí. **Precisión (2026-12-30).** Ese repaso es [SPEC-BUILDING-VARIANTS](building-variants.md): el daño de la casa y las ruinas del mercado, la teja y la piedra de todos los edificios, y tres casas más. |
 | Q8 | ¿En cuántas entregas? | **Dos:** primero el castillo, el taller y la enseña; después la muralla y el interruptor. Descartada: una sola. |
 
 ## 11. Documentos relacionados

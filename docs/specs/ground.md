@@ -132,7 +132,8 @@ la ciudad.
 
 - **Los topes** son los de la Q5 de [SPEC-UNIT-SPRITES](unit-sprites.md): 12 MB en el repo y 4 MB de descarga con una
   ciudad propia en pantalla, y no se tocan. Hoy hay 5,5 MB y 3,5 MB. El suelo se pide al encender, porque siempre está a la vista, así
-  que cuenta entero en el tope de descarga.
+  que cuenta entero en el tope de descarga. **Precisión (2026-12-30).** El de descarga pasa a 5 MB
+  ([SPEC-BUILDING-VARIANTS](building-variants.md) Q7).
 - **Lo que pesan** ocho texturas, medidas con las de la muestra: con la paleta de 256 colores, 1,74 MB a densidad 1
   (512 × 512) y 6,9 MB a densidad 2, porque un grano fino apenas se comprime sin pérdida; no caben en lo que queda. Con
   pérdida (el suelo no lleva transparencia), a densidad 1: 0,27 MB en JPEG y 0,21 MB en WebP, a calidad 85. Van en

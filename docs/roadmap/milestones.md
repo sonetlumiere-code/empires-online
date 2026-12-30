@@ -4415,3 +4415,30 @@ bosque junto a una ciudad (Q9) y la medida de los fps.
 4. **HECHO (2026-12-30)** — Docs (spec §9.1, `frontend.md`, `tools/art/README.md`) y `pnpm run verify:full` entera tras
    cada entrega. La prueba en vivo es la de los entregables 2 y 3. **Pendiente:** ver en el juego si el bosque pegado a
    una ciudad molesta (Q9), la medida de los fps y, tras fusionar y ver la CI en verde, pasar la spec a `Implemented`.
+
+## E53 — Las casas distintas y el repaso de la ciudad
+
+**Estado: EN CURSO (2026-12-30)**, en la rama `claude/slice-casas`, abierta sobre `main` (con E52 fusionado y la CI en
+verde). Contrato: [SPEC-BUILDING-VARIANTS](../specs/building-variants.md), propuesta y aceptada el 2026-12-30: es el
+último paso del plan de arte que salió del análisis del 2026-12-29. La persona usuaria vio las muestras (tres casas
+nuevas, la casa girada y espejada, la teja, el desgaste, el daño rehecho y la ciudad de hoy frente a la propuesta) y
+aceptó las ocho decisiones con la recomendación del agente, entre ellas subir el tope de descarga de 4 a 5 MB. Sin ADR
+ni invariantes: sólo cambian el cliente web y la herramienta de arte.
+
+**Objetivo.** Que una ciudad deje de parecer una maqueta de piezas repetidas.
+
+**Alcance.** En `tools/art`: tres casas nuevas con sus estados entera, dañada y en ruinas; la casa de hoy girada; la teja
+menos saturada y con tono por edificio; el desgaste de la piedra; y el daño de la casa y la ruina del mercado,
+rehechos. En `apps/web`: la casa que toca a cada hueco (`RN-LOOK-034`, `RN-LOOK-035`), la casa de siempre en las obras y
+de respaldo (`RN-LOOK-036`) y el tope de descarga. **No entra** (spec §2): el servidor, el protocolo, la base, los bots,
+variantes de los demás edificios, calles y adornos dentro del bloque, y la medida de los fps.
+
+### Entregables
+
+1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones y `RN-LOOK-034` a `RN-LOOK-036`. Las precisiones
+   de [SPEC-UNIT-SPRITES](../specs/unit-sprites.md) (el tope de descarga) y de
+   [SPEC-BUILDING-SPRITES](../specs/building-sprites.md) (el repaso aplazado y el tope), y las que citaban el tope.
+2. **PENDIENTE** — Primera entrega: las tres casas nuevas, la regla que da a cada hueco la suya y el tope de 5 MB.
+3. **PENDIENTE** — Segunda entrega: la casa de hoy girada, la teja, el desgaste de la piedra y el daño rehecho, con todos
+   los atlas de edificios regenerados.
+4. **PENDIENTE** — Docs (spec §9.1, `frontend.md`), `pnpm run verify:full` y la prueba en vivo.
