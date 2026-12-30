@@ -1367,7 +1367,7 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 > **Los dibujos (2026-12-01, [SPEC-WORLD-LOOK](../specs/world-look.md), E46).** Desde E46 hay atlas: `src/render/art/`
 > tiene un catálogo de dibujos por nombre (`catalog.ts`), hechos por código sobre un contexto 2D, que `ArtTextures`
 > (`textures.ts`) pinta al montar la escena en un solo lienzo y reparte en texturas. El terreno de un chunk es una malla
-> (cuatro vértices por tile) y sus adornos —árboles, rocas, picos—, otra, en `decorLayer`: encima del territorio y debajo
+> (cuatro vértices por tile) y sus adornos —árboles, rocas, picos—, otra, en `decorLayer` (hasta E52; ver «El bosque y los adornos»): encima del territorio y debajo
 > de las entidades, para que ningún árbol tape una unidad. La malla de adornos se rehace sólo en los chunks donde cambia
 > lo talado o lo picado, o donde aparece o se va una ciudad (su bloque va despejado). Las ciudades y los edificios son
 > sprites; la muralla, dos, con media por detrás y media por delante. Sin atlas (o con un nombre sin dibujo) se pintan
@@ -1378,6 +1378,19 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 > obras cambian de dibujo al pasar de tramo (`SceneBuilding.completesAtMs`). Las olas son tres mallas por chunk de las que
 > se ve una. Lo puro tiene tests (`art.test.ts`, `frames.test.ts`, `projection.test.ts`); la integración en `scene.ts`,
 > no: pide un navegador.
+>
+> **El bosque y los adornos (2026-12-30, [SPEC-FOREST-DECOR](../specs/forest-decor.md), E52).** Los adornos ya no van
+> en una capa propia debajo de las entidades (`decorLayer` desaparece): `decorRows` (`art/chunkMesh.ts`) los da por
+> filas, una por diagonal del mundo, y cada fila es un contenedor de `entityLayer` con `zIndex = decorDepth(x + y)`,
+> así que un árbol queda detrás de la unidad o el edificio que tiene delante y tapa a los de detrás. Un tile de bosque
+> lleva un árbol (`speciesOf`: seis especies por rodales), un tocón a su lado por debajo de la mitad de su madera y
+> sólo tocones agotado; cada adorno dice su dibujo por código (`name`) y su imagen (`img`), y se pinta con ella si su
+> clase está completa. `occlusion.ts` (puro) decide si un árbol tapa el cuerpo de una unidad (`hiddenByTree`), y la
+> escena pinta entonces su silueta: el mismo dibujo en `ghostLayers`, dos capas encima de `entityLayer` (propia y
+> ajena), cada una con un `ColorMatrixFilter` que lo deja en un solo color. Se vuelve a mirar cuando la unidad se mueve
+> y cuando cambian los árboles (`ghostDirty`). Los adornos del prado (`meadowOf`) salen de las coordenadas, en corros, y
+> sólo existen con imagen (`Placed.name` es `null`); las rocas, los cascotes y el peñasco tienen imagen y dibujo por
+> código. La capa de sombras de las imágenes va al 45 %.
 >
 > **El suelo continuo (2026-12-29, [SPEC-GROUND](../specs/ground.md), [ADR-056](../decisions/ADR-056-ground-layers-and-textures.md), E51).**
 > El suelo de un chunk ya no es una malla de rombos recortados del atlas: son capas de malla, una por textura
@@ -1416,7 +1429,7 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 > el dueño sin el color. Las sombras de las imágenes van en `shadowLayer`, entre el territorio y los adornos: se pintan
 > opacas y la capa entera lleva un único `AlphaFilter` (su `filterArea`, el viewport), para que dos sombras que se cruzan
 > no oscurezcan el doble; los dibujos por código conservan su sombra horneada. Los adornos de un chunk son una malla
-> por atlas (`decorMeshes`) en un contenedor de `decorLayer`, y sus sombras, otra en `shadowLayer`; el suelo siguió en
+> por atlas (`decorMeshes`) en un contenedor de `decorLayer` (desde E52, por filas en `entityLayer`), y sus sombras, otra en `shadowLayer`; el suelo siguió en
 > el atlas por código hasta E51 («El suelo continuo», más abajo). Una unidad con imágenes mira en ocho direcciones (cinco generadas y tres en espejo) y, al morir,
 > cae y deja un cadáver que se desvanece en 10 s (`Corpses`): ya no está en `units`, así que no se selecciona, y se
 > retira si sale de la vista o al destruir la escena. Lo puro tiene tests (`images.test.ts`, y `publicArt.test.ts`,

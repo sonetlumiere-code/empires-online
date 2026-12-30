@@ -139,9 +139,9 @@ export class ImageTextures {
     return this.catalog.pick(name) ? (this.arts.get(name) ?? null) : null;
   }
 
-  /** El adorno de un nombre del catálogo por código (`decor.tree.2`), si se pinta con imagen. */
-  decor(codeName: string): DecorPick | null {
-    const got = this.catalog.pick(`img.${codeName}`);
+  /** El adorno de un nombre de imagen (`img.decor.tree.2`), si su clase está completa y se pinta con ella. */
+  decor(imageName: string | null): DecorPick | null {
+    const got = imageName ? this.catalog.pick(imageName) : null;
     return got ? { sheet: got.atlas, frame: got.frame, shadow: got.frame.shadow } : null;
   }
 

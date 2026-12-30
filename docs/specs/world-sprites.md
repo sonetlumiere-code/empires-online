@@ -47,7 +47,9 @@ Este slice hace dos cosas: que el cliente **pueda** pintar imágenes sin dejar d
   va en otro slice.
 - El suelo con imágenes y las transiciones entre terrenos, que van juntos; la elevación; el orden de los árboles con las
   unidades; la silueta de una unidad tapada; proyectiles y partículas. **Precisión (2026-12-29).** El suelo y sus
-  transiciones los hace [SPEC-GROUND](ground.md); lo demás sigue fuera.
+  transiciones los hace [SPEC-GROUND](ground.md); lo demás sigue fuera. **Precisión (2026-12-30).** El orden de los
+  árboles con las unidades y la silueta de la unidad tapada los hace [SPEC-FOREST-DECOR](forest-decor.md), que además
+  rehace el árbol y el tocón del piloto y sube la opacidad de la capa de sombras del 34 % al 45 % (su Q6).
 - Mirar al objetivo al golpear o al trabajar: el protocolo no dice a quién, y pediría un campo nuevo.
 - La interfaz, el minimapa, el desplazamiento por los bordes y la selección de varias unidades.
 - Las mecánicas que encontró la auditoría (colas de entrenamiento, órdenes de grupo, edificios colocados en el mapa,
@@ -271,7 +273,7 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
   la propia, triangular la ajena): sin ella sólo el color diría de quién es (`RN-LOOK-004`). Queda para el juicio del
   piloto.
 - **La capa de sombras** va sobre el territorio y bajo los adornos y las entidades. Cada sombra se pinta opaca y la capa
-  entera se funde una vez, al 34 %, con un único filtro del tamaño de la vista. Las sombras de los árboles van en la
+  entera se funde una vez, al 34 % (**Precisión (2026-12-30).** al 45 % desde [SPEC-FOREST-DECOR](forest-decor.md), Q6), con un único filtro del tamaño de la vista. Las sombras de los árboles van en la
   misma capa, no en su malla: con la opacidad en la malla, dos árboles juntos oscurecían el doble.
 - **La sombra de las direcciones en espejo** no es el espejo de la otra: se genera con la figura girada y se pinta sin
   espejar, para que caiga siempre hacia la derecha.

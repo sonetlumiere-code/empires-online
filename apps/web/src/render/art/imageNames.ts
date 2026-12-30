@@ -74,9 +74,13 @@ const STATES_OF: Readonly<Record<(typeof IMAGE_BUILDINGS)[number], readonly stri
  * código. Son un solo tipo: con una sola no se usa ninguna (RN-LOOK-008).
  */
 export const WALL_HALVES = ['wallBack', 'wallFront'] as const;
-/** Los adornos con imágenes, cada uno con sus cuatro variantes. */
-export const IMAGE_DECOR = ['tree', 'stump'] as const;
-export const IMAGE_DECOR_VARIANTS = 4;
+/**
+ * Los adornos con imágenes y cuántas tiene cada uno (SPEC-FOREST-DECOR Q2, Q4, Q5): seis árboles y
+ * sus dos tocones; las rocas de la colina y sus cascotes; el peñasco de la montaña; y los once
+ * adornos del prado, que no tienen dibujo por código.
+ */
+export const IMAGE_DECOR = ['tree', 'stump', 'rock', 'rubble', 'peak', 'meadow'] as const;
+export const IMAGE_DECOR_COUNT: Readonly<Record<(typeof IMAGE_DECOR)[number], number>> = { tree: 6, stump: 2, rock: 2, rubble: 2, peak: 2, meadow: 11 };
 
 export const imageUnitName = (type: string, dir: ImageDir, anim: ImageAnim, i: number): string => `img.unit.${type}.${dir}.${anim}.${i}`;
 export const imageBuildingName = (kind: string, state: string): string => `img.building.${kind}.${state}`;
@@ -99,7 +103,7 @@ function build(): ReadonlyMap<ImageKind, readonly string[]> {
     const parts = b === 'wall' ? WALL_HALVES : [b];
     out.set(buildingKind(b), parts.flatMap((p) => STATES_OF[b].map((s) => imageBuildingName(p, s))));
   }
-  for (const d of IMAGE_DECOR) out.set(decorKind(d), Array.from({ length: IMAGE_DECOR_VARIANTS }, (_, v) => imageDecorName(d, v)));
+  for (const d of IMAGE_DECOR) out.set(decorKind(d), Array.from({ length: IMAGE_DECOR_COUNT[d] }, (_, v) => imageDecorName(d, v)));
   return out;
 }
 

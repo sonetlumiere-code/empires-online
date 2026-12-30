@@ -4371,3 +4371,47 @@ unidades, los caminos curvos, la niebla y la medida de los fps.
    **Pendiente:** la medida de los fps de [SPEC-WORLD-SPRITES](../specs/world-sprites.md) §4.10, que incluye ya el
    suelo y de la que sigue dependiendo encender las imágenes para todos; y, tras fusionar y ver la CI en verde, pasar
    la spec a `Implemented`.
+
+## E52 — El bosque y los adornos
+
+**Estado: EN CURSO (2026-12-30)**, en la rama `claude/slice-bosque`, abierta sobre `main` (con E51 fusionado y la CI en
+verde). Contrato: [SPEC-FOREST-DECOR](../specs/forest-decor.md), propuesta y aceptada el 2026-12-30: es el segundo paso
+del plan de arte que salió del análisis del 2026-12-29. La persona usuaria vio las muestras (árboles a tres alturas, sus
+seis especies, la densidad del bosque, los adornos del prado, rocas y peñascos, la sombra, la unidad tapada y la escena
+de hoy frente a la propuesta) y aceptó las diez decisiones con la recomendación del agente. Sin ADR ni invariantes:
+sólo cambian el cliente web y la herramienta de arte.
+
+**Objetivo.** Que el bosque, el prado, la colina y la montaña estén a la altura de los edificios y del suelo nuevo, y
+que un árbol tape a lo que tiene detrás.
+
+**Alcance.** En `tools/art`: seis árboles de 1,7 tiles de media y dos tocones, con la luz y la oclusión de los
+edificios; los adornos del prado; las rocas de la colina y el peñasco de la montaña. En `apps/web`: un árbol por tile,
+por rodales, con su tocón (`RN-LOOK-029`, `RN-LOOK-030`); los adornos del prado por coordenadas (`RN-LOOK-031`); el
+orden de adornos, unidades y edificios entre sí (`RN-LOOK-032`); la silueta de la unidad tapada (`RN-LOOK-033`); y la
+capa de sombras al 45 %. **No entra** (spec §2): el servidor, el protocolo, la base, los bots, el relieve, despejar el
+bosque junto a una ciudad (Q9) y la medida de los fps.
+
+### Entregables
+
+1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones y `RN-LOOK-029` a `RN-LOOK-033`. La precisión de
+   [SPEC-WORLD-SPRITES](../specs/world-sprites.md) (el orden y la silueta dejan de estar fuera; el árbol del piloto; la
+   sombra).
+2. **HECHO (2026-12-30)** — Primera entrega: el atlas `decor` con los seis árboles y los dos tocones
+   (`tools/art/models/trees.py`; 52 KB, antes 36), un árbol por tile por rodales con su tocón a medio talar, los adornos
+   por filas entre las entidades (`decorRows`) y la silueta de la unidad tapada (`occlusion.ts`). Visto en el navegador
+   a zoom 1, con `?arte=imagen` y el panel a la vista: un bosque de varias especies por rodales junto al agua, los
+   árboles por delante y por detrás del centro urbano de una ciudad ajena según su sitio, y dos aldeanos ajenos dentro
+   del bosque con su silueta; sin errores en la consola. **Sin comprobar en el navegador:** un tile a medio talar y uno
+   agotado, una unidad propia tapada (silueta azul), una unidad entrando y saliendo del bosque, un árbol delante de una
+   muralla, los otros pasos de zoom, el bosque con las imágenes apagadas y los fps.
+3. **HECHO (2026-12-30)** — Segunda entrega: el atlas `decor` completo (25 fotogramas, 99 KB: once adornos del prado,
+   dos rocas, dos cascotes y dos peñascos, en `tools/art/models/meadow.py` y `rocks.py`), los adornos del prado por
+   corros (`meadowOf`), una roca por tile de colina (dos en uno de cada cuatro) y un peñasco por tile de montaña, y la
+   capa de sombras al 45 %. Visto en el navegador a zoom 1, con `?arte=imagen` y el panel a la vista: corros de flores,
+   de matorral y de piedras en el prado alrededor de una ciudad propia, con claros entre ellos, ninguno en el camino ni
+   en el bloque, y las sombras más marcadas. **Sin comprobar en el navegador:** la colina con sus rocas y sus cascotes y
+   la sierra de peñascos (no hay ninguna cerca de las ciudades de prueba), una unidad junto a un peñasco, los otros
+   pasos de zoom y los fps.
+4. **HECHO (2026-12-30)** — Docs (spec §9.1, `frontend.md`, `tools/art/README.md`) y `pnpm run verify:full` entera tras
+   cada entrega. La prueba en vivo es la de los entregables 2 y 3. **Pendiente:** ver en el juego si el bosque pegado a
+   una ciudad molesta (Q9), la medida de los fps y, tras fusionar y ver la CI en verde, pasar la spec a `Implemented`.

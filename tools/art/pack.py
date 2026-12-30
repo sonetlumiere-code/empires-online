@@ -13,7 +13,7 @@ import numpy as np
 PAD = 2  # margen transparente entre recortes
 GRASS = '#70884a'  # PALETTE.grass[0] de apps/web/src/render/art/draw.ts
 TEAM = {'blue': '#2f6fc0', 'red': '#b03a34'}  # PALETTE.own y PALETTE.other
-SHADOW_ALPHA = 0.35
+SHADOW_ALPHA = 0.45
 
 
 # ── PNG ──

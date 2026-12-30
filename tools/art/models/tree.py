@@ -1,4 +1,5 @@
-"""Los adornos del bosque: `img.decor.tree.<v>` y `img.decor.stump.<v>`, v = 0..3.
+"""Los adornos del piloto (E47): `img.decor.tree.<v>` y `img.decor.stump.<v>`, v = 0..3. Ya no se genera: los del juego
+son los de `trees.py`, y el atlas que salió de aquí se guarda en `tools/art/pilot/` para las muestras.
 
 Como en apps/web/src/render/art/catalog.ts: v0 y v1 son frondosos (v1, un poco menor) y v2 y v3
 pinos (v3, el menor). Diseño propio: la copa es un racimo de masas deformadas por un ruido

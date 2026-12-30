@@ -35,7 +35,7 @@ La spec es la primera casilla, no la última.
 
 ## 2. Índice de especificaciones
 
-Éstas son las sesenta specs que existen hoy en el directorio. No hay ninguna más: si un documento cita una
+Éstas son las sesenta y una specs que existen hoy en el directorio. No hay ninguna más: si un documento cita una
 spec que no aparece en esta tabla, la cita está rota.
 
 | Spec | Archivo | Milestone | Estado | Alcance |
@@ -100,6 +100,7 @@ spec que no aparece en esta tabla, la cita está rota.
 | Las unidades con imágenes | [unit-sprites.md](unit-sprites.md) | E49 Las unidades con imágenes | Implemented | Las ocho unidades pasan a imagen con una figura humana más rica que la del piloto, sus monturas y sus máquinas: el golpe, la herramienta y la carga del aldeano, los restos de cada tipo, las unidades mayores que su casilla y un tope de peso nuevo con los atlas pedidos cuando hacen falta; sin cambios en el servidor |
 | Los edificios que faltan, con imágenes | [building-sprites.md](building-sprites.md) | E50 Los edificios que faltan | Implemented | El castillo, el taller y la muralla pasan a imagen con el juego de modelos de E48, la muralla en dos mitades alrededor del bloque; una sola enseña por edificio; y se decide si las imágenes se ven ya sin interruptor; sin cambios en el servidor |
 | El suelo continuo | [ground.md](ground.md) | E51 El suelo continuo | Implemented | Cada terreno lleva una textura continua mayor que el tile, los terrenos se mezclan en su frontera con un borde irregular y prioridad, el agua tiene orilla y la ciudad se asienta sobre tierra pisada; el suelo por código pierde el mosaico; sin cambios en el servidor |
+| El bosque y los adornos | [forest-decor.md](forest-decor.md) | E52 El bosque y los adornos | Accepted | Árboles del tamaño del género, con la luz de los edificios y en masa; adornos en el prado; rocas y picos con imagen; y los adornos, las unidades y los edificios ordenados entre sí, con la silueta de la unidad tapada; sin cambios en el servidor |
 
 **No existe `world.md`.** El grid, los chunks y la generación determinista desde `EO_WORLD_SEED` están
 documentados hoy en [../invariants/world.md](../invariants/world.md) y en

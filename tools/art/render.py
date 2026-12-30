@@ -24,7 +24,8 @@ import scene  # noqa: E402
 REPO = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(REPO, 'apps', 'web', 'public', 'art')
 CONTACT = os.path.join(HERE, 'out', 'contact')
-SOURCES = {'villager': 'tools/art/models/villager.py', 'house': 'tools/art/models/house.py', 'decor': 'tools/art/models/tree.py'}
+# Los adornos (SPEC-FOREST-DECOR §4.1, §4.3 y §4.4), los mismos nombres que pide el cliente.
+DECOR_NAMES = [f'img.decor.{group}.{v}' for group, n in (('tree', 6), ('stump', 2), ('meadow', 11), ('rock', 2), ('rubble', 2), ('peak', 2)) for v in range(n)]
 
 # Las unidades (SPEC-UNIT-SPRITES): id del atlas → (módulo, tipo del protocolo). Cada módulo da
 # `SOURCE` (su ruta en el repo) y `generate(unit_type, dirs=None, anims=None)`, que devuelve
@@ -75,9 +76,9 @@ CONTACT_BUILDINGS = os.path.join(HERE, 'out', 'contact-e50')
 CONTACT_GROUND = os.path.join(HERE, 'out', 'contact-e51')
 
 
-def provenance(atlas_id, source=None):
+def provenance(source):
     return {
-        'source': source or SOURCES[atlas_id],
+        'source': source,
         'tool': 'Blender ' + '.'.join(str(n) for n in bpy.app.version),
         'generatedAt': datetime.date.today().isoformat(),
         'license': 'Propio (Empires Online)',
@@ -126,7 +127,7 @@ def e48(only, out, sheets):
         frames, f = town.generate(atlas_id)
         atlas, meta = pack.pack(frames, f'{atlas_id}.png')
         pack.write_atlas(out, atlas_id, atlas, meta)
-        done[atlas_id] = provenance(atlas_id, 'tools/art/models/town.py')
+        done[atlas_id] = provenance('tools/art/models/town.py')
         if sheets:
             samples.contact(os.path.join(HERE, 'out', 'atlas-e48', 'contact'), atlas_id, atlas, meta, f)
         kb = os.path.getsize(os.path.join(out, atlas_id + '.png')) / 1000
@@ -179,7 +180,7 @@ def units(ids, out, sheets, dirs, anims):
                 for ext in ('.png', '.json'):
                     if os.path.exists(os.path.join(out, old_id + ext)):
                         os.remove(os.path.join(out, old_id + ext))
-            pack.write_index(out, {i: provenance(i, mod.SOURCE) for i in ids_now}, extra={i: {'unitType': unit_type} for i in ids_now}, drop=stale)
+            pack.write_index(out, {i: provenance(mod.SOURCE) for i in ids_now}, extra={i: {'unitType': unit_type} for i in ids_now}, drop=stale)
         sizes = ', '.join(f'{m["width"]}x{m["height"]}' for _, _, m in parts)
         print(f'ATLAS {atlas_id}: {len(frames)} fotogramas en {len(parts)} atlas ({sizes}), {total / 1000:.0f} KB, {time.time() - t:.0f} s')
 
@@ -216,7 +217,7 @@ def buildings(ids, out, sheets):
             for ext in ('.png', '.json'):
                 if os.path.exists(os.path.join(out, old_id + ext)):
                     os.remove(os.path.join(out, old_id + ext))
-        pack.write_index(out, {i: provenance(i, source) for i in ids_now}, drop=stale)
+        pack.write_index(out, {i: provenance(source) for i in ids_now}, drop=stale)
         sizes = ', '.join(f'{m["width"]}x{m["height"]}' for _, _, m in parts)
         print(f'ATLAS {atlas_id}: {len(frames)} fotogramas en {len(parts)} atlas ({sizes}), {total / 1000:.0f} KB, {time.time() - t:.0f} s')
         for _, _, meta in parts:
@@ -241,10 +242,34 @@ def ground_textures(kinds, out, sheets):
         total += size
         print(f'SUELO {kind}: {ground.SIZE}x{ground.SIZE}, {size / 1000:.1f} KB, tono medio {m["mean"]}, contraste {m["contrast"]:.1f},'
               f' error {m["error"]:.1f} (medio {m["drift"]:.2f}), costura x {m["seam_x"]:.2f} y {m["seam_y"]:.2f}, {time.time() - t:.0f} s')
-    pack.write_ground_index(out, {k: provenance(f'ground-{k}', ground.SOURCE) for k in done}, ground.SIZE)
+    pack.write_ground_index(out, {k: provenance(ground.SOURCE) for k in done}, ground.SIZE)
     if sheets:
         ground.sheets(CONTACT_GROUND, done)
     print(f'SUELO total: {len(done)} texturas, {total / 1000:.0f} KB, calidad {ground.QUALITY}')
+
+
+def decor(out, sheets):
+    """El atlas de los adornos (SPEC-FOREST-DECOR): árboles, tocones, prado, rocas, cascotes y peñascos, en una sola
+    imagen y con paleta de 256 colores. Su procedencia nombra el módulo principal, el de los árboles."""
+    from models import meadow, rocks, trees
+    t = time.time()
+    frames, rows = [], []
+    for module in (trees, meadow, rocks):
+        f, r = module.generate()
+        frames += f
+        rows += r
+    got = [f.name for f in frames]
+    if got != DECOR_NAMES:
+        raise RuntimeError(f'decor: da {got} y debe dar {DECOR_NAMES}')
+    atlas, meta = pack.pack(frames, 'decor.png')
+    pack.write_atlas(out, 'decor', atlas, meta, palette=True)
+    pack.write_index(out, {'decor': provenance(trees.SOURCE)})
+    if sheets:
+        pack.contact_sheet(os.path.join(CONTACT, 'decor.png'), atlas, meta, rows)
+    size = os.path.getsize(os.path.join(out, 'decor.png'))
+    print(f'ATLAS decor: {len(frames)} fotogramas, {meta["width"]}x{meta["height"]}, {size} bytes, {time.time() - t:.0f} s')
+    for n, e in meta['frames'].items():
+        print(f'  {n}: {e["w"]}x{e["h"]} px, ancla ({e["ax"]}, {e["ay"]}); sombra {e["shadow"]["w"]}x{e["shadow"]["h"]}')
 
 
 def repalette(ids, out):
@@ -312,29 +337,9 @@ def main():
         return
     os.makedirs(out, exist_ok=True)
     os.makedirs(CONTACT, exist_ok=True)
-    # El aldeano del piloto (models/villager.py) ya no se genera: lo sustituye `--unit villager`.
-    # La casa del piloto (models/house.py) tampoco: la sustituye `--building house`.
-    todo = args.only or ['decor']
-    done = {}
-    for atlas_id in todo:
-        t = time.time()
-        from models import tree as mod
-        kw = {}
-        frames, rows = mod.generate(**kw)
-        atlas, meta = pack.pack(frames, f'{atlas_id}.png')
-        partial = bool(kw)
-        if not partial:
-            pack.write_atlas(out, atlas_id, atlas, meta)
-            done[atlas_id] = provenance(atlas_id)
-        if not args.no_sheets:
-            base = os.path.join(CONTACT, atlas_id + ('-prueba' if partial else ''))
-            pack.contact_sheet(base + '.png', atlas, meta, rows)
-            if any('mask' in e for e in meta['frames'].values()):
-                for team, color in pack.TEAM.items():
-                    pack.contact_sheet(f'{base}-mask-{team}.png', atlas, meta, rows, tint=color, scales=(1, 3), half=False)
-        print(f'ATLAS {atlas_id}: {len(meta["frames"])} fotogramas, {meta["width"]}x{meta["height"]}, {time.time() - t:.0f} s')
-    if done:
-        pack.write_index(out, done)
+    # Los modelos del piloto ya no se generan: el aldeano (models/villager.py) lo sustituye `--unit villager`; la casa
+    # (models/house.py), `--building house`; y los adornos (models/tree.py), models/trees.py.
+    decor(out, not args.no_sheets)
 
 
 if __name__ == '__main__':
