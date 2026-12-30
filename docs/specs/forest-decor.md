@@ -7,7 +7,7 @@ unidad que tiene detrás.
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-FOREST-DECOR` |
-| Estado | Accepted (2026-12-30). Propuesta en `Draft` el mismo día; la persona usuaria vio las muestras y aceptó las diez recomendaciones de §10. |
+| Estado | Implemented (2026-12-30). Propuesta en `Draft` el 2026-12-30; la persona usuaria vio las muestras y aceptó ese día las diez recomendaciones de §10; en `main` desde la fusión `c62c6a2`, con la CI en verde. Falta ver en el juego la colina y la montaña con sus imágenes y si el bosque pegado a una ciudad molesta (Q9), y la medida de los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10 (milestones §E52). |
 | Milestone | E52 El bosque y los adornos |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [world-sprites.md](world-sprites.md) (los adornos con imagen, la sombra aparte y el interruptor), [ground.md](ground.md) (el suelo sobre el que van), [unit-sprites.md](unit-sprites.md) (los topes de peso), [economy-forest.md](economy-forest.md) y [economy-stone.md](economy-stone.md) (lo que queda en un tile de bosque y de colina) |

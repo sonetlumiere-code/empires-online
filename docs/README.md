@@ -496,6 +496,10 @@ Matices que conviene no maquillar:
   [SPEC-GROUND](specs/ground.md) (el suelo continuo, con fronteras y orilla, con
   [ADR-056](decisions/ADR-056-ground-layers-and-textures.md)). Las imágenes siguen tras `?arte=imagen`: falta medir los
   fps para encenderlas para todos. El suelo continuo se ve ya sin ellas, con texturas por código.
+- **E52 está en `main`** desde la fusión `c62c6a2`, con la CI en verde; [SPEC-FOREST-DECOR](specs/forest-decor.md) está
+  en `Implemented`: seis árboles del tamaño del género por rodales, los adornos ordenados con unidades y edificios, la
+  silueta de la unidad tapada, adornos en el prado, y rocas y peñascos con imagen. Sin ADR, migración ni cambios en el
+  servidor. Falta ver en el juego la colina y la montaña, y medir los fps.
 
 - **La identidad vive en `apps/web`** desde [ADR-018](decisions/ADR-018-identity-store-and-ticket-issuer.md): un
   almacén propio (base `empires_identity`), contraseñas con `scrypt`, una cookie de sesión y el ticket firmado en

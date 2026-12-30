@@ -4374,8 +4374,8 @@ unidades, los caminos curvos, la niebla y la medida de los fps.
 
 ## E52 — El bosque y los adornos
 
-**Estado: EN CURSO (2026-12-30)**, en la rama `claude/slice-bosque`, abierta sobre `main` (con E51 fusionado y la CI en
-verde). Contrato: [SPEC-FOREST-DECOR](../specs/forest-decor.md), propuesta y aceptada el 2026-12-30: es el segundo paso
+**Estado: HECHO (2026-12-30)**, en `main` desde la fusión `c62c6a2` (rama `claude/slice-bosque`), con la CI en verde;
+faltan la colina y la montaña en el navegador y la medida de los fps. Contrato: [SPEC-FOREST-DECOR](../specs/forest-decor.md), propuesta y aceptada el 2026-12-30: es el segundo paso
 del plan de arte que salió del análisis del 2026-12-29. La persona usuaria vio las muestras (árboles a tres alturas, sus
 seis especies, la densidad del bosque, los adornos del prado, rocas y peñascos, la sombra, la unidad tapada y la escena
 de hoy frente a la propuesta) y aceptó las diez decisiones con la recomendación del agente. Sin ADR ni invariantes:
