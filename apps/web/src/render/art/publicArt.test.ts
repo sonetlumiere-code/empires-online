@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import { GROUND_KINDS, GROUND_TEXTURE_PX } from './ground';
 import { parseAtlas, parseIndex, type ImageAtlas, type IndexEntry } from './imageAtlas';
-import { IMAGE_HOUSES, IMAGE_KINDS, buildingKind, kindOfImage, unitKind } from './imageNames';
+import { IMAGE_HOUSES, IMAGE_KINDS, TURNED_HOUSE, buildingKind, kindOfImage, unitKind } from './imageNames';
 import { buildingAt } from '../../state/economy';
 import { screenToTile, worldToIso, worldToScreen, type Camera } from '../iso';
 import { ZOOM_STEPS } from '../zoom';
@@ -138,7 +138,7 @@ describe('los atlas de imagen del repo (RN-LOOK-013)', () => {
       return p.ok ? [...p.value.frames].map(([name, f]) => [name, { f, k: p.value.resolution }] as const) : [];
     }));
     const { f: city, k } = frames.get('img.building.city.ok')!;
-    for (const house of ['house', ...IMAGE_HOUSES]) {
+    for (const house of ['house', TURNED_HOUSE, ...IMAGE_HOUSES]) {
       for (const name of IMAGE_KINDS.get(buildingKind(house))!) {
         const { f, k: resolution } = frames.get(name)!;
         // En obras no hay más color del dueño que su enseña.
@@ -148,7 +148,8 @@ describe('los atlas de imagen del repo (RN-LOOK-013)', () => {
         // baja de él. A los lados, el alero vuela unos píxeles por encima.
         expect((f.h - f.ay) / resolution, `${name}: el pie se sale por delante`).toBeLessThanOrEqual(33);
         expect(Math.max(f.ax, f.w - f.ax) / resolution, `${name}: se sale por los lados`).toBeLessThanOrEqual(68);
-        if (house !== 'house') expect(f.flag, `${name}: sin punto de enseña`).not.toBeNull();
+        // La de siempre, girada o no, lleva el asta del cliente.
+        expect(f.flag !== null, `${name}: punto de enseña`).toBe((IMAGE_HOUSES as readonly string[]).includes(house));
       }
     }
   });

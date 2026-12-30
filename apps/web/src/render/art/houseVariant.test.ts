@@ -2,10 +2,16 @@ import { v1 } from '@empires-online/protocol';
 import { describe, expect, it } from 'vitest';
 
 import { CLASSIC_HOUSE, HOUSE_KINDS, houseKindOf } from './houseVariant';
+import { TURNED_HOUSE } from './imageNames';
 
 const SLOTS = v1.CITY_LAYOUT.slots;
 const CITIES = Array.from({ length: 200 }, (_, i) => i + 1);
-const kindAt = (cityId: number, a: { dx: number; dy: number }) => houseKindOf({ cityId, dx: a.dx, dy: a.dy });
+const seenAt = (cityId: number, a: { dx: number; dy: number }) => houseKindOf({ cityId, dx: a.dx, dy: a.dy });
+/** Sin mirar si va girada: cuál de las cuatro es. */
+const kindAt = (cityId: number, a: { dx: number; dy: number }) => {
+  const kind = seenAt(cityId, a);
+  return kind === TURNED_HOUSE ? CLASSIC_HOUSE : kind;
+};
 
 describe('qué casa toca a cada hueco (RN-LOOK-034)', () => {
   it('siempre la misma para la misma ciudad y el mismo hueco', () => {
@@ -37,6 +43,21 @@ describe('qué casa toca a cada hueco (RN-LOOK-034)', () => {
         expect(share, `${kind} en ${s.anchor.dx},${s.anchor.dy}`).toBeLessThan(0.4);
       }
     }
+  });
+
+  it('la de siempre mira a la calle de su lado: de las dos de cada ciudad, enfrentadas, una va girada y la otra no (Q2)', () => {
+    const facing = new Map<string, Set<string>>();
+    for (const id of CITIES) {
+      const own = SLOTS.map((s) => ({ s, kind: seenAt(id, s.anchor) })).filter(({ kind }) => kind === CLASSIC_HOUSE || kind === TURNED_HOUSE);
+      expect(own.map((o) => o.kind).sort(), `ciudad ${id}`).toEqual([CLASSIC_HOUSE, TURNED_HOUSE]);
+      for (const { s, kind } of own) {
+        const at = `${s.anchor.dx},${s.anchor.dy}`;
+        facing.set(at, (facing.get(at) ?? new Set()).add(kind));
+      }
+    }
+    // Es cosa del hueco, no de la ciudad.
+    expect([...facing].filter(([, kinds]) => kinds.has(TURNED_HOUSE)).map(([at]) => at).sort()).toEqual(['0,-2', '2,-2', '2,0', '2,2']);
+    expect([...facing.values()].every((kinds) => kinds.size === 1)).toBe(true);
   });
 
   it('sin su ciudad a la vista, o fuera de un hueco, la de siempre', () => {

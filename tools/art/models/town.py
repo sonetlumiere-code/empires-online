@@ -14,7 +14,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 import scene as S
-from models import kit
+from models import kit, patina
 from models.kit import Kit, ground_material
 
 KINDS = ('house', 'center', 'market')
@@ -66,6 +66,7 @@ def _house(f, v, state='ok'):
     m, hs = SCALE[f]
     k = f / 2
     K = Kit(10 * f + v, m)
+    K.edge = 0.985 * k  # los escombros no salen del hueco
     if state in ('site', 'site2'):
         return _house_site(K, k, m, hs, state)
     if state == 'ruin':
@@ -94,9 +95,14 @@ def _house(f, v, state='ok'):
     else:
         K.door(FL, ud, dw, dh)
     post = 3 if f == 1 else round(wr / 0.3)
-    K.timbering(FR, wr, zs, zw, post, rise=rise)
-    if not raw:
+    K.timbering(FR, wr, zs, zw, post, rise=0.0 if worn else rise)
+    if worn:
+        # Del hastial de delante quedan dos muñones.
+        K.add('plaster', [(-wr / 2, 0, zw), (wr / 2, 0, zw), (wr * 0.3, 0, zw + rise * 0.34), (wr * 0.2, 0, zw + rise * 0.13), (wr * 0.02, 0, zw + rise * 0.2),
+                          (-wr * 0.12, 0, zw + 0.03), (-wr * 0.38, 0, zw + rise * 0.2)], [tuple(range(7))], FR)
+    elif not raw:
         K.gable(FR, wr, zw, rise)
+    if not raw:
         K.gable(K.face(((x0 + x1) / 2, y1, 0), (0, 1, 0)), wr, zw, rise)
     K.timbering(FL, wl, zs, zw, round(wl / (0.3 * max(m, 0.6))), [door], brace=False)
     K.window(FR, 0.0, (zs + zw) / 2, 0.17 * m, 0.24 * m, shutters=not raw and not worn)
@@ -108,10 +114,17 @@ def _house(f, v, state='ok'):
     if raw:
         K.block(x0 + 0.05, x1 - 0.05, y0 + 0.05, y1 - 0.05, zw, zw + 0.01, 'dark')
         K.truss(c, wr, wl, zw, rise, 'Y')
+    elif worn:
+        # Media agua se ha caído por delante: a la vista, el piso quemado, las tejas que cayeron y los pares.
+        K.tone, cut = 0.42, 0.62 * k
+        K.block(x0 - 0.01, x1 + 0.01, y0 - 0.01, y0 + cut + 0.1, zw - 0.02, zw + 0.014, 'ash')
+        K.pre = Matrix.Translation((0, 0, zw))
+        K.rubble(c[0], y0 + 0.36 * k, 0.3 * k, 46, ('tile', 'tile', 'char', 'char', 'plaster'), 0.17)
+        K.pre = None
+        K.half_roof(c, wr, wl, zw, rise, 'Y', cut, ((0.12 * k, 1.0, 0.8), (0.3 * k, 0.92, 0.36), (0.47 * k, 0.5, 0.2), (0.6 * k, 0.3, 0.62)), style=main, holes=[(0.72, 0.62, 0.24, 0.3)])
     else:
         K.tone = 0.42
-        K.gable_roof(c, wr, wl, zw, rise, 'Y', style=main, sag=0.12 if worn else 0.05,
-                     holes=[(0.42, 0.52, 0.3, 0.27), (-0.12, 0.8, 0.13, 0.13)] if worn else ())
+        K.gable_roof(c, wr, wl, zw, rise, 'Y', style=main, sag=0.05)
     # El ala: hastial hacia la izquierda.
     a0, a1, b0, b1 = -0.8 * k, x0 + 0.05, 0.04 * k, 0.72 * k
     aw, ar = 0.82 * hs, 0.46 * hs
@@ -136,7 +149,7 @@ def _house(f, v, state='ok'):
         K.truss(((a0 + x0) / 2, wc[1]), ww, x0 - a0, aw, ar, 'X', over=0.06)
     else:
         K.tone = 0.66
-        K.gable_roof(wc, ww, wlen, aw, ar, 'X', style='tile', sag=0.02, holes=[(-0.45, 0.45, 0.17, 0.26)] if worn else ())
+        K.gable_roof(wc, ww, wlen, aw, ar, 'X', style='tile', sag=0.02, holes=[(-0.5, 0.42, 0.26, 0.34)] if worn else ())
     if raw:
         K.scaffold(K.face((x0, y0 + 0.33 * k, 0), LEFT), 0.62 * k, 1.32 * hs, (0.52 * hs, 1.0 * hs), 0.2, ladder=-0.1 * k)
         K.scaffold(FR, wr, 1.32 * hs, (0.52 * hs, 1.0 * hs), 0.17)
@@ -192,6 +205,10 @@ def _house_damage(K, k, m, hs, FL, FR, GL, GR, x0, x1, y0, y1, a0, b0, zs, zw, r
     for a in (-0.5, 0.45):
         K.box('plank', (0.4 * m, 0.02 * m, 0.05 * m), (0, 0.07 * m, (zs + zw) / 2), a, M=FR, axis='Y')
     K.rubble(x0 + 0.5 * k, y0 - 0.09 * m, 0.14 * k, 26, ('stone', 'tile', 'tile', 'mortar'), 0.1)
+    # Lo que cayó hacia fuera: dos vigas y un montón de tejas junto al muro.
+    K.beam('char', (0.02 * k, -0.84 * k, 0.03), (0.5 * k, -0.72 * k, 0.62 * hs), 0.055 * m)
+    K.beam('char', (-0.32 * k, -0.5 * k, 0.03), (-0.08 * k, -0.3 * k, 0.55 * hs), 0.05 * m)
+    K.rubble(0.3 * k, -0.81 * k, 0.09 * k, 26, ('tile', 'tile', 'tile', 'stone'), 0.12)
     K.rubble(-0.62 * k, -0.02 * k, 0.15 * k, 20, ('stone', 'tile', 'tile'), 0.07)
     K.rubble(-0.2 * k, -0.62 * k, 0.16 * k, 16, ('tile', 'tile', 'char'), 0.05)
     K.tipped(-0.44 * k, -0.24 * k, 2.6, lambda: K.barrel(0, 0))
@@ -287,6 +304,7 @@ def _center(f, v, state='ok', flags=True):
     m, hs = SCALE[f]
     k = f / 2 * 0.9  # las gradas también caben en la huella
     K = Kit(77 + f, m)
+    K.roof = 'roja'
     K.tone = 0.6
     zb = 0.1 * hs
     e = 0.93 * k
@@ -418,9 +436,112 @@ def _tent(K, c, half, z, rise, over=0.04):
             K.add('cream' if i % 2 else 'cloth', [p, q, apex, q - drop, (p + q) / 2 - drop * 1.5, p - drop], [(0, 1, 2), (0, 5, 4, 3, 1)], tint=0.5)
 
 
+def _fallen_canvas(K):
+    """La lona del pabellón, caída de lo alto: cuelga del poyo a la plaza, arrugada y rota, con dos palos de su armazón."""
+    rnd = K.rnd
+    nu, nv = 10, 8
+    M = Matrix.Translation((-0.34, -0.3, 0)) @ Matrix.Rotation(-0.75, 4, 'Z')
+    P = []
+    for j in range(nv + 1):
+        v = j / nv
+        row = []
+        for i in range(nu + 1):
+            u = i / nu
+            # Un palo por debajo levanta un lomo en diagonal; el resto cae en pliegues que se aplastan en el suelo.
+            spine = max(0.0, 1 - abs(u - 0.32 - 0.25 * v) / 0.3)
+            z = 0.035 + 0.17 * spine * (1 - 0.75 * v) + 0.028 * (1 + math.sin(u * 19 + v * 4)) * (1 - 0.5 * v)
+            x = (u - 0.5) * (0.66 - 0.16 * v) + 0.03 * math.sin(v * 7 + u * 3)
+            y = (0.5 - v) * 0.56 + 0.045 * math.sin(u * 8 + 1)
+            if j in (0, nv) or i in (0, nu):
+                x, y, z = x + rnd.uniform(-0.03, 0.03), y + rnd.uniform(-0.05, 0.05), z * 0.6
+            row.append((x, y, z))
+        P.append(row)
+    for j in range(nv):
+        for i in range(nu):
+            if (i, j) in ((7, 0), (8, 0), (8, 1), (2, 7), (3, 7), (6, 7), (9, 5)):
+                continue  # los rotos
+            K.add('cream' if (i // 2) % 2 else 'cloth', [P[j][i], P[j][i + 1], P[j + 1][i + 1], P[j + 1][i]], [(0, 1, 2), (0, 2, 3)], M, tint=0.5)
+    K.beam('char', M @ Vector((-0.2, 0.34, 0.2)), M @ Vector((0.14, -0.4, 0.05)), 0.032)
+    K.beam('timber', M @ Vector((0.24, 0.3, 0.16)), M @ Vector((0.36, -0.22, 0.03)), 0.03)
+
+
+def _market_ruin():
+    """La lonja, reconocible en su ruina: el poyo de piedra, los postes del fondo con sus dinteles, un cuarto del
+    tejado todavía colgado de ellos y, delante, la lona a rayas de lo alto, caída como un trapo."""
+    K = Kit(311)
+    K.edge = 0.985
+    rnd = K.rnd
+    K.paving(-0.92, 0.92, -0.92, 0.92, skip=0.9, size=1.2)
+    c, half, zp, rise = 0.36, 0.48, 0.92, 0.66
+    kit.SOOT += [(0.5, 0.5, 0.2, 0.5), (0.8, 0.5, 1.0, 0.3)]
+    K.block(c - half, c + half, c - half, c + half, 0, 0.05, 'ash')
+    K.masonry(K.face((c - half, c, 0), LEFT), 2 * half, 0, 0.07, mat='pale')
+    K.masonry(K.face((c, c - half, 0), RIGHT), 2 * half, 0, 0.07, mat='pale')
+    q = half - 0.06
+    # Los postes: los del fondo, enteros; los de delante, tocones.
+    tall = {(2, 2): zp, (2, 1): zp, (1, 2): zp, (0, 2): zp * 0.94, (2, 0): zp * 0.6, (0, 1): 0.34, (0, 0): 0.5, (1, 0): 0.2}
+    for (i, j), h in tall.items():
+        x, y = c - q + q * i, c - q + q * j
+        K.box('pale', (0.12, 0.12, 0.12), (x, y, 0.1))
+        lean = 0 if h > 0.8 else rnd.uniform(-0.05, 0.05)
+        K.beam('char', (x, y, 0.1), (x + lean, y - lean, h), 0.08, tint=rnd.uniform(0.3, 1))
+    K.beam('char', (c + q, c + q + 0.06, zp), (c - q - 0.06, c + q, zp - 0.05), 0.09)
+    K.beam('char', (c + q, c + q + 0.06, zp), (c + q, c - 0.1, zp), 0.09)
+    K.beam('char', (c + q, c - 0.12, zp - 0.02), (c + q - 0.05, c - q - 0.06, 0.2), 0.07)
+    # El muro del fondo, roto a escalones.
+    K.shell(c - half, c + half, c - half, c + half, _profile(rnd, 1.0, l=[0.15, 0.3, 0.62, 0.7], r=[0.5, 0.36, 0.7, 0.7]), 0.08)
+    # Lo que cuelga del tejado: los dos faldones del rincón del fondo, vistos por dentro, y sus pares pelados.
+    apex, h2, z0 = Vector((c + 0.02, c + 0.04, zp + rise * 0.86)), half + 0.16, zp - 0.16
+    corner = Vector((c + h2, c + h2, z0))
+    for p, sty in ((Vector((c - h2 * 0.5, c + h2, z0)), 1), (Vector((c + h2, c - h2 * 0.1, z0)), 0)):
+        n = 6
+        for i in range(n + 1):
+            foot = corner.lerp(p, i / n)
+            reach = (1.0, 0.92, 0.98, 0.7, 0.86, 0.5, 0.62)[i]
+            K.beam('char', foot, foot.lerp(apex, reach), 0.042, tint=rnd.uniform(0.2, 1))
+        for r in range(5):
+            a, b = corner.lerp(apex, 0.05 + r * 0.13), p.lerp(apex, 0.05 + r * 0.13)
+            k = max(3, int((b - a).length / 0.085))
+            for i in range(k):
+                if rnd.random() < 0.18 + 0.13 * r:
+                    continue
+                m = a.lerp(b, (i + 0.5) / k)
+                up = (apex - m).normalized()
+                along = (b - a).normalized()
+                F = kit.frame(m, along, up, along.cross(up))
+                K.box('shingle', (0.078, 0.18, 0.022), (0, 0.03, 0.03), rnd.gauss(0, 0.08), M=F, tint=min(1, max(0, rnd.gauss(0.4, 0.2))))
+    _fallen_canvas(K)
+    # El resto del tejado, en el suelo de la lonja.
+    K.rubble(c - 0.1, c - 0.12, 0.36, 90, ('shingle', 'shingle', 'shingle', 'char', 'char'), 0.2)
+    for a, b in (((0.0, 0.1, 0.05), (0.5, 0.42, 0.5)), ((0.3, -0.1, 0.04), (0.5, 0.45, 0.34)), ((-0.1, 0.55, 0.04), (0.3, 0.3, 0.3))):
+        K.beam('char', a, b, 0.055)
+    # Un paño de tablilla que cayó entero y quedó apoyado en el poste de la izquierda.
+    K.wear, K.tone = 0.8, 0.55
+    K.slope((c - half - 0.06, c + 0.2, 0.06), (0, 1, 0), (0.36, 0.0, 0.72), 0.5, 0.36, 'shingle')
+    K.wear = 0
+    # Los puestos: uno, un armazón vencido; del otro, el mostrador.
+    for x, y, nn, whole in ((-0.62, 0.5, LEFT, True), (0.5, -0.62, RIGHT, False)):
+        F = K.face((x, y, 0), nn)
+        w, d = 0.56, 0.34
+        for s, e, h in ((-1, -1, 0.84), (1, -1, 0.7), (-1, 1, 0.5), (1, 1, 0.2)):
+            h *= 1 if whole else 0.45
+            K.beam('char', F @ Vector((s * w / 2, e * d / 2, 0)), F @ Vector((s * w / 2 + 0.07, e * d / 2 + 0.04, h)), 0.04)
+        for i in range(5):
+            K.box('plank' if i % 2 else 'char', (w / 5 - 0.012, 0.03, (0.3, 0.2, 0.27, 0.1, 0.24)[i]), (-w / 2 + (i + 0.5) * w / 5, d / 2, 0.12), rnd.uniform(-0.1, 0.1), M=F, axis='Y')
+        for t in range(5):
+            a, zz = -w * 0.42 + t * w * 0.17, 0.05 + 0.04 * math.sin(t * 2.1)
+            K.add('cream' if t % 2 else 'cloth', [(a, d * 0.1, zz + 0.2), (a + w * 0.17, d * 0.1, zz + 0.18), (a + w * 0.17, d * (0.8 + 0.1 * (t % 3)), zz), (a, d * (0.75 + 0.1 * (t % 2)), zz)], [(0, 1, 2, 3)], F, tint=0.5)
+    K.tipped(-0.72, -0.1, 2.2, lambda: K.barrel(0, 0))
+    K.tipped(0.05, -0.72, 0.4, lambda: K.wheel((0, 0, 0), 0.16, (1, 0, 0)), 0.03)
+    K.rubble(-0.55, -0.6, 0.25, 16, ('stone', 'plank', 'char', 'clay'), 0.03)
+    return K
+
+
 def _market(f, v, state='ok', flags=True):
     """El mercado: una lonja abierta de postes con cubierta de tablilla a cuatro aguas, un pabellón de
     lona en lo alto y puestos con toldo a rayas. Estados: los seis de `STATES`."""
+    if state == 'ruin' and f == 2:
+        return _market_ruin()
     m, hs = SCALE[f]
     k = f / 2
     K = Kit(300 + f, m)
@@ -623,10 +744,10 @@ def _hip_frame(K, c, half, z, rise):
 BUILD = {'house': _house, 'center': _center, 'market': _market}
 
 
-def sprite(kind, footprint, zoom=1.0, variant=0, state='ok', flags=True):
+def sprite(kind, footprint, zoom=1.0, variant=0, state='ok', flags=True, turned=False):
     """Los tres pases de un edificio: (color, máscara, sombra, origen). `zoom` lo dibuja más grande
     sin cambiar el modelo (la opción A2). `flags=False`: el centro y el mercado, con el mástil de lo alto
-    sin su paño y, en los demás estados del mercado, con un palo para la enseña (`POLES`)."""
+    sin su paño y, en los demás estados del mercado, con un palo para la enseña (`POLES`). `turned`: vuelto a la otra calle."""
     f = footprint
     tall = 80 * f + 60 if kind == 'center' else 0
     W, H = int((128 * f + 260 + tall) * zoom), int((190 * f + 190 + tall) * zoom)
@@ -645,6 +766,9 @@ def sprite(kind, footprint, zoom=1.0, variant=0, state='ok', flags=True):
     K = BUILD[kind](f, variant, state, **({} if flags else {'flags': False}))
     if kind == 'market' and not flags and state in POLES:
         _pole(K, state)
+    if turned:
+        K.swap()
+    K.weather = patina.amount(state)
     if K.extent() > f / 2:
         print(f'AVISO: {kind} {state} se sale de su huella: {K.extent():.2f} > {f / 2}')
     K.flush()
@@ -695,4 +819,9 @@ def generate(atlas_id):
                 # El mástil está en el eje del ancla y su punta es lo más alto del dibujo.
                 flag = (origin[0], pack.bbox(color[..., 3])[1])
         frames.append(pack.Frame(f'img.building.{atlas_id}.{state}', origin, color, mask, shadow, flag=flag))
+    if kind == 'house':
+        # La casa girada (SPEC-BUILDING-VARIANTS Q2): otro render, no un espejo; sus obras son las de siempre.
+        for state in ('ok', 'worn', 'ruin'):
+            color, mask, shadow, origin = sprite(kind, f, state=state, turned=True)
+            frames.append(pack.Frame(f'img.building.houseTurned.{state}', origin, color, mask, shadow))
     return frames, f

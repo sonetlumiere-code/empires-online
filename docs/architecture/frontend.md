@@ -1496,7 +1496,8 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 > ancla, que pone la proyección: las cuatro se turnan alrededor del centro en un orden que sale de la ciudad, y dos huecos
 > que se tocan no repiten. Cada una es un tipo de imagen: `buildingImage` recibe si ese tipo ha llegado entero y, si no,
 > da el nombre de la de siempre, igual que en obras. `buildingImageKinds` dice qué tipos obligan a repintar un edificio
-> cuando llega un atlas. Con el dibujo por código no hay variantes.
+> cuando llega un atlas. La de siempre tiene además su vista girada (`TURNED_HOUSE`), que le toca a los huecos de la mitad
+> derecha de la pantalla; sin ella, va sin girar. Con el dibujo por código no hay variantes.
 
 > **El tamaño del lienzo (2026-12-01).** La escena mide el hueco que le deja la página (`watchSize`,
 > `src/render/stageSize.ts`, con `ResizeObserver`), no el lienzo ni la ventana: `autoDensity` le fija al lienzo su

@@ -44,6 +44,10 @@ blender -b -P tools/art/render.py -- --palette warrior      # pasa a paleta un a
 - Las casas distintas (SPEC-BUILDING-VARIANTS) salen con `--building house-variants`, de `models/houses.py`: la de
   corredor, la de la parra y la del palomar, enteras, dañadas y en ruinas (en obras se ve la de `town.py`). Llevan un
   mástil desnudo con el punto de su enseña. `MEDIDA` dice lo que ocupa cada una a ras de suelo y avisa si se sale.
+- El paso del tiempo (`models/patina.py`): los tonos de la teja, uno por edificio (`Kit.roof`), y el desgaste de la piedra,
+  el enlucido y las cubiertas, que `Kit.flush` pone a todos (`Kit.weather`, de 0 a 1; `Kit.moss`, el verdín). No gasta el
+  azar del modelo, así que no mueve piezas ni anclas. `Kit.swap` gira un modelo a la otra calle antes de iluminarlo: es como
+  sale `img.building.houseTurned.*`, en el atlas `house`.
 - `sample_buildings.py` y `sample_wall.py`: las muestras con las que se decidió SPEC-BUILDING-SPRITES y las maquetas de
   la ciudad completa; cada uno se lanza con `blender -b -P tools/art/<script>.py` y escribe en
   `tools/art/out/samples-e50/`.
@@ -77,10 +81,10 @@ blender -b -P tools/art/render.py -- --palette warrior      # pasa a paleta un a
   adornos del prado, rocas y peñascos, la sombra y la unidad tapada; se lanza con
   `blender -b -P tools/art/sample_decor.py -- [hojas]` y escribe en `tools/art/out/samples-e52/`. Todos los adornos son ya los del
   juego, así que las hojas no repiten las que se aceptaron, hechas con bocetos.
-- `sample_variants.py` y `models/town_draft.py`: las muestras con las que se decidió SPEC-BUILDING-VARIANTS: tres casas nuevas,
-  la casa girada, la teja, el desgaste de la piedra, el daño rehecho y la ciudad comparada, con sus medidas de peso; se
-  lanza con `blender -b -P tools/art/sample_variants.py` y escribe en `tools/art/out/samples-e53/`. Son modelos de
-  prueba para decidir: no cambian la salida de los modelos del juego.
+- `sample_variants.py`: las hojas de SPEC-BUILDING-VARIANTS con los atlas publicados: las cinco vistas de casa en sus tres
+  estados y la ciudad con los ocho huecos llenos; se lanza con `blender -b -P tools/art/sample_variants.py -- [casas]
+  [ciudad]` y escribe en `tools/art/out/samples-e53/`. Las muestras con las que se decidió la spec se hicieron con bocetos
+  que ya no están.
 - `pack.py`: recorte, reparto en estantes determinista (2 px entre recortes), PNG escrito a mano y hojas de contactos.
 - Las hojas de contactos van a `tools/art/out/contact/` (sin versionar): `<tipo>.x1.png` (tamaño de imagen),
   `.x3.png` (ampliada, con el ancla en magenta), `.half.png` (lo que ve una pantalla de densidad 1) y

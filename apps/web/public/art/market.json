@@ -2,14 +2,14 @@
   "version": 1,
   "image": "market.png",
   "width": 512,
-  "height": 1808,
+  "height": 1820,
   "resolution": 2,
   "frames": {
-    "img.building.market.site": {"x":0,"y":787,"w":242,"h":217,"ax":121,"ay":156,"fx":121,"fy":1,"shadow":{"x":0,"y":1325,"w":260,"h":126,"ax":120,"ay":66}},
-    "img.building.market.site2": {"x":231,"y":544,"w":229,"h":221,"ax":116,"ay":165,"fx":116,"fy":1,"shadow":{"x":0,"y":1697,"w":270,"h":109,"ax":114,"ay":67}},
-    "img.building.market.site3": {"x":0,"y":544,"w":229,"h":241,"ax":116,"ay":185,"fx":116,"fy":0,"shadow":{"x":0,"y":1578,"w":277,"h":117,"ax":114,"ay":75}},
-    "img.building.market.ok": {"x":0,"y":0,"w":235,"h":273,"ax":117,"ay":217,"fx":117,"fy":0,"mask":{"x":237,"y":0},"shadow":{"x":0,"y":1196,"w":306,"h":127,"ax":111,"ay":75}},
-    "img.building.market.worn": {"x":0,"y":275,"w":223,"h":267,"ax":110,"ay":211,"fx":113,"fy":1,"mask":{"x":225,"y":275},"shadow":{"x":0,"y":1453,"w":297,"h":123,"ax":106,"ay":75}},
-    "img.building.market.ruin": {"x":244,"y":787,"w":221,"h":188,"ax":108,"ay":132,"fx":114,"fy":1,"mask":{"x":0,"y":1006},"shadow":{"x":272,"y":1697,"w":240,"h":106,"ax":102,"ay":63}}
+    "img.building.market.site": {"x":0,"y":787,"w":242,"h":217,"ax":121,"ay":156,"fx":121,"fy":1,"shadow":{"x":0,"y":1337,"w":260,"h":126,"ax":120,"ay":66}},
+    "img.building.market.site2": {"x":231,"y":544,"w":229,"h":221,"ax":116,"ay":165,"fx":116,"fy":1,"shadow":{"x":0,"y":1709,"w":270,"h":109,"ax":114,"ay":67}},
+    "img.building.market.site3": {"x":0,"y":544,"w":229,"h":241,"ax":116,"ay":185,"fx":116,"fy":0,"shadow":{"x":0,"y":1590,"w":277,"h":117,"ax":114,"ay":75}},
+    "img.building.market.ok": {"x":0,"y":0,"w":235,"h":273,"ax":117,"ay":217,"fx":117,"fy":0,"mask":{"x":237,"y":0},"shadow":{"x":0,"y":1208,"w":306,"h":127,"ax":111,"ay":75}},
+    "img.building.market.worn": {"x":0,"y":275,"w":223,"h":267,"ax":110,"ay":211,"fx":113,"fy":1,"mask":{"x":225,"y":275},"shadow":{"x":0,"y":1465,"w":297,"h":123,"ax":106,"ay":75}},
+    "img.building.market.ruin": {"x":244,"y":787,"w":223,"h":200,"ax":110,"ay":144,"fx":116,"fy":13,"mask":{"x":0,"y":1006},"shadow":{"x":262,"y":1337,"w":241,"h":124,"ax":103,"ay":73}}
   }
 }

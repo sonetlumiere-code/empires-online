@@ -22,12 +22,11 @@ EDGE = 0.985  # hasta dónde llegan los escombros: el hueco mide 1 a cada lado
 
 
 class House(Kit2):
-    """El kit, con los escombros sujetos al hueco y un tejado a medio caer."""
+    """El kit, con el tono de su teja y los escombros sujetos al hueco."""
 
-    def rubble(self, *a, **kw):
-        old, self.warp = self.warp, lambda v: Vector((min(EDGE, max(-EDGE, v.x)), min(EDGE, max(-EDGE, v.y)), v.z))
-        super().rubble(*a, **kw)
-        self.warp = old
+    def __init__(self, seed, roof):
+        super().__init__(seed)
+        self.edge, self.roof = EDGE, roof
 
     def heap_at(self, x, y, z, r, n, mats, high):
         """Escombros sobre un piso alto."""
@@ -43,27 +42,6 @@ class House(Kit2):
         self.blob('gold', 0.03, tip + UP * 0.012)
         self.flag_at = tuple(tip + UP * 0.03)
 
-    def half_roof(self, c, span, length, z, rise, axis, cut, rafters, **kw):
-        """Un tejado a dos aguas al que le falta su extremo de delante, `cut` tiles: la armadura quemada queda al aire.
-        `rafters`: por cada par, (a cuánto del corte, cuánto queda del lado de la luz, cuánto del otro)."""
-        k = 0 if axis == 'X' else 1
-        front = c[k] - length / 2
-        edge = front + cut
-        mid = list(c)
-        mid[k] = (edge + front + length) / 2
-        self.gable_roof(mid, span, length - cut, z, rise, axis, over=0.07, sag=0.09, **kw)
-
-        def at(a, q, h):
-            return Vector((a, c[1] + q, h)) if axis == 'X' else Vector((c[0] + q, a, h))
-        # El tímpano del corte, negro: es el hueco de la casa.
-        self.gable(self.face(at(edge + 0.04, 0, 0), LEFT if axis == 'X' else RIGHT), span, z, rise * 0.96, mat='dark')
-        for d, near, far in rafters:
-            for s, q in ((-1, near), (1, far)):
-                if q:
-                    foot = at(edge - d, s * (span / 2 + 0.05), z - 0.07)
-                    self.beam('char', foot, foot.lerp(at(edge - d, 0, z + rise), q), 0.048, tint=self.rnd.uniform(0.2, 1))
-        self.beam('char', at(edge + 0.1, 0, z + rise - 0.03), at(edge - cut * 0.55, 0.02, z + rise - 0.12), 0.055)
-
 
 def _drape(K, F, u, z, w, h, y=0.03):
     """Un paño del dueño doblado sobre una baranda."""
@@ -78,7 +56,7 @@ ZS, ZW, RISE = 0.7, 1.34, 0.56
 
 def _corredor(state):
     """Dos plantas, con el hastial a la luz y un corredor de madera volado en todo su ancho, sobre soportal."""
-    K = House(841)
+    K = House(841, 'rosada')
     if state == 'ruin':
         return _corredor_ruin(K)
     worn = state == 'worn'
@@ -224,7 +202,7 @@ def _corredor_ruin(K):
 
 def _parra(state):
     """Baja y larga: una planta con el faldón entero a la luz, emparrado delante, cobertizo y horno de pan."""
-    K, worn = House(853), state == 'worn'
+    K, worn = House(853, 'tostada'), state == 'worn'
     if state == 'ruin':
         return _parra_ruin(K)
     K.wear, K.tone = (0.6 if worn else 0.0), 0.5
@@ -369,7 +347,7 @@ def _oven(K):
 
 def _palomar(state):
     """La casa con palomar: una nave baja al fondo, la torrecilla encalada con sus nidos y un corral con olivo."""
-    K, worn = House(867), state == 'worn'
+    K, worn = House(867, 'vieja'), state == 'worn'
     if state == 'ruin':
         return _palomar_ruin(K)
     K.wear, K.tone = (0.6 if worn else 0.0), 0.5

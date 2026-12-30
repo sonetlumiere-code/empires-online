@@ -13,6 +13,6 @@
     "img.building.houseVine.ruin": {"x":0,"y":931,"w":221,"h":199,"ax":108,"ay":143,"fx":157,"fy":36,"mask":{"x":223,"y":931},"shadow":{"x":757,"y":1256,"w":238,"h":109,"ax":87,"ay":62}},
     "img.building.houseDovecote.ok": {"x":0,"y":259,"w":236,"h":231,"ax":123,"ay":173,"fx":52,"fy":2,"mask":{"x":238,"y":259},"shadow":{"x":446,"y":931,"w":247,"h":129,"ax":107,"ay":71}},
     "img.building.houseDovecote.worn": {"x":0,"y":492,"w":224,"h":226,"ax":111,"ay":168,"fx":41,"fy":2,"mask":{"x":226,"y":492},"shadow":{"x":695,"y":931,"w":247,"h":129,"ax":107,"ay":71}},
-    "img.building.houseDovecote.ruin": {"x":452,"y":492,"w":222,"h":211,"ax":109,"ay":153,"fx":38,"fy":2,"mask":{"x":676,"y":492},"shadow":{"x":0,"y":1132,"w":232,"h":122,"ax":107,"ay":64}}
+    "img.building.houseDovecote.ruin": {"x":452,"y":492,"w":221,"h":211,"ax":108,"ay":153,"fx":37,"fy":2,"mask":{"x":675,"y":492},"shadow":{"x":0,"y":1132,"w":232,"h":122,"ax":107,"ay":64}}
   }
 }

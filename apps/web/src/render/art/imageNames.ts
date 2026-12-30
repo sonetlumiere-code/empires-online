@@ -64,8 +64,10 @@ export const IMAGE_BUILDING_STATES = ['site', 'site2', 'site3', 'ok', 'worn', 'r
  * (RN-LOOK-036). No tienen dibujo por código ni obras propias.
  */
 export const IMAGE_HOUSES = ['houseGallery', 'houseVine', 'houseDovecote'] as const;
+/** La casa de siempre, vuelta a la otra calle (SPEC-BUILDING-VARIANTS Q2): otra imagen, no un espejo. */
+export const TURNED_HOUSE = 'houseTurned';
 /** Los edificios con imágenes (sus nombres del catálogo por código, y las casas distintas). */
-export const IMAGE_BUILDINGS = ['house', 'market', 'castle', 'workshop', 'wall', 'city', ...IMAGE_HOUSES] as const;
+export const IMAGE_BUILDINGS = ['house', 'market', 'castle', 'workshop', 'wall', 'city', ...IMAGE_HOUSES, TURNED_HOUSE] as const;
 /** Los de una casa terminada: en obras se ve la de siempre (SPEC-BUILDING-VARIANTS Q6). */
 const FINISHED_STATES = ['ok', 'worn', 'ruin'] as const;
 /** Los estados que necesita cada uno: el centro urbano no se construye ni se daña (SPEC-CITY-SCALE Q6). */
@@ -79,6 +81,7 @@ const STATES_OF: Readonly<Record<(typeof IMAGE_BUILDINGS)[number], readonly stri
   houseGallery: FINISHED_STATES,
   houseVine: FINISHED_STATES,
   houseDovecote: FINISHED_STATES,
+  houseTurned: FINISHED_STATES,
 };
 /**
  * Las dos mitades de la muralla, la del fondo y la del frente, con los nombres del dibujo por

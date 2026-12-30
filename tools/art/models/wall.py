@@ -15,7 +15,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 import scene as S
-from models import kit
+from models import kit, patina
 from models.kit import UP, Kit
 
 STATES = ('site', 'site2', 'site3', 'ok', 'worn', 'ruin')
@@ -609,6 +609,8 @@ def sprites(variant='C', state='ok'):
     for half in HALVES:
         before = set(bpy.context.scene.objects)
         K = (_back if half == 'back' else _front)(V[half], V['side'], state)
+        # El verdín, sólo al pie: con el de los edificios el lienzo bajo del frente sale verde entero.
+        K.weather, K.moss = patina.amount(state), (6.0, 0.08)
         K.flush()
         _strip(f'strip_{half}', K, half == 'front')
         parts[half] = [o for o in bpy.context.scene.objects if o not in before]

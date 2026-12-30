@@ -36,6 +36,7 @@ import {
   IMAGE_HOUSES,
   IMAGE_KINDS,
   IMAGE_UNIT_FRAMES,
+  TURNED_HOUSE,
   completeKinds,
   imageDirOf,
   kindOfImage,
@@ -103,7 +104,7 @@ describe('los nombres de las imágenes (SPEC-WORLD-SPRITES §4.6, §4.7, §4.9)'
   });
 
   it('cada tipo con su lista entera: la casa, 6 estados; el árbol, 6 especies; el tocón, 2 (SPEC-FOREST-DECOR Q2)', () => {
-    expect([...IMAGE_KINDS.keys()].filter((k) => !k.startsWith('unit.')).sort()).toEqual(['building.castle', 'building.city', 'building.house', 'building.houseDovecote', 'building.houseGallery', 'building.houseVine', 'building.market', 'building.wall', 'building.workshop', 'decor.meadow', 'decor.peak', 'decor.rock', 'decor.rubble', 'decor.stump', 'decor.tree']);
+    expect([...IMAGE_KINDS.keys()].filter((k) => !k.startsWith('unit.')).sort()).toEqual(['building.castle', 'building.city', 'building.house', 'building.houseDovecote', 'building.houseGallery', 'building.houseTurned', 'building.houseVine', 'building.market', 'building.wall', 'building.workshop', 'decor.meadow', 'decor.peak', 'decor.rock', 'decor.rubble', 'decor.stump', 'decor.tree']);
     expect(namesOf('decor.meadow')).toHaveLength(11);
     for (const d of ['rock', 'rubble', 'peak']) expect(namesOf(`decor.${d}`)).toEqual([0, 1].map((v) => `img.decor.${d}.${v}`));
     expect(namesOf(VILLAGER)).toHaveLength(5 * 47);
@@ -111,7 +112,7 @@ describe('los nombres de las imágenes (SPEC-WORLD-SPRITES §4.6, §4.7, §4.9)'
     for (const b of ['house', 'market', 'castle', 'workshop']) { // RN-LOOK-020
       expect(namesOf(`building.${b}`)).toEqual(['site', 'site2', 'site3', 'ok', 'worn', 'ruin'].map((s) => `img.building.${b}.${s}`));
     }
-    for (const b of IMAGE_HOUSES) { // en obras se ve la de siempre (RN-LOOK-036)
+    for (const b of [...IMAGE_HOUSES, TURNED_HOUSE]) { // en obras se ve la de siempre (RN-LOOK-036)
       expect(namesOf(`building.${b}`)).toEqual(['ok', 'worn', 'ruin'].map((s) => `img.building.${b}.${s}`));
     }
     expect(namesOf('building.city'), 'el centro urbano no se construye ni se daña').toEqual(['img.building.city.ok']);
@@ -187,7 +188,7 @@ describe('el catálogo con dos fuentes (RN-LOOK-007, RN-LOOK-008)', () => {
       const at = (status: string, hpRatio: number, left = 0) => buildingImage({ type, status, hpRatio, completesAtMs: T + left }, T);
       const got = [at('UNDER_CONSTRUCTION', 1, BUILD_MS[type]!), at('UNDER_CONSTRUCTION', 1, BUILD_MS[type]! / 2), at('UNDER_CONSTRUCTION', 1), at('COMPLETE', 1), at('COMPLETE', 0.5), at('COMPLETE', 0.1)];
       expect(buildingImageKinds(type)[0]).toBe(`building.${kind}`);
-      expect(buildingImageKinds(type), 'sólo la casa puede ser de varios tipos').toHaveLength(type === 'HOUSE' ? 4 : 1);
+      expect(buildingImageKinds(type), 'sólo la casa puede ser de varios tipos').toHaveLength(type === 'HOUSE' ? 5 : 1);
       expect(got).toEqual(['site', 'site2', 'site3', 'ok', 'worn', 'ruin'].map((s) => `img.building.${kind}.${s}`));
     }
     expect(buildingImageKinds('LIGHTHOUSE')).toEqual([]);
@@ -235,6 +236,11 @@ describe('el catálogo con dos fuentes (RN-LOOK-007, RN-LOOK-008)', () => {
     c.add('entera', parsed(atlasJson(namesOf('building.houseVine'))));
     expect(lives.map((hp) => at(c, 'COMPLETE', hp))).toEqual(['entera', 'entera', 'entera']);
     expect(at(c, 'UNDER_CONSTRUCTION', 1)).toBe('house');
+    // La girada, igual: sin ella, la de siempre sin girar.
+    const turned = { cityId: 10, dx: 2, dy: 2 };
+    const id = Array.from({ length: 50 }, (_, i) => i + 1).find((n) => houseKindOf({ ...turned, cityId: n }) === TURNED_HOUSE)!;
+    const name = (uses: boolean) => buildingImage({ type: 'HOUSE', status: 'COMPLETE', hpRatio: 0.5, completesAtMs: T, slot: { ...turned, cityId: id } }, T, () => uses);
+    expect([name(true), name(false)]).toEqual(['img.building.houseTurned.worn', 'img.building.house.worn']);
     // Y al revés: la variante no espera a la de siempre, pero la obra sí.
     const alone = new ImageCatalog();
     alone.add('entera', parsed(atlasJson(namesOf('building.houseVine'))));

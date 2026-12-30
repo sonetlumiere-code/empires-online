@@ -161,6 +161,33 @@ De la primera entrega (las casas nuevas, su regla y el tope):
 - **En su hueco:** todo lo que se apoya en el suelo queda dentro del 2 × 2; el alero vuela unos píxeles por encima.
 - **Sin imágenes** todas las casas se pintan con el dibujo por código de siempre.
 
+De la segunda entrega (el giro, la teja, el desgaste y el daño):
+
+- **La casa girada** es otro render del mismo modelo con sus dos ejes cambiados: `img.building.houseTurned.<estado>`, con
+  `ok`, `worn` y `ruin`, en el atlas `house` (226 KB con los nueve). Lleva también su ruina, que la Q2 no exigía: cabe, y
+  sin ella la casa giraría al arruinarse. Las obras son las de siempre, sin girar, así que una casa girada cambia de lado
+  al terminarse.
+- **Cuándo gira:** la puerta da a la calle del lado de su hueco, a la derecha en los huecos de la mitad derecha de la
+  pantalla y a la izquierda en los demás; de los dos del eje, gira el de delante. Las dos casas de siempre que puede
+  haber en una ciudad caen siempre enfrentadas, y así nunca miran igual.
+- **La teja** tiene cinco tonos (`TILES`, en `tools/art/models/patina.py`), todos menos saturados que el de antes: la casa
+  de siempre, la de corredor (rosada), la de la parra (tostada), la del palomar (vieja) y el centro urbano (rojiza). La de
+  la parra no lleva la parda de la muestra, que se acercaba a la tablilla del mercado.
+- **El desgaste** (`patina.py`) va en la piedra, el enlucido y las cubiertas de los seis edificios y de las casas nuevas:
+  tono por sillar, juntas irregulares, chorreras donde algo vuela encima y verdín al pie. No mueve ninguna pieza: las
+  anclas y las enseñas son las de antes. En la muralla el verdín se queda en el arranque del muro. En obras, la piedra
+  recién puesta lleva un tercio del desgaste.
+- **El daño de la casa:** se cae la mitad de delante del tejado grande, con su hastial, los pares quemados y la chimenea
+  partida. **La ruina del mercado:** el rincón del fondo con su armadura, un paño de tablilla apoyado y la lona a rayas
+  caída como un trapo, con dos palos de su armazón.
+- **El peso:** 6,3 MB en el repo (tope 12) y 4,28 MB de descarga con una ciudad propia (tope 5).
+- **Los bocetos** de las muestras (`town_draft.py`) se retiran: `sample_variants.py` compone ahora sus hojas con los atlas
+  publicados.
+- **Lo flojo:** en la ruina, la casa girada y la de siempre se parecen mucho, porque la chimenea del centro manda; y a
+  tamaño de pantalla el desgaste se nota en la muralla y casi nada en las casas, como ya decía la Q4.
+- **Lo que no se probó con tests:** que la teja y la piedra se vean bien, que se miró en las hojas y en el navegador; y el
+  repintado de la escena cuando llega un atlas o la ciudad de una casa.
+
 ## 10. Decisiones de producto (2026-12-30)
 
 La persona usuaria vio las muestras (`tools/art/out/samples-e53/`, fuera del repo; las genera

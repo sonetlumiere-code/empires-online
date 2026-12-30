@@ -4418,7 +4418,7 @@ bosque junto a una ciudad (Q9) y la medida de los fps.
 
 ## E53 — Las casas distintas y el repaso de la ciudad
 
-**Estado: EN CURSO (2026-12-30)**, en la rama `claude/slice-casas`, abierta sobre `main` (con E52 fusionado y la CI en
+**Estado: HECHO EN LA RAMA (2026-12-30)**, sin fusionar, en la rama `claude/slice-casas`, abierta sobre `main` (con E52 fusionado y la CI en
 verde). Contrato: [SPEC-BUILDING-VARIANTS](../specs/building-variants.md), propuesta y aceptada el 2026-12-30: es el
 último paso del plan de arte que salió del análisis del 2026-12-29. La persona usuaria vio las muestras (tres casas
 nuevas, la casa girada y espejada, la teja, el desgaste, el daño rehecho y la ciudad de hoy frente a la propuesta) y
@@ -4443,9 +4443,19 @@ variantes de los demás edificios, calles y adornos dentro del bloque, y la medi
    las obras y de respaldo, y el tope de descarga en 5 MB (van 4,20). Visto en el navegador, con `?arte=imagen`: la
    ciudad de `smoke_runner` tal como está (dos casas distintas) y, alterando en la página los mensajes que llegan del
    servidor, sus ocho huecos con casas: enteras, dañadas y en ruinas, dos en obras con la casa de siempre, con y sin
-   muralla, como propia y como ajena, a zoom 1 y 1,5; sin errores en la consola. **Sin comprobar en el navegador:** los
-   otros tres pasos de zoom, el paso en vivo de la obra a la casa terminada, una variante que no llega (sólo con tests)
-   y los fps.
-3. **PENDIENTE** — Segunda entrega: la casa de hoy girada, la teja, el desgaste de la piedra y el daño rehecho, con todos
-   los atlas de edificios regenerados.
-4. **PENDIENTE** — Docs (spec §9.1, `frontend.md`), `pnpm run verify:full` y la prueba en vivo.
+   muralla, como propia y como ajena, a zoom 1 y 1,5; sin errores en la consola. **Sin comprobar en el navegador:** el
+   paso en vivo de la obra a la casa terminada, una variante que no llega (sólo con tests) y los fps.
+3. **HECHO (2026-12-30)** — Segunda entrega: la casa de siempre girada con sus tres estados y cuándo le toca, la teja
+   menos saturada con cinco tonos y el desgaste de la piedra (`tools/art/models/patina.py`), el daño de la casa y la ruina
+   del mercado rehechos, y todos los atlas de edificios regenerados con sus anclas y enseñas donde estaban. En el repo,
+   6,3 MB (tope 12); de descarga con una ciudad propia, 4,28 MB (tope 5). Visto en
+   el navegador, con `?arte=imagen`: la ciudad de `smoke_runner` tal como está y, alterando en la página los mensajes que
+   llegan del servidor, sus ocho huecos con casas, y la ciudad con el castillo, el mercado, el taller y la muralla,
+   entera, dañada y en ruinas, a zoom 1; la de ocho casas, además, a los otros cuatro pasos de zoom; y con
+   `?arte=codigo`, el dibujo de siempre. Sin errores de la aplicación en la consola. **Sin comprobar en el navegador:** una
+   casa que se daña o se termina en vivo, un asedio de verdad, una ciudad ajena con los atlas nuevos (se miró en las
+   hojas y con los de la primera entrega), una variante que no llega y los fps.
+4. **HECHO (2026-12-30)** — Docs (spec §9.1, `frontend.md`, `tools/art/README.md`) y `pnpm run verify:full` entera tras
+   cada entrega. La prueba en vivo es la de los entregables 2 y 3. **Pendiente:** la medida de los fps de
+   [SPEC-WORLD-SPRITES](../specs/world-sprites.md) §4.10; y, tras fusionar y ver la CI en verde, pasar la spec a
+   `Implemented`.

@@ -5,7 +5,7 @@ import type { HouseSlot, SceneBuilding, SceneCity } from '../sceneData';
 import { buildingName, type BuildingArt, type BuildingState } from './catalog';
 import { siteStage } from './frames';
 import { CLASSIC_HOUSE, HOUSE_KINDS, houseKindOf } from './houseVariant';
-import { buildingKind, imageBuildingName, type IMAGE_BUILDINGS, type ImageKind } from './imageNames';
+import { TURNED_HOUSE, buildingKind, imageBuildingName, type IMAGE_BUILDINGS, type ImageKind } from './imageNames';
 
 /** El tipo del protocolo → su dibujo. La muralla son dos: detrás y delante de la ciudad. */
 export const BUILDING_ART: Readonly<Record<string, BuildingArt>> = {
@@ -61,11 +61,11 @@ const BUILDING_IMAGE: Readonly<Record<string, (typeof IMAGE_BUILDINGS)[number]>>
   WALL: 'wall',
 };
 
-/** Los tipos de imágenes con los que se puede pintar un edificio (una casa, cuatro); vacío si va siempre por código. */
+/** Los tipos de imágenes con los que se puede pintar un edificio (una casa, las cuatro y la girada); vacío si va siempre por código. */
 export function buildingImageKinds(type: string): readonly ImageKind[] {
   const kind = BUILDING_IMAGE[type];
   if (kind === undefined) return [];
-  return kind === CLASSIC_HOUSE ? HOUSE_KINDS.map(buildingKind) : [buildingKind(kind)];
+  return kind === CLASSIC_HOUSE ? [...HOUSE_KINDS, TURNED_HOUSE].map(buildingKind) : [buildingKind(kind)];
 }
 
 /**
