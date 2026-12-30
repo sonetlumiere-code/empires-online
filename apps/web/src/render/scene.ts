@@ -13,7 +13,7 @@
  *
  * Ver ../../../../docs/architecture/frontend.md
  */
-import { AlphaFilter, Application, Container, Graphics, Rectangle, Text, type Sprite } from 'pixi.js';
+import { AlphaFilter, Application, ColorMatrixFilter, Container, Graphics, Rectangle, Text, type Sprite } from 'pixi.js';
 
 import { TILE_H, TILE_W, rootTransform, screenToTile, worldToIso, type Camera, type Point, type Tile } from './iso';
 import type { CameraController } from './camera';
@@ -39,7 +39,8 @@ import {
 } from './art/buildingArt';
 import { buildingBarTop, pennantOf, shotHeight, topWithPennant, wallBar, type ImagePlace } from './buildingPlace';
 import { URBAN_SIDE, assaultOutline, cityDepth, urbanTiles } from './cityGeometry';
-import { CODE_SHEET, decorMesh, decorMeshes, planFrame, terrainMesh, waveMesh, type MeshData, type Sheet } from './art/chunkMesh';
+import { CODE_SHEET, decorDepth, decorOf, decorRows, planFrame, terrainMesh, waveMesh, type Sheet } from './art/chunkMesh';
+import { CODE_TREE_COVER, IMAGE_TREE_COVER, hiddenByTree } from './occlusion';
 import {
   AMBIENT_FRAMES,
   DEATH_MS,
@@ -166,6 +167,10 @@ interface Corpse {
  * las sombras pintadas por código (`PALETTE.shadow`).
  */
 const SHADOW_ALPHA = 0.34;
+/** La silueta de una unidad tapada (SPEC-FOREST-DECOR Q7): el color de su dueño, clareado para que se lea sobre el verde, y su opacidad. */
+const GHOST_OWN = [0.5, 0.76, 1] as const;
+const GHOST_OTHER = [1, 0.5, 0.42] as const;
+const GHOST_ALPHA = 0.62;
 
 interface UnitEntry {
   readonly sprite: Container;
@@ -183,6 +188,9 @@ interface UnitEntry {
   shown: string;
   /** Lo que le queda del destello del último golpe. */
   flashMs: number;
+  /** Si un árbol le tapa el cuerpo, y la silueta que se pinta entonces encima (RN-LOOK-033); se crea la primera vez. */
+  hidden: boolean;
+  ghost: Sprite | null;
   unit: SceneUnit;
 }
 
@@ -253,8 +261,8 @@ interface ChunkEntry {
   edges: Container | null;
   /** Qué chunks vecinos habían llegado al pintar `edges`: si cambia, se rehacen (ADR-056 §3). */
   known: number;
-  /** Árboles y rocas, encima del territorio y debajo de las unidades; `null` si no tiene. */
-  decor: Container | null;
+  /** Árboles y rocas, una fila por diagonal, entre las entidades y con su orden (RN-LOOK-032); vacío si no tiene. */
+  decor: Container[];
   /** Las sombras de sus adornos de imagen, en la capa de sombras; `null` si no tiene. */
   decorShadow: Container | null;
   /** Las olas, una malla por fotograma: sólo se ve la que toca; vacío sin agua o sin atlas. */
@@ -296,8 +304,10 @@ export class IsoScene {
   private readonly forestLayer = new Graphics();
   private readonly hillLayer = new Graphics();
   private readonly territoryLayer = new Container();
-  /** Los adornos de cada chunk: las unidades siempre por delante, que no las tape un árbol. */
-  private readonly decorLayer = new Container();
+  /** Las siluetas de las unidades tapadas por un árbol, encima de todo lo que se levanta, por dueño (RN-LOOK-033). */
+  private readonly ghostLayers = { own: new Container(), other: new Container() };
+  /** Cambiaron los árboles en pie: hay que volver a mirar qué unidades quedan tapadas. */
+  private ghostDirty = false;
   private readonly waveLayer = new Container();
   /** El fotograma de las olas que se ve. */
   private waveFrame = 0;
@@ -369,7 +379,6 @@ export class IsoScene {
     this.app = app;
     this.art = ArtTextures.create();
     this.ground = this.art ? GroundTextures.create(app.renderer) : null;
-    this.decorLayer.sortableChildren = true;
     this.root.addChild(this.terrainLayer);
     this.root.addChild(this.earthLayer);
     this.root.addChild(this.waveLayer);
@@ -391,8 +400,15 @@ export class IsoScene {
       this.images = images;
       this.imageLoader = startImageArt(true, browserImageDeps, (a) => this.onImageAtlas(images, a), (g) => this.onGroundImage(images, g));
     }
-    this.root.addChild(this.decorLayer);
     this.root.addChild(this.entityLayer);
+    // La silueta: el dibujo de la unidad en un solo color, el de su dueño, con un filtro por capa.
+    for (const [layer, [r, g, b]] of [[this.ghostLayers.own, GHOST_OWN], [this.ghostLayers.other, GHOST_OTHER]] as const) {
+      const flat = new ColorMatrixFilter({ resolution: 'inherit' });
+      flat.matrix = [0, 0, 0, 0, r, 0, 0, 0, 0, g, 0, 0, 0, 0, b, 0, 0, 0, GHOST_ALPHA, 0];
+      layer.eventMode = 'none';
+      layer.filters = [flat];
+      this.root.addChild(layer);
+    }
     this.root.addChild(this.shotLayer);
     app.stage.addChild(this.root);
 
@@ -633,6 +649,12 @@ export class IsoScene {
         const r = this.isoRect;
         this.shadowLayer.filterArea = new Rectangle(r.minX, r.minY, r.maxX - r.minX, r.maxY - r.minY);
       }
+      const r = this.isoRect;
+      for (const layer of Object.values(this.ghostLayers)) layer.filterArea = new Rectangle(r.minX, r.minY, r.maxX - r.minX, r.maxY - r.minY);
+    }
+    if (this.ghostDirty) {
+      this.ghostDirty = false;
+      for (const [id, entry] of this.units) this.hideBehindTrees(entry, this.reconciler.drawn(id) ?? entry.unit);
     }
 
     this.stepUnits();
@@ -741,6 +763,7 @@ export class IsoScene {
       entry.sprite.visible = this.isVisible(iso.x, iso.y);
       if (entry.img) this.followShadow(entry.img, entry.sprite);
       this.setDepth(entry.sprite, unitDepth(pos));
+      this.hideBehindTrees(entry, pos);
       // Quieta y sin desfase que corregir: hasta el próximo delta no hay nada que hacer.
       if (unit.movement === null && pos.x === unit.x && pos.y === unit.y) this.active.delete(id);
     }
@@ -793,6 +816,43 @@ export class IsoScene {
 
   /** El dibujo que toca a una unidad ahora: animación, fotograma y hacia dónde mira. */
   private dressUnit(entry: UnitEntry, now: number): void {
+    this.dressUnitArt(entry, now);
+    this.syncGhost(entry);
+  }
+
+  /** El pie del árbol en pie de un tile, si lo hay: el que pinta `decorOf`. */
+  private readonly treeAt = (x: number, y: number): Point | null => {
+    if (this.groundAt(x, y) !== 'forest' || this.urban.has(tileKeyOf(x, y))) return null;
+    const tree = decorOf('forest', x, y, this.remaining.get(tileKeyOf(x, y)) ?? FULL).find((d) => d.name.startsWith('decor.tree.'));
+    return tree ? { x: tree.x, y: tree.y } : null;
+  };
+
+  /** RN-LOOK-033: mira si un árbol tapa el cuerpo de la unidad en `pos` y pone o quita su silueta. */
+  private hideBehindTrees(entry: UnitEntry, pos: Point): void {
+    entry.hidden = hiddenByTree(pos, this.treeAt, this.decorUsesImages() ? IMAGE_TREE_COVER : CODE_TREE_COVER);
+    this.syncGhost(entry);
+  }
+
+  /** La silueta de una unidad tapada: su mismo dibujo, en su sitio, en la capa de su dueño. */
+  private syncGhost(entry: UnitEntry): void {
+    const source = entry.img?.body.visible ? entry.img.body : entry.art?.body.visible ? entry.art.body : null;
+    if (!entry.hidden || !source || !entry.sprite.visible || !this.art) {
+      if (entry.ghost) entry.ghost.visible = false;
+      return;
+    }
+    if (!entry.ghost) {
+      entry.ghost = this.art.sprite();
+      (entry.unit.isOwn ? this.ghostLayers.own : this.ghostLayers.other).addChild(entry.ghost);
+    }
+    const ghost = entry.ghost;
+    ghost.texture = source.texture;
+    ghost.anchor.copyFrom(source.anchor);
+    ghost.scale.copyFrom(source.scale);
+    ghost.position.set(entry.sprite.position.x + source.position.x, entry.sprite.position.y + source.position.y);
+    ghost.visible = true;
+  }
+
+  private dressUnitArt(entry: UnitEntry, now: number): void {
     if (!entry.art || !this.art) return;
     const unit = entry.unit;
     const less = this.lessMotion.matches;
@@ -1027,7 +1087,7 @@ export class IsoScene {
       const entry = this.chunks.get(key);
       const chunk = entry && source.chunkAt(entry.cx, entry.cy);
       if (!entry || !chunk) continue;
-      entry.decor?.destroy({ children: true });
+      for (const row of entry.decor) row.destroy({ children: true });
       entry.decorShadow?.destroy({ children: true });
       ({ decor: entry.decor, shadow: entry.decorShadow } = this.buildDecor(chunk, source.chunkSize));
     }
@@ -1055,55 +1115,48 @@ export class IsoScene {
    * Los adornos de un chunk. Con imágenes, una malla por atlas (cada malla, una textura) en un
    * contenedor, y sus sombras en la capa de sombras (SPEC-WORLD-SPRITES §4.1, §4.5).
    */
-  private buildDecor(chunk: ChunkTerrain, chunkSize: number): { decor: Container | null; shadow: Container | null } {
+  /**
+   * Los adornos de un chunk, fila a fila (RN-LOOK-032): cada fila es un contenedor entre las
+   * entidades, con el orden de su diagonal, así que un árbol tapa lo que tiene detrás y queda
+   * detrás de lo que tiene delante. Las sombras van en su capa, en el suelo.
+   */
+  private buildDecor(chunk: ChunkTerrain, chunkSize: number): { decor: Container[]; shadow: Container | null } {
     const art = this.art;
-    if (!art) return { decor: null, shadow: null };
-    const images = this.images;
-    if (!images || !this.decorUsesImages()) return { decor: this.buildCodeDecor(chunk, chunkSize), shadow: null };
+    if (!art) return { decor: [], shadow: null };
+    const images = this.decorUsesImages() ? this.images : null;
     const plan = art.plan;
-    const sheets = new Map<string, Sheet>([[CODE_SHEET, { width: plan.width, height: plan.height, scale: 1 }], ...images.sheetSizes]);
-    const m = decorMeshes(
+    const sheets = new Map<string, Sheet>([[CODE_SHEET, { width: plan.width, height: plan.height, scale: 1 }], ...(images?.sheetSizes ?? [])]);
+    const built = decorRows(
       chunk,
       chunkSize,
       sheets,
-      (name) => images.decor(name) ?? { sheet: CODE_SHEET, frame: planFrame(plan, name), shadow: null },
+      (p) => images?.decor(p.img) ?? { sheet: CODE_SHEET, frame: planFrame(plan, p.name), shadow: null },
       (x, y) => this.remaining.get(tileKeyOf(x, y)) ?? FULL,
       (x, y) => this.urban.has(tileKeyOf(x, y)),
     );
-    const box = (meshes: ReadonlyMap<string, MeshData>): Container | null => {
+    const box = (meshes: ReadonlyMap<string, { positions: Float32Array; uvs: Float32Array; indices: Uint32Array }>): Container | null => {
       if (meshes.size === 0) return null;
       const c = new Container();
       c.eventMode = 'none';
       for (const [sheet, data] of meshes) {
-        const texture = sheet === CODE_SHEET ? undefined : images.whole(sheet);
+        const texture = sheet === CODE_SHEET ? undefined : images?.whole(sheet);
         if (texture !== null) c.addChild(art.mesh(data, texture));
       }
       return c;
     };
-    const decor = box(m.bodies);
-    if (decor) {
-      decor.zIndex = chunk.cx + chunk.cy;
-      this.decorLayer.addChild(decor);
+    const decor: Container[] = [];
+    for (const [diagonal, meshes] of built.rows) {
+      const row = box(meshes);
+      if (!row) continue;
+      row.zIndex = decorDepth(diagonal);
+      this.entityLayer.addChild(row);
+      decor.push(row);
     }
-    const shadow = box(m.shadows);
+    if (decor.length > 0) this.sortDirty = true;
+    this.ghostDirty = true;
+    const shadow = box(built.shadows);
     if (shadow) this.shadowLayer.addChild(shadow);
     return { decor, shadow };
-  }
-
-  private buildCodeDecor(chunk: ChunkTerrain, chunkSize: number): Container | null {
-    if (!this.art) return null;
-    const data = decorMesh(
-      chunk,
-      chunkSize,
-      this.art.plan,
-      (x, y) => this.remaining.get(tileKeyOf(x, y)) ?? FULL,
-      (x, y) => this.urban.has(tileKeyOf(x, y)),
-    );
-    if (!data) return null;
-    const mesh = this.art.mesh(data);
-    mesh.zIndex = chunk.cx + chunk.cy;
-    this.decorLayer.addChild(mesh);
-    return mesh;
   }
 
   /** Recorte de entidades: se decide por su anclaje actual y sólo cuando la cámara cambia de tile. */
@@ -1111,6 +1164,7 @@ export class IsoScene {
     for (const entry of this.units.values()) {
       entry.sprite.visible = this.isVisible(entry.sprite.position.x, entry.sprite.position.y);
       if (entry.img) this.followShadow(entry.img, entry.sprite);
+      this.syncGhost(entry);
     }
     for (const entry of this.cities.values()) {
       entry.sprite.visible = this.isVisible(entry.sprite.position.x, entry.sprite.position.y);
@@ -1168,7 +1222,7 @@ export class IsoScene {
     for (const [key, entry] of this.chunks) {
       if (rectContains(keep, entry.cx, entry.cy)) continue;
       entry.ground.destroy({ children: true });
-      entry.decor?.destroy({ children: true });
+      for (const row of entry.decor) row.destroy({ children: true });
       entry.decorShadow?.destroy({ children: true });
       for (const w of entry.waves) w.destroy();
       this.chunks.delete(key);
@@ -1206,8 +1260,9 @@ export class IsoScene {
       const iso = worldToIso(unit.x, unit.y);
       sprite.position.set(iso.x, iso.y);
       sprite.visible = this.isVisible(iso.x, iso.y);
-      entry = { sprite, body, standard, art, img: null, facing: DEFAULT_FACING, dir8: DEFAULT_DIR8, shown: '', flashMs: 0, unit };
+      entry = { sprite, body, standard, art, img: null, facing: DEFAULT_FACING, dir8: DEFAULT_DIR8, shown: '', flashMs: 0, hidden: false, ghost: null, unit };
       this.paintUnit(entry, unit);
+      this.hideBehindTrees(entry, unit);
       this.units.set(unit.id, entry);
       this.entityLayer.addChild(sprite);
       this.sortDirty = true;
@@ -1248,6 +1303,8 @@ export class IsoScene {
     this.units.delete(id);
     this.active.delete(id);
     this.animated.delete(id);
+    entry.ghost?.destroy();
+    entry.ghost = null;
     const img = entry.img;
     if (dead && entry.sprite.visible && img?.body.visible && leavesCorpse(entry.unit.unitType)) {
       entry.body.clear(); // sin peana, anillo, barra ni botín: ya no es de nadie

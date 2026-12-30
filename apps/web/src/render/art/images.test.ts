@@ -5,7 +5,8 @@ import { worldToIso } from '../iso';
 import type { SceneUnit } from '../sceneData';
 import { layout } from './atlas';
 import { CITY_IMAGE, buildingFrontImage, buildingImage, buildingImageKind } from './buildingArt';
-import { CODE_SHEET, decorMesh, decorMeshes, decorOf, planFrame, type Sheet } from './chunkMesh';
+import { CODE_SHEET, decorDepth, decorMesh, decorMeshes, decorOf, decorRows, planFrame, type Sheet } from './chunkMesh';
+import { unitDepth } from '../unitPlace';
 import { PALETTE } from './draw';
 import { BUILD_MS } from './frames';
 import { ImageCatalog, MAX_ATLAS_SIZE, parseAtlas, parseIndex, type ImageAtlas } from './imageAtlas';
@@ -99,7 +100,7 @@ describe('los nombres de las imágenes (SPEC-WORLD-SPRITES §4.6, §4.7, §4.9)'
     }
   });
 
-  it('cada tipo con su lista entera: la casa, 6 estados; árbol y tocón, 4', () => {
+  it('cada tipo con su lista entera: la casa, 6 estados; el árbol, 6 especies; el tocón, 2 (SPEC-FOREST-DECOR Q2)', () => {
     expect([...IMAGE_KINDS.keys()].filter((k) => !k.startsWith('unit.')).sort()).toEqual(['building.castle', 'building.city', 'building.house', 'building.market', 'building.wall', 'building.workshop', 'decor.stump', 'decor.tree']);
     expect(namesOf(VILLAGER)).toHaveLength(5 * 47);
     expect(namesOf(VILLAGER)).toContain('img.unit.VILLAGER.nw.die.5');
@@ -107,8 +108,8 @@ describe('los nombres de las imágenes (SPEC-WORLD-SPRITES §4.6, §4.7, §4.9)'
       expect(namesOf(`building.${b}`)).toEqual(['site', 'site2', 'site3', 'ok', 'worn', 'ruin'].map((s) => `img.building.${b}.${s}`));
     }
     expect(namesOf('building.city'), 'el centro urbano no se construye ni se daña').toEqual(['img.building.city.ok']);
-    expect(namesOf('decor.tree')).toEqual([0, 1, 2, 3].map((v) => `img.decor.tree.${v}`));
-    expect(namesOf('decor.stump')).toEqual([0, 1, 2, 3].map((v) => `img.decor.stump.${v}`));
+    expect(namesOf('decor.tree')).toEqual([0, 1, 2, 3, 4, 5].map((v) => `img.decor.tree.${v}`));
+    expect(namesOf('decor.stump')).toEqual([0, 1].map((v) => `img.decor.stump.${v}`));
     const all = [...IMAGE_KINDS.values()].flat();
     expect(new Set(all).size).toBe(all.length);
     for (const [kind, names] of IMAGE_KINDS) for (const n of names) expect(kindOfImage(n)).toBe(kind);
@@ -718,8 +719,8 @@ describe('los adornos por hoja (SPEC-WORLD-SPRITES §4.1)', () => {
   const frame = { x: 100, y: 40, w: 60, h: 120, ax: 30, ay: 110 };
   const shadow = { x: 200, y: 40, w: 80, h: 30, ax: 10, ay: 20 };
   const sheets = new Map<string, Sheet>([[CODE_SHEET, { width: plan.width, height: plan.height, scale: 1 }], ['decor', img]]);
-  const pick = (name: string) =>
-    name.startsWith('decor.tree.') ? { sheet: 'decor', frame, shadow } : { sheet: CODE_SHEET, frame: planFrame(plan, name), shadow: null };
+  const pick = (p: { name: string; img: string | null }) =>
+    p.img?.startsWith('img.decor.tree.') ? { sheet: 'decor', frame, shadow } : { sheet: CODE_SHEET, frame: planFrame(plan, p.name), shadow: null };
 
   it('una malla por hoja: los árboles de imagen en la suya, a escala de su densidad, y sus sombras aparte', () => {
     const m = decorMeshes(forest, size, sheets, pick, () => 100);
@@ -740,10 +741,30 @@ describe('los adornos por hoja (SPEC-WORLD-SPRITES §4.1)', () => {
     const m = decorMeshes(hill, size, sheets, pick, () => 100);
     expect([...m.bodies.keys()].sort()).toEqual([CODE_SHEET, 'decor']);
     expect(m.shadows.has(CODE_SHEET)).toBe(false);
-    const code = decorMeshes(forest, size, sheets, (name) => ({ sheet: CODE_SHEET, frame: planFrame(plan, name), shadow: null }), () => 100);
+    const code = decorMeshes(forest, size, sheets, (p) => ({ sheet: CODE_SHEET, frame: planFrame(plan, p.name), shadow: null }), () => 100);
     const before = decorMesh(forest, size, plan, () => 100)!;
     expect([...code.bodies.get(CODE_SHEET)!.positions]).toEqual([...before.positions]);
     expect([...code.bodies.get(CODE_SHEET)!.uvs]).toEqual([...before.uvs]);
     expect(code.shadows.size).toBe(0);
+  });
+
+  it('RN-LOOK-032: por filas, una por diagonal del mundo, con lo mismo que en una sola tanda y las sombras aparte', () => {
+    const far = { cx: 2, cy: 1, size, tiles: Uint8Array.from(new Array(size * size).fill(1)) } as never;
+    const rows = decorRows(far, size, sheets, pick, () => 100);
+    // El chunk (2, 1) de 4 tiles: del mundo (8, 4) al (11, 7), siete diagonales.
+    expect([...rows.rows.keys()]).toEqual([12, 13, 14, 15, 16, 17, 18]);
+    const whole = decorMeshes(far, size, sheets, pick, () => 100);
+    const quads = [...rows.rows.values()].reduce((n, row) => n + row.get('decor')!.indices.length, 0);
+    expect(quads).toBe(whole.bodies.get('decor')!.indices.length);
+    expect(rows.rows.get(12)!.get('decor')!.indices.length).toBe(6);
+    expect(rows.rows.get(15)!.get('decor')!.indices.length).toBe(4 * 6);
+    expect([...rows.shadows.get('decor')!.positions]).toEqual([...whole.shadows.get('decor')!.positions]);
+    // Cada fila lleva sólo los árboles de su diagonal: el primero de la 12 es el del tile (8, 4).
+    const first = decorOf('forest', 8, 4, 100)[0]!;
+    expect(rows.rows.get(12)!.get('decor')!.positions[0]).toBe(first.x - 15);
+    // Una fila se pinta detrás de la unidad de su mismo tile y delante de la del tile anterior.
+    expect(decorDepth(12)).toBeLessThan(unitDepth({ x: 8, y: 4 }));
+    expect(decorDepth(12)).toBeGreaterThan(unitDepth({ x: 7, y: 4 }));
+    expect(decorRows(far, size, sheets, pick, () => 100, () => true).rows.size).toBe(0);
   });
 });

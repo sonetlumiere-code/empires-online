@@ -4396,7 +4396,13 @@ bosque junto a una ciudad (Q9) y la medida de los fps.
 1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones y `RN-LOOK-029` a `RN-LOOK-033`. La precisión de
    [SPEC-WORLD-SPRITES](../specs/world-sprites.md) (el orden y la silueta dejan de estar fuera; el árbol del piloto; la
    sombra).
-2. **PENDIENTE** — Primera entrega: los árboles y los tocones nuevos, uno por tile, el orden de adornos, unidades y
-   edificios, y la silueta.
+2. **HECHO (2026-12-30)** — Primera entrega: el atlas `decor` con los seis árboles y los dos tocones
+   (`tools/art/models/trees.py`; 52 KB, antes 36), un árbol por tile por rodales con su tocón a medio talar, los adornos
+   por filas entre las entidades (`decorRows`) y la silueta de la unidad tapada (`occlusion.ts`). Visto en el navegador
+   a zoom 1, con `?arte=imagen` y el panel a la vista: un bosque de varias especies por rodales junto al agua, los
+   árboles por delante y por detrás del centro urbano de una ciudad ajena según su sitio, y dos aldeanos ajenos dentro
+   del bosque con su silueta; sin errores en la consola. **Sin comprobar en el navegador:** un tile a medio talar y uno
+   agotado, una unidad propia tapada (silueta azul), una unidad entrando y saliendo del bosque, un árbol delante de una
+   muralla, los otros pasos de zoom, el bosque con las imágenes apagadas y los fps.
 3. **PENDIENTE** — Segunda entrega: los adornos del prado, las rocas y los peñascos, y la sombra al 45 %.
 4. **PENDIENTE** — Docs (spec §9.1, `frontend.md`), `pnpm run verify:full` y la prueba en vivo.

@@ -172,6 +172,29 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
 | Unit (Vitest, `apps/web/src/render/art`) | Cada JSON de atlas del repo, como hoy, con la altura de los árboles frente a la unidad y al centro urbano (`RN-LOOK-029`), y los dos topes de peso. |
 | En vivo | Un bosque con una unidad dentro, su borde, un tile a medio talar, un prado, una colina y una sierra, a los cinco pasos de zoom. |
 
+### 9.1 Precisiones de la implementación (2026-12-30)
+
+De la primera entrega (los árboles, el orden y la silueta):
+
+- **El atlas** `decor` lleva `img.decor.tree.0` a `.5` (roble, encina, haya, pino piñonero, abeto, ciprés) e
+  `img.decor.stump.0` y `.1` (frondosa y conífera), con paleta: 52 KB. Miden de 1,32 tiles (la encina) a 1,95 (el haya
+  y el abeto). Las segundas variantes de roble y de haya de la Q2 no se hicieron. Los árboles del piloto quedan en
+  `tools/art/pilot/`, sólo para las muestras antiguas.
+- **Sin imágenes,** cada especie se pinta con el árbol por código que más se le parece (frondoso o pino), que sigue
+  midiendo 1,1 tiles: `RN-LOOK-029` vale para los árboles de imagen.
+- **El rodal:** siete tiles de lado, con una especie dominante y uno de cada siete árboles de otra.
+- **Lo que queda:** un árbol mientras queda madera; por debajo de la mitad, además un tocón; agotado, dos tocones.
+- **El orden** (`RN-LOOK-032`): los adornos de cada chunk van en una fila por diagonal del mundo, entre las entidades,
+  con el orden `x + y + 0,25`: detrás de la unidad de su mismo tile y delante de la del anterior. Las sombras de los
+  adornos siguen en la capa del suelo.
+- **La silueta** (`RN-LOOK-033`): una unidad se da por tapada cuando el centro de su cuerpo cae bajo la copa de un
+  árbol en pie que se pinta delante de ella. Con los árboles de imagen eso es, en la práctica, el árbol del tile de
+  justo delante; dos tiles más allá la copa sólo le llega a la cabeza y no se marca. Su silueta es su mismo dibujo en un
+  solo color (azul claro la propia, rojo claro la ajena, al 62 %), encima de todo. La barra de vida y la peana de una
+  unidad tapada quedan tapadas: lo que la marca es la silueta.
+- **Lo que no se probó con tests:** el filtro de color de la silueta y el orden real en pantalla; se miraron en el
+  navegador (milestones §E52).
+
 ## 10. Decisiones de producto (2026-12-30)
 
 La persona usuaria vio las muestras (`tools/art/out/samples-e52/`, fuera del repo; las genera

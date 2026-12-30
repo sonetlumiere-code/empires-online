@@ -6,6 +6,7 @@ import { TILE_H, TILE_W, worldToIso } from '../iso';
 import type { ChunkTerrain } from '../../state/world';
 import type { Frame, Layout } from './atlas';
 import { VARIANTS, decorName, terrainName, type DecorArt, type TerrainArt } from './catalog';
+import { imageDecorName } from './imageNames';
 import { waveName } from './units';
 
 export interface MeshData {
@@ -24,29 +25,45 @@ export function tileHash(x: number, y: number, salt = 0): number {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
-/** Árboles de un tile lleno, y rocas de una colina llena. */
-export const TREES_PER_TILE = 2;
+/** Árboles de un tile lleno (SPEC-FOREST-DECOR Q3), y rocas de una colina llena. */
+export const TREES_PER_TILE = 1;
 export const ROCKS_PER_TILE = 2;
 const CAPACITY = 100;
+/** Por debajo de esto, un tile de bosque enseña además un tocón: se está talando (SPEC-FOREST-DECOR §4.2). */
+export const FELLING_BELOW = 50;
+/** Los tocones de un tile agotado. */
+export const STUMPS_WHEN_GONE = 2;
+
+/**
+ * Las especies con imagen (SPEC-FOREST-DECOR Q2): roble, encina, haya, pino piñonero, abeto y
+ * ciprés. Las tres primeras son frondosas. Sin imágenes, cada una se pinta con el árbol por
+ * código que más se le parece (`CODE_TREE`).
+ */
+export const TREE_SPECIES = 6;
+const LEAFY_SPECIES = 3;
+const CODE_TREE: readonly number[] = [0, 1, 0, 2, 3, 2];
+export const isConifer = (species: number): boolean => species >= LEAFY_SPECIES;
 
 export interface Placed {
+  /** El nombre del dibujo por código. */
   readonly name: string;
+  /** El nombre de su imagen, si su clase tiene: con ella se pinta si ha llegado (RN-LOOK-007). */
+  readonly img: string | null;
   readonly x: number;
   readonly y: number;
 }
 
-/** El lado de un rodal, en tiles: dentro de él los árboles son de la misma clase. */
+/** El lado de un rodal, en tiles: dentro de él domina una especie. */
 const GROVE = 7;
 
-/** La variante de un adorno. Los árboles van por rodales, frondosos o pinos, con alguno suelto. */
-function variantOf(kind: DecorArt, x: number, y: number, hash: number): number {
-  if (kind !== 'tree') return hash % VARIANTS;
+/** La especie del árbol de un tile: la de su rodal, con alguno suelto de las demás. */
+export function speciesOf(x: number, y: number): number {
   // El borde del rodal no es una recta: cada tile mira un poco más allá.
   const gx = Math.floor((x + (tileHash(x, y, 91) % 3)) / GROVE);
   const gy = Math.floor((y + (tileHash(x, y, 92) % 3)) / GROVE);
-  const pines = tileHash(gx, gy, 93) % 10 < 3;
-  const odd = hash % 11 === 0;
-  return (pines !== odd ? 2 : 0) + (hash % 2);
+  const dominant = tileHash(gx, gy, 93) % TREE_SPECIES;
+  const h = tileHash(x, y, 94);
+  return h % 7 === 0 ? (dominant + 1 + ((h >>> 8) % (TREE_SPECIES - 1))) % TREE_SPECIES : dominant;
 }
 
 /** Cuántos quedan de `full`: los que tocan a lo que queda, y al menos uno mientras quede algo. */
@@ -57,10 +74,37 @@ export function standing(full: number, remaining: number): number {
 
 const SPOTS: readonly (readonly [number, number])[] = [[-11, -2], [10, 4]];
 
+/**
+ * El bosque de un tile (SPEC-FOREST-DECOR §4.2, RN-LOOK-030): un árbol mientras queda madera; por
+ * debajo de la mitad, además un tocón a su lado; agotado, sólo tocones.
+ */
+function forestOf(x: number, y: number, remaining: number): Placed[] {
+  const at = worldToIso(x, y);
+  const species = speciesOf(x, y);
+  const stump = isConifer(species) ? 1 : 0;
+  const h = tileHash(x, y, 0);
+  const out: Placed[] = [];
+  const jitter = (k: number): readonly [number, number] => [((tileHash(x, y, k) >>> 4) % 15) - 7, ((tileHash(x, y, k) >>> 9) % 7) - 3];
+  const stumpAt = (spot: number): void => {
+    const [sx, sy] = SPOTS[spot] as readonly [number, number];
+    const [jx, jy] = jitter(10 + spot);
+    out.push({ name: decorName('stump', stump * 2), img: imageDecorName('stump', stump), x: at.x + sx + jx / 2, y: at.y + sy + jy / 2 });
+  };
+  const left = Math.max(0, Math.min(CAPACITY, remaining));
+  if (left > 0) {
+    // Suelto: con poco juego, los de una diagonal caen en columna y el bosque sale a rayas.
+    out.push({ name: decorName('tree', CODE_TREE[species] as number), img: imageDecorName('tree', species), x: at.x + ((h >>> 4) % 21) - 10, y: at.y + ((h >>> 9) % 9) - 4 });
+    if (left < FELLING_BELOW) stumpAt(h % 2);
+  } else {
+    for (let k = 0; k < STUMPS_WHEN_GONE; k++) stumpAt(k);
+  }
+  return out.sort((a, b) => a.y - b.y || a.x - b.x);
+}
+
 /** Los adornos de un tile, de detrás a delante. */
 export function decorOf(terrain: TerrainArt, x: number, y: number, remaining: number): Placed[] {
+  if (terrain === 'forest') return forestOf(x, y, remaining);
   const spec: Partial<Record<TerrainArt, { kind: DecorArt; gone: DecorArt | null; n: number }>> = {
-    forest: { kind: 'tree', gone: 'stump', n: TREES_PER_TILE },
     hill: { kind: 'rock', gone: 'rubble', n: ROCKS_PER_TILE },
     mountain: { kind: 'peak', gone: null, n: 1 },
   };
@@ -74,12 +118,7 @@ export function decorOf(terrain: TerrainArt, x: number, y: number, remaining: nu
     if (kind === null) continue;
     const h = tileHash(x, y, i);
     const [sx, sy] = s.n === 1 ? [0, 0] : (SPOTS[i] as readonly [number, number]);
-    out.push({
-      name: decorName(kind, variantOf(kind, x, y, h)),
-      // Sueltos: con poco juego, los de una diagonal caen en columna y el bosque sale a rayas.
-      x: at.x + sx + ((h >>> 4) % 17) - 8,
-      y: at.y + sy + ((h >>> 9) % 9) - 4,
-    });
+    out.push({ name: decorName(kind, h % VARIANTS), img: null, x: at.x + sx + ((h >>> 4) % 17) - 8, y: at.y + sy + ((h >>> 9) % 9) - 4 });
   }
   return out.sort((a, b) => a.y - b.y || a.x - b.x);
 }
@@ -168,18 +207,31 @@ export interface DecorMeshes {
 }
 
 /**
- * Los adornos de un chunk, de detrás a delante, con una malla por cada hoja de la que salen:
- * cada malla lleva una sola textura. Las sombras aparte van en la suya, por hoja.
+ * Los adornos de un chunk por filas (SPEC-FOREST-DECOR §4.5, RN-LOOK-032): una fila por
+ * diagonal del mundo (`x + y`), que es el orden de dibujo de todo lo que se levanta del suelo.
+ * Cada fila, una malla por hoja; las sombras van en el suelo y no se ordenan: una por hoja.
  */
-export function decorMeshes(
+export interface DecorRows {
+  /** Las filas, por su `x + y` del mundo, de la más lejana a la más cercana. */
+  readonly rows: ReadonlyMap<number, ReadonlyMap<string, MeshData>>;
+  readonly shadows: ReadonlyMap<string, MeshData>;
+}
+
+/** El orden de dibujo de la fila de adornos de una diagonal: detrás de la unidad de su mismo tile. */
+export const decorDepth = (diagonal: number): number => diagonal + 0.25;
+
+type DecorPicker = (p: Placed) => DecorPick;
+
+function buildDecor(
   chunk: ChunkTerrain,
   chunkSize: number,
   sheets: ReadonlyMap<string, Sheet>,
-  pick: (name: string) => DecorPick,
+  pick: DecorPicker,
   remainingAt: (x: number, y: number) => number,
-  isClear: (x: number, y: number) => boolean = () => false,
-): DecorMeshes {
-  const bodies = new Map<string, Builder>();
+  isClear: (x: number, y: number) => boolean,
+  rowOf: (x: number, y: number) => number,
+): { rows: Map<number, Map<string, Builder>>; shadows: Map<string, Builder> } {
+  const rows = new Map<number, Map<string, Builder>>();
   const shadows = new Map<string, Builder>();
   const builder = (to: Map<string, Builder>, key: string): Builder => {
     let b = to.get(key);
@@ -200,16 +252,52 @@ export function decorMeshes(
       const kind = TERRAIN_ART[chunk.tiles[ly * chunk.size + lx] ?? -1] ?? 'grass';
       if (isClear(x, y)) continue;
       for (const p of decorOf(kind, x, y, remainingAt(x, y))) {
-        const got = pick(p.name);
+        const got = pick(p);
         const scale = (sheets.get(got.sheet) as Sheet | undefined)?.scale ?? 1;
-        builder(bodies, got.sheet).sprite(got.frame, p.x, p.y, scale);
+        const key = rowOf(x, y);
+        let row = rows.get(key);
+        if (!row) {
+          row = new Map();
+          rows.set(key, row);
+        }
+        builder(row, got.sheet).sprite(got.frame, p.x, p.y, scale);
         if (got.shadow) builder(shadows, got.sheet).sprite(got.shadow, p.x, p.y, scale);
       }
     }
   }
-  const done = (from: Map<string, Builder>): Map<string, MeshData> =>
-    new Map([...from].filter(([, b]) => !b.empty).map(([k, b]) => [k, b.data]));
-  return { bodies: done(bodies), shadows: done(shadows) };
+  return { rows, shadows };
+}
+
+const done = (from: Map<string, Builder>): Map<string, MeshData> =>
+  new Map([...from].filter(([, b]) => !b.empty).map(([k, b]) => [k, b.data]));
+
+/** Los adornos de un chunk, fila a fila, con una malla por cada hoja de la que salen. */
+export function decorRows(
+  chunk: ChunkTerrain,
+  chunkSize: number,
+  sheets: ReadonlyMap<string, Sheet>,
+  pick: DecorPicker,
+  remainingAt: (x: number, y: number) => number,
+  isClear: (x: number, y: number) => boolean = () => false,
+): DecorRows {
+  const built = buildDecor(chunk, chunkSize, sheets, pick, remainingAt, isClear, (x, y) => x + y);
+  return { rows: new Map([...built.rows].map(([d, row]) => [d, done(row)])), shadows: done(built.shadows) };
+}
+
+/**
+ * Los adornos de un chunk en una sola tanda, de detrás a delante, con una malla por cada hoja
+ * de la que salen: cada malla lleva una sola textura. Las sombras aparte van en la suya, por hoja.
+ */
+export function decorMeshes(
+  chunk: ChunkTerrain,
+  chunkSize: number,
+  sheets: ReadonlyMap<string, Sheet>,
+  pick: DecorPicker,
+  remainingAt: (x: number, y: number) => number,
+  isClear: (x: number, y: number) => boolean = () => false,
+): DecorMeshes {
+  const built = buildDecor(chunk, chunkSize, sheets, pick, remainingAt, isClear, () => 0);
+  return { bodies: done(built.rows.get(0) ?? new Map()), shadows: done(built.shadows) };
 }
 
 /** La hoja del atlas por código en `decorMeshes`. */
@@ -225,7 +313,7 @@ export function decorMesh(
   isClear: (x: number, y: number) => boolean = () => false,
 ): MeshData | null {
   const sheets = new Map([[CODE_SHEET, { width: plan.width, height: plan.height, scale: 1 }]]);
-  const m = decorMeshes(chunk, chunkSize, sheets, (name) => ({ sheet: CODE_SHEET, frame: planFrame(plan, name), shadow: null }), remainingAt, isClear);
+  const m = decorMeshes(chunk, chunkSize, sheets, (p) => ({ sheet: CODE_SHEET, frame: planFrame(plan, p.name), shadow: null }), remainingAt, isClear);
   return m.bodies.get(CODE_SHEET) ?? null;
 }
 
