@@ -47,7 +47,9 @@ Este slice hace dos cosas: que el cliente **pueda** pintar imágenes sin dejar d
   va en otro slice.
 - El suelo con imágenes y las transiciones entre terrenos, que van juntos; la elevación; el orden de los árboles con las
   unidades; la silueta de una unidad tapada; proyectiles y partículas. **Precisión (2026-12-29).** El suelo y sus
-  transiciones los hace [SPEC-GROUND](ground.md); lo demás sigue fuera.
+  transiciones los hace [SPEC-GROUND](ground.md); lo demás sigue fuera. **Precisión (2026-12-30).** El orden de los
+  árboles con las unidades y la silueta de la unidad tapada los hace [SPEC-FOREST-DECOR](forest-decor.md), que además
+  rehace el árbol y el tocón del piloto y sube la opacidad de la capa de sombras del 34 % al 45 % (su Q6).
 - Mirar al objetivo al golpear o al trabajar: el protocolo no dice a quién, y pediría un campo nuevo.
 - La interfaz, el minimapa, el desplazamiento por los bordes y la selección de varias unidades.
 - Las mecánicas que encontró la auditoría (colas de entrenamiento, órdenes de grupo, edificios colocados en el mapa,

@@ -1,19 +1,19 @@
 # El bosque y los adornos
 
-Propuesta para que **lo que crece y lo que hay sobre el suelo esté a la altura de los edificios**: árboles del tamaño
+Para que **lo que crece y lo que hay sobre el suelo esté a la altura de los edificios**: árboles del tamaño
 del género, con la luz de la ciudad y en masa; adornos en el prado; rocas y picos con imagen; y que un árbol tape a la
 unidad que tiene detrás.
 
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-FOREST-DECOR` |
-| Estado | Draft (2026-12-30). Espera las decisiones de producto de §10; nada se implementa hasta entonces. |
-| Milestone | E52 El bosque y los adornos (se abre al aceptarla) |
+| Estado | Accepted (2026-12-30). Propuesta en `Draft` el mismo día; la persona usuaria vio las muestras y aceptó las diez recomendaciones de §10. |
+| Milestone | E52 El bosque y los adornos |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [world-sprites.md](world-sprites.md) (los adornos con imagen, la sombra aparte y el interruptor), [ground.md](ground.md) (el suelo sobre el que van), [unit-sprites.md](unit-sprites.md) (los topes de peso), [economy-forest.md](economy-forest.md) y [economy-stone.md](economy-stone.md) (lo que queda en un tile de bosque y de colina) |
 | Decisiones | [ADR-054](../decisions/ADR-054-art-asset-pipeline.md) sigue valiendo. No pide ADR nuevo. No cambia el servidor, ni el protocolo, ni la base. |
-| Reemplaza a | — (si se acepta, precisa [world-look.md](world-look.md) §4.3 y [world-sprites.md](world-sprites.md): los adornos de su piloto, la opacidad de la sombra y la exclusión «el orden de los árboles con las unidades; la silueta de una unidad tapada») |
-| Invariantes | No asigna invariantes. Reglas nuevas propuestas: `RN-LOOK-029` a `RN-LOOK-033` (§4.7), que continúan la familia de [world-look.md](world-look.md). Cita [INV-SEC-001](../invariants/security.md#inv-sec-001) (§8). |
+| Reemplaza a | — (precisa [world-look.md](world-look.md) §4.3 y [world-sprites.md](world-sprites.md): los adornos de su piloto, la opacidad de la sombra y la exclusión «el orden de los árboles con las unidades; la silueta de una unidad tapada») |
+| Invariantes | No asigna invariantes. Reglas nuevas: `RN-LOOK-029` a `RN-LOOK-033` (§4.7), que continúan la familia de [world-look.md](world-look.md). Cita [INV-SEC-001](../invariants/security.md#inv-sec-001) (§8). |
 
 ## 1. Objetivo
 
@@ -172,25 +172,25 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
 | Unit (Vitest, `apps/web/src/render/art`) | Cada JSON de atlas del repo, como hoy, con la altura de los árboles frente a la unidad y al centro urbano (`RN-LOOK-029`), y los dos topes de peso. |
 | En vivo | Un bosque con una unidad dentro, su borde, un tile a medio talar, un prado, una colina y una sierra, a los cinco pasos de zoom. |
 
-## 10. Preguntas de producto (pendientes)
+## 10. Decisiones de producto (2026-12-30)
 
-La persona usuaria decide; cada fila lleva la recomendación del agente (en negrita) y las alternativas. Las muestras
-están en `tools/art/out/samples-e52/` (fuera del repo) y las genera `tools/art/sample_decor.py`, con los modelos de
-prueba de `tools/art/models/decor_draft.py`. Son maquetas: el suelo lleva las texturas publicadas, pero sus fronteras
-no son idénticas a las del juego, y nada de esto se ha visto en el cliente.
+La persona usuaria vio las muestras (`tools/art/out/samples-e52/`, fuera del repo; las genera
+`tools/art/sample_decor.py`) y aceptó el 2026-12-30 las diez recomendaciones del agente. Cada fila deja la decisión (en
+negrita) y las alternativas que se descartaron. Son decisiones de producto, no de ingeniería: cambiarlas es cambiar la
+spec.
 
-| # | Pregunta | Recomendación |
+| # | Pregunta | Decisión |
 |---|---|---|
-| Q1 | ¿Cuánto mide un árbol? | **La B: 1,7 tiles de media** (de 1,3 la encina a 2 el haya y el abeto). Queda por encima de la unidad (0,86) y por debajo de la casa (2,2), y un bosque ya es un bosque. Muestra: `arbol-altura`. Alternativas: la A, 1,1 como hoy (junto a la casa sigue pareciendo un arbusto); la C, 2,3 (la proporción más natural, pero supera a la casa, tapa bastante más y pesa unos 35 KB más). |
-| Q2 | ¿Qué árboles? | **Seis: roble, encina y haya; pino piñonero, abeto y ciprés; con un tocón de frondosa y otro de conífera.** Cada rodal tiene una especie dominante y alguno suelto de las demás: mezclados por igual parecen un muestrario. Hay un solo dibujo por especie y en un rodal grande se nota en las hayas; una segunda variante de roble y de haya entra si cabe en el peso. Muestra: `arbol-variantes`. Alternativa: cuatro, como hoy (dos frondosos y dos coníferas). |
-| Q3 | ¿Cuántos árboles por tile? | **Uno por tile, alto, solapado con los vecinos:** se ven troncos, borde y profundidad. Un tile por debajo de la mitad de su madera lleva además un tocón, y agotado, sólo tocones (§4.2). Muestra: `bosque-densidad`. Alternativas: dos por tile, altos (una alfombra de copas, y tapa más); dos por tile y bajos, como hoy. |
-| Q4 | ¿Lleva adornos el prado? | **Sí, escasos y en corros con claros** (en la muestra, 37 piezas en 108 tiles): matas, lentisco, jara, lavanda, flores y piedras. Dan escala y rompen el prado sin competir con las unidades. A zoom 1 las flores y los guijarros son unos píxeles. Muestras: `prado-adornos`, `prado-piezas`. Alternativas: ninguno, como hoy; densos (ensucian y distraen). |
-| Q5 | ¿Pasan a imagen las rocas y los picos? | **Sí, con menos piezas y mayores: una o dos rocas grandes por tile de colina y un peñasco por tile de montaña, que juntos forman la sierra.** Mejoran mucho las pirámides de hoy, pero los peñascos son lo menos logrado de las muestras (caras aristadas y repetidas): se toman como boceto y se rehacen en la implementación. Muestra: `colina-montana`. Alternativas: con imagen al tamaño de hoy (dos rocas pequeñas por tile parecen un sembrado); dejarlos por código. |
-| Q6 | ¿Cuánto oscurece la sombra? | **El 45 %** (hoy, el 34 %). La diferencia es sutil y asienta mejor edificios y árboles. Vale para todas las sombras de imagen. Muestra: `sombra`. Alternativas: dejarla en el 34 %; el 55 % (oscurece demasiado el suelo del bosque). |
-| Q7 | ¿Qué se ve de una unidad detrás de un árbol? | **Queda tapada, con su silueta a la vista en el color de su dueño.** Sin la silueta, un guerrero enemigo dentro del bosque desaparece por completo; siempre delante, como hoy, flota sobre las copas. La silueta roja sobre verde tira a marrón y habrá que reforzarla. Obliga a ordenar adornos, unidades y edificios entre sí (§4.5), que es lo caro del slice en el cliente. Muestras: `tapado`, `tapado-x2`. Alternativas: tapada sin más; siempre delante. |
-| Q8 | ¿Qué se hace con el peso? | **Nada: cabe.** El atlas de adornos pasa de 36 KB a unos 118 KB con todo lo propuesto a la altura B, y la descarga con una ciudad propia queda hacia 3,83 MB de 4. No deja sitio para mucho más: el siguiente slice de arte tendrá que plantear el tope. Alternativa: subir ya el tope de descarga. |
-| Q9 | ¿Se despeja el bosque que tapa una ciudad? | **No en este slice.** Con árboles altos, un bosque pegado a los lados de delante de una ciudad tapa su puerta y parte de la muralla (se ve en `comparada` y en `sombra`): hoy sólo se despeja el bloque de 7 × 7. Los tiles siguen siendo bosque para el servidor, así que quitarles los árboles sería mentir sobre la madera. Se mira en el juego y, si molesta, se decide con muestras (árboles jóvenes en esa franja, por ejemplo). Alternativa: decidirlo ahora. |
-| Q10 | ¿En cuántas entregas? | **Dos:** primero los árboles nuevos con el orden de adornos, unidades y edificios y la silueta (árboles altos sin ese orden se ven peor que hoy); después el prado, la colina y la montaña, y la sombra. Alternativa: una sola. |
+| Q1 | ¿Cuánto mide un árbol? | **La B: 1,7 tiles de media** (de 1,3 la encina a 2 el haya y el abeto): por encima de la unidad (0,86) y por debajo de la casa (2,2). Descartadas: la A, 1,1 como hoy; la C, 2,3 (supera a la casa, tapa más y pesa más). |
+| Q2 | ¿Qué árboles? | **Seis: roble, encina y haya; pino piñonero, abeto y ciprés; con un tocón de frondosa y otro de conífera.** Cada rodal tiene una especie dominante y alguno suelto de las demás. Una segunda variante de roble y de haya entra si cabe en el peso. Descartada: cuatro, como hoy. |
+| Q3 | ¿Cuántos árboles por tile? | **Uno por tile, alto, solapado con los vecinos.** Un tile por debajo de la mitad de su madera lleva además un tocón, y agotado, sólo tocones (§4.2). Descartadas: dos por tile, altos; dos por tile y bajos, como hoy. |
+| Q4 | ¿Lleva adornos el prado? | **Sí, escasos y en corros con claros:** matas, lentisco, jara, lavanda, flores y piedras. Descartadas: ninguno, como hoy; densos. |
+| Q5 | ¿Pasan a imagen las rocas y los picos? | **Sí, con menos piezas y mayores: una o dos rocas grandes por tile de colina y un peñasco por tile de montaña.** Los peñascos de la muestra son un boceto y se rehacen en la implementación. Descartadas: con imagen al tamaño de hoy; dejarlos por código. |
+| Q6 | ¿Cuánto oscurece la sombra? | **El 45 %** (antes, el 34 %), para todas las sombras de imagen. Descartadas: dejarla en el 34 %; el 55 %. |
+| Q7 | ¿Qué se ve de una unidad detrás de un árbol? | **Queda tapada, con su silueta a la vista en el color de su dueño.** Obliga a ordenar adornos, unidades y edificios entre sí (§4.5). Descartadas: tapada sin más; siempre delante, como hoy. |
+| Q8 | ¿Qué se hace con el peso? | **Nada: cabe, y los topes no se tocan.** El siguiente slice de arte tendrá que plantear el tope de descarga. Descartada: subirlo ya. |
+| Q9 | ¿Se despeja el bosque que tapa una ciudad? | **No en este slice:** se mira en el juego y, si molesta, se decide con muestras. Los tiles siguen siendo bosque para el servidor. Descartada: decidirlo ahora. |
+| Q10 | ¿En cuántas entregas? | **Dos:** primero los árboles nuevos con el orden de adornos, unidades y edificios y la silueta; después el prado, la colina y la montaña, y la sombra. Descartada: una sola. |
 
 ## 11. Documentos relacionados
 
