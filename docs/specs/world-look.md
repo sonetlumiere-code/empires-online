@@ -75,7 +75,8 @@ redibujan ni se calcan sprites, edificios, unidades, iconos ni interfaz de ning�
 ### 4.3 Terreno, recursos y edificios
 
 - **Terreno:** hierba con variación, colina, montaña, agua con orilla y camino. Una malla por chunk con la textura del
-  atlas, en vez de un `Graphics` con un rombo por tile.
+  atlas, en vez de un `Graphics` con un rombo por tile. **Precisión (2026-12-29).** La orilla no llegó a hacerse aquí:
+  la hace [SPEC-GROUND](ground.md), que cambia además el rombo por tile por una textura continua por terreno.
 - **Bosque y colina:** árboles y rocas según lo que queda en el tile (`remaining`), y tocones o cascotes al agotarse.
 - **Edificios:** centro urbano, casa, taller, mercado, muralla y castillo, cada uno con su silueta, color de dueño, el
   andamio mientras está en obra y el daño según su vida.

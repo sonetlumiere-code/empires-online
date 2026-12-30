@@ -46,7 +46,8 @@ Este slice hace dos cosas: que el cliente **pueda** pintar imágenes sin dejar d
 - **El resto del arte:** las otras siete unidades, los otros edificios y el suelo. Depende del juicio del piloto (§4.9) y
   va en otro slice.
 - El suelo con imágenes y las transiciones entre terrenos, que van juntos; la elevación; el orden de los árboles con las
-  unidades; la silueta de una unidad tapada; proyectiles y partículas.
+  unidades; la silueta de una unidad tapada; proyectiles y partículas. **Precisión (2026-12-29).** El suelo y sus
+  transiciones los hace [SPEC-GROUND](ground.md); lo demás sigue fuera.
 - Mirar al objetivo al golpear o al trabajar: el protocolo no dice a quién, y pediría un campo nuevo.
 - La interfaz, el minimapa, el desplazamiento por los bordes y la selección de varias unidades.
 - Las mecánicas que encontró la auditoría (colas de entrenamiento, órdenes de grupo, edificios colocados en el mapa,

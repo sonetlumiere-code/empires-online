@@ -1,6 +1,7 @@
 """Entrada de la herramienta de arte (ADR-054). Se lanza con Blender sin interfaz:
 
-    blender -b -P tools/art/render.py -- [--only decor] [--building castle wall …] [--unit villager warrior …] [--calibrate]
+    blender -b -P tools/art/render.py -- [--only decor] [--building castle wall …] [--unit villager warrior …]
+                                              [--ground grass water …] [--calibrate]
 
 Genera los atlas en apps/web/public/art/ (con su fila de procedencia en index.json) y las hojas
 de contactos en tools/art/out/contact/.
@@ -71,6 +72,7 @@ BUILDING_NAMES = {
     'wall': [f'img.building.{half}.{s}' for half in ('wallBack', 'wallFront') for s in BUILDING_STATES],
 }
 CONTACT_BUILDINGS = os.path.join(HERE, 'out', 'contact-e50')
+CONTACT_GROUND = os.path.join(HERE, 'out', 'contact-e51')
 
 
 def provenance(atlas_id, source=None):
@@ -223,6 +225,28 @@ def buildings(ids, out, sheets):
                 print(f'  {n}: {e["w"] / 2:.0f}x{e["h"] / 2:.0f} de escena, ancla ({e["ax"]}, {e["ay"]}) px{flag}')
 
 
+def ground_textures(kinds, out, sheets):
+    """Las texturas del suelo (SPEC-GROUND §4.1): un WebP con pérdida por terreno y su fila en `ground` del índice."""
+    import ground
+    os.makedirs(out, exist_ok=True)
+    done, total = {}, 0
+    for kind in kinds:
+        t = time.time()
+        rgb = ground.texture(kind)
+        path = os.path.join(out, f'ground-{kind}.webp')
+        ground.write_webp(path, rgb)
+        done[kind] = ground.read(path)
+        m = ground.check(kind, rgb, done[kind])
+        size = os.path.getsize(path)
+        total += size
+        print(f'SUELO {kind}: {ground.SIZE}x{ground.SIZE}, {size / 1000:.1f} KB, tono medio {m["mean"]}, contraste {m["contrast"]:.1f},'
+              f' error {m["error"]:.1f} (medio {m["drift"]:.2f}), costura x {m["seam_x"]:.2f} y {m["seam_y"]:.2f}, {time.time() - t:.0f} s')
+    pack.write_ground_index(out, {k: provenance(f'ground-{k}', ground.SOURCE) for k in done}, ground.SIZE)
+    if sheets:
+        ground.sheets(CONTACT_GROUND, done)
+    print(f'SUELO total: {len(done)} texturas, {total / 1000:.0f} KB, calidad {ground.QUALITY}')
+
+
 def repalette(ids, out):
     """Pasa a paleta los PNG de atlas ya generados, sin volver a generarlos (los deja igual si ya la tienen)."""
     for atlas_id in ids:
@@ -248,6 +272,7 @@ def main():
     ap.add_argument('--only', choices=['decor'], action='append')
     ap.add_argument('--building', nargs='*', choices=sorted(BUILDINGS), help='los atlas de los edificios, con paleta (todos, sin nada)')
     ap.add_argument('--unit', nargs='*', choices=sorted(UNITS), help='los atlas de las unidades (todas, sin nada)')
+    ap.add_argument('--ground', nargs='*', help='las texturas del suelo, en WebP (todas, sin nada): grass, dry, forest, earth, hill, mountain, sand, water')
     ap.add_argument('--palette', nargs='+', help='pasa a paleta de 256 colores estos atlas ya generados (ids del índice)')
     ap.add_argument('--calibrate', action='store_true')
     ap.add_argument('--no-sheets', action='store_true')
@@ -277,6 +302,13 @@ def main():
     if args.unit is not None:
         units(args.unit or list(UNITS), out, not args.no_sheets, args.dirs.split(',') if args.dirs else None,
               args.anims.split(',') if args.anims else None)
+        return
+    if args.ground is not None:
+        import ground
+        bad = sorted(set(args.ground) - set(ground.KINDS))
+        if bad:
+            ap.error(f'no hay textura del suelo {", ".join(bad)}')
+        ground_textures(args.ground or list(ground.KINDS), out, not args.no_sheets)
         return
     os.makedirs(out, exist_ok=True)
     os.makedirs(CONTACT, exist_ok=True)

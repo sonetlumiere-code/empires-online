@@ -272,26 +272,48 @@ def pack_split(frames, atlas_id, group, max_size=2048):
     raise RuntimeError(f'{atlas_id}: un solo grupo no cabe en {max_size}×{max_size}')
 
 
+def _read_index(out_dir):
+    """El índice que hay, o uno vacío: {'atlases': {id: fila}, 'ground': {id: fila}}."""
+    path = os.path.join(out_dir, 'index.json')
+    data = {}
+    if os.path.exists(path):
+        with open(path) as f:
+            data = json.load(f)
+    return {k: {row['id']: row for row in data.get(k, [])} for k in ('atlases', 'ground')}
+
+
+def _save_index(out_dir, index):
+    """Las filas, ordenadas por id. Sin texturas del suelo (una carpeta de prueba), no lleva la lista `ground`."""
+    data = {'version': 1, 'atlases': [index['atlases'][k] for k in sorted(index['atlases'])]}
+    if index['ground']:
+        data['ground'] = [index['ground'][k] for k in sorted(index['ground'])]
+    with open(os.path.join(out_dir, 'index.json'), 'w') as f:
+        f.write(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
+
+
 def write_index(out_dir, entries, extra=None, drop=()):
-    """`entries`: {id: provenance}. Conserva los atlas que ya estaban y no se regeneraron.
+    """`entries`: {id: provenance}. Conserva los atlas que ya estaban y no se regeneraron, y las texturas del suelo.
 
     `extra`: {id: campos de más de su fila} (el `unitType` de un atlas de unidad, SPEC-UNIT-SPRITES
     §4.6). `drop`: ids que se retiran del índice (partes que un tipo ya no necesita).
     """
-    path = os.path.join(out_dir, 'index.json')
-    old = {}
-    if os.path.exists(path):
-        with open(path) as f:
-            for a in json.load(f).get('atlases', []):
-                old[a['id']] = a
+    index = _read_index(out_dir)
+    rows = index['atlases']
     for atlas_id in drop:
-        old.pop(atlas_id, None)
+        rows.pop(atlas_id, None)
     for atlas_id, prov in entries.items():
-        old[atlas_id] = {'id': atlas_id, 'json': f'{atlas_id}.json', 'image': f'{atlas_id}.png', **(extra or {}).get(atlas_id, {}),
-                         'provenance': prov}
-    data = {'version': 1, 'atlases': [old[k] for k in sorted(old)]}
-    with open(path, 'w') as f:
-        f.write(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
+        rows[atlas_id] = {'id': atlas_id, 'json': f'{atlas_id}.json', 'image': f'{atlas_id}.png', **(extra or {}).get(atlas_id, {}),
+                          'provenance': prov}
+    _save_index(out_dir, index)
+
+
+def write_ground_index(out_dir, entries, size):
+    """Las texturas del suelo (ADR-056). `entries`: {terreno: provenance}. Conserva los atlas y las demás texturas."""
+    index = _read_index(out_dir)
+    for kind, prov in entries.items():
+        tex_id = f'ground-{kind}'
+        index['ground'][tex_id] = {'id': tex_id, 'kind': kind, 'image': f'{tex_id}.webp', 'size': size, 'provenance': prov}
+    _save_index(out_dir, index)
 
 
 # ── Hojas de contactos ──

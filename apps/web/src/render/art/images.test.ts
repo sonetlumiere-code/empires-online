@@ -285,7 +285,7 @@ describe('el índice y su procedencia (RN-LOOK-013)', () => {
   const entry = { id: 'villager', json: 'villager.json', image: 'villager.png', provenance };
 
   it('vale vacío y con atlas bien registrados', () => {
-    expect(parseIndex({ version: 1, atlases: [] })).toEqual({ ok: true, value: { version: 1, atlases: [] } });
+    expect(parseIndex({ version: 1, atlases: [] })).toEqual({ ok: true, value: { version: 1, atlases: [], ground: [] } });
     const p = parseIndex({ version: 1, atlases: [entry] });
     expect(p.ok && p.value.atlases[0]).toEqual(entry);
     expect(p.ok && 'unitType' in p.value.atlases[0]!).toBe(false);

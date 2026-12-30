@@ -83,6 +83,7 @@ siendo el registro de lo comprometido, pero conviene leerlo sabiendo qué queda 
 | E48 La ciudad a escala | **En curso** (2026-12-24). Aceptada ese día; en la rama `claude/slice-edificios`, sobre la de E47. Detalle en [milestones.md](milestones.md) §E48; contrato en [SPEC-CITY-SCALE](../specs/city-scale.md); [ADR-055](../decisions/ADR-055-city-footprint-and-slots.md). |
 | E49 Las unidades con imágenes | **En curso** (2026-12-25). Aceptada ese día; en la rama `claude/slice-unidades-imagen`, sobre la de E48. Detalle en [milestones.md](milestones.md) §E49; contrato en [SPEC-UNIT-SPRITES](../specs/unit-sprites.md). |
 | E50 Los edificios que faltan | **En curso** (2026-12-25). Aceptada ese día; en la rama `claude/slice-edificios-imagen`, sobre la de E49. Detalle en [milestones.md](milestones.md) §E50; contrato en [SPEC-BUILDING-SPRITES](../specs/building-sprites.md). |
+| E51 El suelo continuo | **En curso** (2026-12-29). Aceptada ese día; en la rama `claude/slice-suelo`, sobre `main`. Detalle en [milestones.md](milestones.md) §E51; contrato en [SPEC-GROUND](../specs/ground.md). |
 | Transversales | `EO-110`, `EO-112`, `EO-113`, `EO-114`, `EO-117`, `EO-118`, `EO-119`, `EO-115`, `EO-120`, `EO-121` y `EO-122` hechos. Abiertos: `EO-111` y `EO-116`. |
 
 Y un recordatorio que atraviesa todo lo anterior: **la CI pasa entera y los tests de integración se

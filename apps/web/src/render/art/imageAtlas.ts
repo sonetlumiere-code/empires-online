@@ -3,6 +3,7 @@
  * cada atlas y su validación, y el catálogo de lo que ha llegado. Puro: sin Pixi ni DOM, para
  * que los tests lo prueben con objetos en memoria y con los ficheros reales.
  */
+import { GROUND_KINDS, type GroundKind } from './ground';
 import { IMAGE_UNIT_FRAMES, completeKinds, kindOfImage, type ImageKind } from './imageNames';
 
 /** El tope de una textura de atlas (§4.10). */
@@ -28,9 +29,21 @@ export interface IndexEntry {
   readonly provenance: Provenance;
 }
 
+/** Una textura del suelo (SPEC-GROUND, ADR-056): una imagen cuadrada que se repite, sin recortes. */
+export interface GroundEntry {
+  readonly id: string;
+  readonly kind: GroundKind;
+  readonly image: string;
+  /** Su lado, en píxeles. */
+  readonly size: number;
+  readonly provenance: Provenance;
+}
+
 export interface ArtIndex {
   readonly version: 1;
   readonly atlases: readonly IndexEntry[];
+  /** Las texturas del suelo; vacía en un índice que no las trae. */
+  readonly ground: readonly GroundEntry[];
 }
 
 /** Un recorte, en píxeles de la imagen. */
@@ -78,6 +91,52 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
 
+/** RN-LOOK-013: la procedencia completa, o `null` tras apuntar lo que le falta. */
+function provenanceOf(p: unknown, id: string, errors: string[]): Provenance | null {
+  if (!isObj(p)) {
+    errors.push(`${id}: sin procedencia`);
+    return null;
+  }
+  for (const k of ['source', 'tool', 'generatedAt', 'license'] as const) if (!isText(p[k])) errors.push(`${id}: procedencia sin ${k}`);
+  if (isText(p.generatedAt) && !/^\d{4}-\d{2}-\d{2}/.test(p.generatedAt)) errors.push(`${id}: procedencia con fecha no válida`);
+  if (!Array.isArray(p.thirdParty)) errors.push(`${id}: procedencia sin thirdParty`);
+  return {
+    source: String(p.source),
+    tool: String(p.tool),
+    generatedAt: String(p.generatedAt),
+    license: String(p.license),
+    thirdParty: Array.isArray(p.thirdParty) ? p.thirdParty : [],
+  };
+}
+
+/** Las texturas del suelo del índice: cada clase una vez como mucho, en WebP y cuadrada. */
+function parseGround(raw: unknown, ids: Set<string>, errors: string[]): GroundEntry[] {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) {
+    errors.push('la lista del suelo no es una lista');
+    return [];
+  }
+  const out: GroundEntry[] = [];
+  const kinds = new Set<string>();
+  raw.forEach((g: unknown, i) => {
+    const at = `suelo ${i}`;
+    if (!isObj(g)) return void errors.push(`${at}: no es un objeto`);
+    const { id, kind, image, size } = g;
+    if (typeof id !== 'string' || !ID.test(id)) return void errors.push(`${at}: id no válido`);
+    if (ids.has(id)) errors.push(`${id}: id repetido`);
+    ids.add(id);
+    const known = typeof kind === 'string' && (GROUND_KINDS as readonly string[]).includes(kind);
+    if (!known) return void errors.push(`${id}: kind que no es una textura del suelo`);
+    if (kinds.has(kind as string)) errors.push(`${id}: textura repetida: ${String(kind)}`);
+    kinds.add(kind as string);
+    if (typeof image !== 'string' || !FILE.test(image) || !image.endsWith('.webp')) errors.push(`${id}: image no válida`);
+    if (!isInt(size) || size <= 0) errors.push(`${id}: size no válido`);
+    const provenance = provenanceOf(g.provenance, id, errors);
+    if (provenance) out.push({ id, kind: kind as GroundKind, image: String(image), size: isInt(size) ? size : 0, provenance });
+  });
+  return out;
+}
+
 export function parseIndex(raw: unknown): Parsed<ArtIndex> {
   const errors: string[] = [];
   if (!isObj(raw)) return { ok: false, errors: ['el índice no es un objeto'] };
@@ -97,25 +156,12 @@ export function parseIndex(raw: unknown): Parsed<ArtIndex> {
     const isUnit = typeof unitType === 'string' && Object.hasOwn(IMAGE_UNIT_FRAMES, unitType);
     if (unitType !== undefined && !isUnit) errors.push(`${id}: unitType que no es de una unidad con imágenes`);
     // RN-LOOK-013: sin procedencia completa, el atlas no vale.
-    if (!isObj(p)) return void errors.push(`${id}: sin procedencia`);
-    for (const k of ['source', 'tool', 'generatedAt', 'license'] as const) if (!isText(p[k])) errors.push(`${id}: procedencia sin ${k}`);
-    if (isText(p.generatedAt) && !/^\d{4}-\d{2}-\d{2}/.test(p.generatedAt)) errors.push(`${id}: procedencia con fecha no válida`);
-    if (!Array.isArray(p.thirdParty)) errors.push(`${id}: procedencia sin thirdParty`);
-    atlases.push({
-      id,
-      json: String(json),
-      image: String(image),
-      ...(isUnit ? { unitType } : {}),
-      provenance: {
-        source: String(p.source),
-        tool: String(p.tool),
-        generatedAt: String(p.generatedAt),
-        license: String(p.license),
-        thirdParty: Array.isArray(p.thirdParty) ? p.thirdParty : [],
-      },
-    });
+    const provenance = provenanceOf(p, id, errors);
+    if (!provenance) return;
+    atlases.push({ id, json: String(json), image: String(image), ...(isUnit ? { unitType } : {}), provenance });
   });
-  return errors.length > 0 ? { ok: false, errors } : { ok: true, value: { version: 1, atlases } };
+  const ground = parseGround(raw.ground, ids, errors);
+  return errors.length > 0 ? { ok: false, errors } : { ok: true, value: { version: 1, atlases, ground } };
 }
 
 function crop(raw: unknown, at: string, errors: string[], size?: { w: number; h: number }): Crop | null {

@@ -4323,3 +4323,51 @@ del castillo, rehacer el daño de la casa y del mercado, y encender las imágene
    corregido; y la sombra de un atlas que llega tarde. **Pendiente:** la medida de los fps con una ciudad a la vista,
    que necesita el panel visible; de ella depende encender las imágenes para todos (Q5), que es cambiar
    `IMAGES_BY_DEFAULT` y su test. Hasta entonces siguen tras `?arte=imagen`.
+
+## E51 — El suelo continuo
+
+**Estado: EN CURSO (2026-12-29)**, en la rama `claude/slice-suelo`, abierta sobre `main` (con E47 a E50 fusionados y sin
+empujar). Contrato: [SPEC-GROUND](../specs/ground.md), propuesta y aceptada el 2026-12-29: la persona usuaria pidió
+comparar nuestros gráficos con los de un juego de navegador del género y acercarlos a ese nivel; el análisis, de técnica
+y con palabras y medidas, dio que la diferencia que más se ve es el suelo. Vio las muestras (el suelo de hoy frente al
+propuesto, dos texturas, cuatro anchuras de frontera, tres orillas, la ciudad con y sin tierra pisada, el prado con y
+sin manchas y el respaldo por código) y aceptó las nueve decisiones con la recomendación del agente. Con
+[ADR-056](../decisions/ADR-056-ground-layers-and-textures.md) y sin invariantes: sólo cambian el cliente web y la
+herramienta de arte.
+
+**Objetivo.** Que el suelo deje de verse como un mosaico de rombos: una superficie continua, con fronteras irregulares
+entre terrenos, orilla en el agua y la ciudad sobre tierra pisada.
+
+**Alcance.** En `tools/art`: las ocho texturas del suelo (hierba, pasto seco, suelo de bosque, tierra, colina, montaña,
+arena y agua), sin costuras, en WebP con pérdida de 512 × 512. En `apps/web`: el suelo por capas de malla con un
+sombreador propio (`RN-LOOK-024`), la variación grande, la mezcla de fronteras con prioridad (`RN-LOOK-025`), la orilla
+(`RN-LOOK-026`), la tierra de la ciudad, y el respaldo por código sin el mosaico (`RN-LOOK-028`). **No entra** (spec
+§2): el servidor, el protocolo, la base, los bots, el relieve, los adornos nuevos y el orden de los árboles con las
+unidades, los caminos curvos, la niebla y la medida de los fps.
+
+### Entregables
+
+1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones, `RN-LOOK-024` a `RN-LOOK-028` y ADR-056. Las
+   precisiones de [SPEC-WORLD-LOOK](../specs/world-look.md) (la orilla), [SPEC-WORLD-SPRITES](../specs/world-sprites.md)
+   y [SPEC-BUILDING-SPRITES](../specs/building-sprites.md) (el suelo deja de estar fuera) y
+   [SPEC-UNIT-SPRITES](../specs/unit-sprites.md) (el formato con pérdida, sólo para el suelo).
+2. **HECHO (2026-12-29)** — Primera entrega: las ocho texturas (`tools/art/ground.py`, `--ground`; 0,23 MB en total),
+   el suelo por capas con el sombreador y la variación grande, la tierra de la ciudad y el respaldo por código sin
+   mosaico. Visto en el navegador a zoom 1, con el panel a la vista: el suelo continuo y sin rejilla con las imágenes
+   apagadas (texturas por código) y con `?arte=imagen` (las ocho texturas llegan y sustituyen a las de código), el
+   cambio lento de tono, una mancha de pasto seco, el camino, el borde de un bosque y la tierra pisada bajo una ciudad
+   propia amurallada; sin errores en la consola. **Sin comprobar en el navegador:** la colina, la montaña y el agua con
+   su textura, los otros cuatro pasos de zoom, una ciudad ajena o sin muralla, el borde entre dos chunks, el respaldo
+   sin WebGL 2 y los fps.
+3. **HECHO (2026-12-29)** — Segunda entrega: la mezcla de fronteras con prioridad (`borderLayers`), también entre
+   chunks (el borde se rehace cuando llega el vecino), y la orilla (`shoreLayer`: arena, agua que entra, agua clara y
+   espuma). Visto en el navegador a zoom 1 y a 0,75, con `?arte=imagen` y el panel a la vista: el borde irregular del
+   bosque con la hierba, el camino de un tile con los bordes comidos por la hierba y aún legible, la playa con su línea
+   de espuma donde el bosque toca el agua (ocultando los árboles para verla), y la tierra de una ciudad ajena sin
+   muralla junto al bosque. **Sin comprobar en el navegador:** la frontera de la colina y de la montaña, una orilla de
+   hierba, el momento en que llega un chunk vecino, los pasos de zoom 0,5, 1,5 y 2, el respaldo sin WebGL 2 y los fps.
+4. **HECHO (2026-12-29)** — Docs (spec §9.1, `frontend.md`, `tools/art/README.md`) y `pnpm run verify:full` entera
+   tras cada entrega. La prueba en vivo es la de los entregables 2 y 3, con lo que quedó sin comprobar anotado allí.
+   **Pendiente:** la medida de los fps de [SPEC-WORLD-SPRITES](../specs/world-sprites.md) §4.10, que incluye ya el
+   suelo y de la que sigue dependiendo encender las imágenes para todos; y, tras fusionar y ver la CI en verde, pasar
+   la spec a `Implemented`.

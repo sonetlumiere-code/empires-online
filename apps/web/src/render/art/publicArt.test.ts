@@ -7,6 +7,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
+import { GROUND_KINDS, GROUND_TEXTURE_PX } from './ground';
 import { parseAtlas, parseIndex, type ImageAtlas, type IndexEntry } from './imageAtlas';
 import { IMAGE_KINDS, buildingKind, kindOfImage, unitKind } from './imageNames';
 import { buildingAt } from '../../state/economy';
@@ -31,6 +32,30 @@ function pngSize(file: string): { width: number; height: number } {
   expect(b.subarray(0, 8).toString('hex'), `${file} no es un PNG`).toBe('89504e470d0a1a0a');
   expect(b.subarray(12, 16).toString('ascii')).toBe('IHDR');
   return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) };
+}
+
+/** El ancho y el alto de un WebP y si su imagen va con pérdida (un trozo `VP8 `), recorriendo sus trozos. */
+function webpSize(file: string): { width: number; height: number; lossy: boolean } {
+  const b = readFileSync(DIR + file);
+  expect(b.subarray(0, 4).toString('ascii') + b.subarray(8, 12).toString('ascii'), `${file} no es un WebP`).toBe('RIFFWEBP');
+  let width = 0;
+  let height = 0;
+  let lossy = false;
+  for (let at = 12; at + 8 <= b.length; ) {
+    const kind = b.subarray(at, at + 4).toString('ascii');
+    const size = b.readUInt32LE(at + 4);
+    if (kind === 'VP8X') {
+      // El lienzo de la cabecera extendida: tres bytes por lado, menos uno.
+      width = b.readUIntLE(at + 12, 3) + 1;
+      height = b.readUIntLE(at + 15, 3) + 1;
+    } else if (kind === 'VP8 ') {
+      lossy = true;
+      width = b.readUInt16LE(at + 14) & 0x3fff;
+      height = b.readUInt16LE(at + 16) & 0x3fff;
+    }
+    at += 8 + size + (size % 2);
+  }
+  return { width, height, lossy };
 }
 
 describe('los atlas de imagen del repo (RN-LOOK-013)', () => {
@@ -118,10 +143,22 @@ describe('los atlas de imagen del repo (RN-LOOK-013)', () => {
     }
   });
 
-  it('todo PNG y JSON del directorio está en el índice, y no pasa de 12 MB (SPEC-UNIT-SPRITES Q5)', () => {
+  it('RN-LOOK-024, ADR-056 §4: las ocho texturas del suelo, cada una en su WebP con pérdida de 512 × 512 y con su procedencia', () => {
     if (!index.ok) return;
-    const listed = new Set(index.value.atlases.flatMap((a) => [a.json, a.image]));
-    const files = readdirSync(DIR).filter((f) => /\.(png|json)$/.test(f) && f !== 'index.json');
+    expect(index.value.ground.map((g) => g.kind).sort()).toEqual([...GROUND_KINDS].sort());
+    for (const g of index.value.ground) {
+      expect(existsSync(DIR + g.image), g.image).toBe(true);
+      expect(g.size, g.id).toBe(GROUND_TEXTURE_PX);
+      expect(webpSize(g.image), g.image).toEqual({ width: g.size, height: g.size, lossy: true });
+      expect(g.provenance.thirdParty, g.id).toEqual([]);
+      expect(existsSync(REPO + g.provenance.source), g.provenance.source).toBe(true);
+    }
+  });
+
+  it('todo PNG, WebP y JSON del directorio está en el índice, y no pasa de 12 MB (SPEC-UNIT-SPRITES Q5)', () => {
+    if (!index.ok) return;
+    const listed = new Set([...index.value.atlases.flatMap((a) => [a.json, a.image]), ...index.value.ground.map((g) => g.image)]);
+    const files = readdirSync(DIR).filter((f) => /\.(png|webp|json)$/.test(f) && f !== 'index.json');
     expect(files.filter((f) => !listed.has(f))).toEqual([]);
     expect(readdirSync(DIR).reduce((sum, f) => sum + statSync(DIR + f).size, 0)).toBeLessThanOrEqual(MAX_REPO_BYTES);
   });
@@ -132,8 +169,10 @@ describe('los atlas de imagen del repo (RN-LOOK-013)', () => {
     const weigh = (of: (a: IndexEntry) => boolean): number =>
       atlases.filter(of).reduce((sum, a) => sum + statSync(DIR + a.json).size + statSync(DIR + a.image).size, 0);
     const unit = (type: string): number => weigh((a) => a.unitType === type);
+    // El suelo se pide entero al encender: siempre está a la vista (SPEC-GROUND §4.6).
+    const ground = index.value.ground.reduce((sum, g) => sum + statSync(DIR + g.image).size, 0);
     // Lo que se pide al encender, el aldeano, el guerrero y la unidad propia que más pese.
-    const bytes = statSync(`${DIR}index.json`).size + weigh((a) => a.unitType === undefined)
+    const bytes = statSync(`${DIR}index.json`).size + ground + weigh((a) => a.unitType === undefined)
       + unit('VILLAGER') + unit('WARRIOR') + Math.max(...CIVILIZATION_UNITS.map(unit));
     expect(bytes).toBeLessThanOrEqual(MAX_DOWNLOAD_BYTES);
   });

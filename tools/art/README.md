@@ -9,6 +9,7 @@ blender -b -P tools/art/render.py -- --only decor           # los árboles y los
 blender -b -P tools/art/render.py -- --building castle wall # los atlas de edificios; sin nombres, los seis
 blender -b -P tools/art/render.py -- --unit villager warrior   # los atlas de unidades (E49); sin nombres, los ocho
 blender -b -P tools/art/render.py -- --unit warrior --dirs s --anims walk   # prueba rápida, no escribe el atlas
+blender -b -P tools/art/render.py -- --ground grass water   # las texturas del suelo (E51); sin nombres, las ocho
 blender -b -P tools/art/render.py -- --palette warrior      # pasa a paleta un atlas ya generado, sin regenerarlo
 ```
 
@@ -43,10 +44,21 @@ blender -b -P tools/art/render.py -- --palette warrior      # pasa a paleta un a
 - `sample_buildings.py` y `sample_wall.py`: las muestras con las que se decidió SPEC-BUILDING-SPRITES y las maquetas de
   la ciudad completa; cada uno se lanza con `blender -b -P tools/art/<script>.py` y escribe en
   `tools/art/out/samples-e50/`.
+- El suelo (SPEC-GROUND): `ground.py` hace una textura sin costuras por terreno con numpy, sin escena ni modelos, y
+  `--ground` la escribe en `ground-<terreno>.webp`, de 512 × 512 (densidad 1: 8 tiles de ancho). Son los únicos ficheros
+  WebP con pérdida y sin alfa (ADR-056); los atlas siguen en PNG. No van en `atlases`, sino en la lista `ground` del
+  índice (`id`, `kind`, `image`, `size` y procedencia); regenerar un atlas la conserva, y al revés. Cada textura se
+  vuelve a leer para comprobar su medida y su color. Sus hojas van a `tools/art/out/contact-e51/`:
+  `ground-<terreno>.2x2.png` (repetida a tamaño real, para ver la costura), `.half.png` (6 × 4 a la mitad, para ver la
+  repetición) y `ground-todas.png`, si se hacen las ocho.
+- `sample_ground.py`: las muestras con las que se decidió SPEC-GROUND: texturas sin costuras, mezcla de fronteras,
+  orilla y tierra de la ciudad, compuestas con numpy sobre los atlas publicados; se lanza con
+  `blender -b -P tools/art/sample_ground.py` y escribe en `tools/art/out/samples-e51/`. Es una maqueta;
+  las texturas del juego las hace `ground.py`.
 - `pack.py`: recorte, reparto en estantes determinista (2 px entre recortes), PNG escrito a mano y hojas de contactos.
 - Las hojas de contactos van a `tools/art/out/contact/` (sin versionar): `<tipo>.x1.png` (tamaño de imagen),
   `.x3.png` (ampliada, con el ancla en magenta), `.half.png` (lo que ve una pantalla de densidad 1) y
   `<tipo>-mask-blue|red` (la máscara teñida). Cada celda lleva el rombo del tile bajo el ancla y la sombra al 35 %;
   en el aldeano, una fila por dirección y animación, y al final las direcciones espejadas como las pinta el cliente.
-- Cada regeneración reescribe la fila del atlas en `apps/web/public/art/index.json` (procedencia, RN-LOOK-013).
+- Cada regeneración reescribe la fila del atlas o de la textura en `apps/web/public/art/index.json` (procedencia, RN-LOOK-013).
 - Antes de cada tanda, la regla de una sola carga pesada de `AGENTS.md` §2.

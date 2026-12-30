@@ -139,7 +139,8 @@ dos ciudades en pie con una capital que responde por él y un hueco único por c
 **2026-11-25**, de cómo la ciudad tomada es una fila nueva del vencedor que hereda los edificios completos de la caída; y ADR-053, del **2026-11-28**, de cómo la muralla que se completa durante un asalto
 no lo rompe; y ADR-054, del **2026-12-23**, de cómo las imágenes del cliente se generan con Blender por script y se
 versionan; y ADR-055, del **2026-12-24**, de cómo la ciudad ocupa un bloque de 7 × 7 con nueve huecos y un edificio se
-guarda por el ancla de su hueco.
+guarda por el ancla de su hueco; y ADR-056, del **2026-12-29**, de cómo el suelo se pinta por capas con una textura por
+terreno y sus texturas van con pérdida.
 Todos los ficheros viven en este mismo directorio, `docs/decisions/`, y todos están en estado `Aceptado`;
 ADR-004, ADR-007, ADR-010, ADR-011 y ADR-012 llevan una nota de sustitución parcial (por ADR-014, ADR-031,
 ADR-019, ADR-013 y ADR-018).
@@ -201,6 +202,7 @@ ADR-019, ADR-013 y ADR-018).
 | [053](ADR-053-wall-does-not-break-assault.md) | La muralla que se completa durante un asalto no lo rompe | Aceptado | Precisa ADR-050 §2: `assaultBroken` deja de mirar `State.Walled`; plantar sigue pidiendo la brecha, y la muralla rehecha protege del asalto siguiente |
 | [054](ADR-054-art-asset-pipeline.md) | Las imágenes del cliente se generan con Blender por script y se versionan | Aceptado | Cierra el pipeline de assets que ADR-005 dejó pendiente: modelos 3D por código, una escena fija con tres pases (color, sombra y máscara del color del jugador), atlas versionados con su procedencia y el dibujo por código como respaldo |
 | [055](ADR-055-city-footprint-and-slots.md) | La ciudad ocupa un bloque de 7 × 7 con nueve huecos, y un edificio se guarda por el ancla de su hueco | Aceptado | El radio urbano pasa de 1 a 3 y el anillo de 2 a 4; `x, y` de un edificio es el ancla de su hueco y la huella sale de una tabla compartida; las distancias se miden a las huellas; las ciudades que existen se migran en su sitio |
+| [056](ADR-056-ground-layers-and-textures.md) | El suelo se pinta por capas con una textura por terreno, y sus texturas van con pérdida | Aceptado | Una malla por textura y chunk, con un peso y un tono por vértice y un sombreador propio que decide el borde con un ruido; los pesos salen de los ocho vecinos en código puro y la prioridad es fija; las texturas del suelo son WebP con pérdida de 512 × 512, y sin ellas se pintan por código |
 
 Decisiones que el proyecto aplica pero que **no** tienen ADR propio, y de las que por tanto no debe
 citarse ninguno: el monorepo pnpm con módulo Go (canon §2), el determinismo mediante `Clock` y

@@ -41,7 +41,7 @@ banderas y deja decidido si las imágenes pasan a verse sin interruptor.
 **No entra:**
 
 - El servidor, el protocolo, la base y los bots; reglas, costes, tiempos o vida de ningún edificio.
-- El suelo con imágenes y las transiciones entre terrenos.
+- El suelo con imágenes y las transiciones entre terrenos. **Precisión (2026-12-29).** Los hace [SPEC-GROUND](ground.md).
 - La flecha del castillo: sigue apuntando a su blanco como hoy, con el trazo por código
   ([SPEC-CASTLE-AGE](castle-age.md) §4.7).
 - Edificios distintos por civilización; edificios nuevos; la colocación libre.
@@ -114,7 +114,7 @@ bloque mide 896 píxeles de ancho al doble de densidad).
 
 ### 4.6 El interruptor
 
-Con este slice todo lo que se levanta del suelo tiene imagen: unidades, edificios, árboles. El suelo sigue por código.
+Con este slice todo lo que se levanta del suelo tiene imagen: unidades, edificios, árboles. El suelo sigue por código (**Precisión (2026-12-29).** hasta [SPEC-GROUND](ground.md)).
 `RN-LOOK-014` deja las imágenes apagadas mientras nadie las encienda; la Q6 de
 [SPEC-UNIT-SPRITES](unit-sprites.md) las ató a estos tres edificios. Se encienden para todos cuando la medida de los
 fps lo permita; el slice deja hecho el interruptor de vuelta, `?arte=codigo` (Q5).

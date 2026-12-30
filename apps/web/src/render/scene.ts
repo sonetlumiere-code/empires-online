@@ -38,7 +38,7 @@ import {
   codeScaleOf,
 } from './art/buildingArt';
 import { buildingBarTop, pennantOf, shotHeight, topWithPennant, wallBar, type ImagePlace } from './buildingPlace';
-import { assaultOutline, cityDepth, urbanTiles } from './cityGeometry';
+import { URBAN_SIDE, assaultOutline, cityDepth, urbanTiles } from './cityGeometry';
 import { CODE_SHEET, decorMesh, decorMeshes, planFrame, terrainMesh, waveMesh, type MeshData, type Sheet } from './art/chunkMesh';
 import {
   AMBIENT_FRAMES,
@@ -64,7 +64,12 @@ import {
   ownerTint,
   unitImage,
 } from './art/imageFrames';
-import { startImageArt, type ArrivedAtlas, type ImageArtLoader } from './art/imageLoad';
+import {
+  BASE_LOOK, BORDER_LOOK, DRY_LOOK, EARTH_LOOK, FOAM_LOOK, GRASS_BORDER_LOOK, SAND_LOOK, SHALLOW_LOOK, WATER_EDGE_LOOK,
+  baseLayers, borderLayers, cityEarth, dryLayer, groundOf, neighboursKnown, shoreLayer, type GroundAt,
+} from './art/ground';
+import { GroundTextures } from './art/groundTextures';
+import { startImageArt, type ArrivedAtlas, type ArrivedGround, type ImageArtLoader } from './art/imageLoad';
 import { IMAGE_DECOR, decorKind, unitKind, type Dir8, type ImageKind } from './art/imageNames';
 import { ArtTextures, ImageTextures, browserImageDeps, type ImageArt } from './art/textures';
 import { LOAD_NAME, standardName, unitName } from './art/units';
@@ -196,6 +201,8 @@ interface CityEntry {
   img: ImageSprites | null;
   /** Lo alto de lo pintado sobre el centro: encima van la cuenta atrás y el nombre. */
   top: number;
+  /** La tierra pisada bajo su bloque (SPEC-GROUND §4.5); `null` sin el suelo continuo. */
+  earth: Container | null;
   city: SceneCity;
 }
 
@@ -242,6 +249,10 @@ interface ChunkEntry {
   readonly cx: number;
   readonly cy: number;
   readonly ground: Container;
+  /** Las fronteras y la orilla del suelo continuo, dentro de `ground`; `null` sin él. */
+  edges: Container | null;
+  /** Qué chunks vecinos habían llegado al pintar `edges`: si cambia, se rehacen (ADR-056 §3). */
+  known: number;
   /** Árboles y rocas, encima del territorio y debajo de las unidades; `null` si no tiene. */
   decor: Container | null;
   /** Las sombras de sus adornos de imagen, en la capa de sombras; `null` si no tiene. */
@@ -264,6 +275,8 @@ export class IsoScene {
   private art: ArtTextures | null = null;
   /** Los atlas de imagen que han llegado (SPEC-WORLD-SPRITES); `null` con el interruptor apagado. */
   private images: ImageTextures | null = null;
+  /** El suelo continuo (SPEC-GROUND); `null` si el motor no puede: el suelo de antes. */
+  private ground: GroundTextures | null = null;
   /** Quien pide los atlas: los de un tipo de unidad, cuando entra la primera (RN-LOOK-019). */
   private imageLoader: ImageArtLoader<ImageBitmap> | null = null;
   /** Las sombras de las imágenes, bajo los adornos y las entidades, con la opacidad en la capa (§4.5). */
@@ -277,6 +290,8 @@ export class IsoScene {
   private hillsLeft: readonly SceneForest[] = [];
   private readonly root = new Container();
   private readonly terrainLayer = new Container();
+  /** La tierra pisada de las ciudades, sobre el suelo de los chunks. */
+  private readonly earthLayer = new Container();
   /** La madera del bosque, encima del terreno, que no cambia (SPEC-ECON-FOREST). */
   private readonly forestLayer = new Graphics();
   private readonly hillLayer = new Graphics();
@@ -353,8 +368,10 @@ export class IsoScene {
 
     this.app = app;
     this.art = ArtTextures.create();
+    this.ground = this.art ? GroundTextures.create(app.renderer) : null;
     this.decorLayer.sortableChildren = true;
     this.root.addChild(this.terrainLayer);
+    this.root.addChild(this.earthLayer);
     this.root.addChild(this.waveLayer);
     this.root.addChild(this.forestLayer);
     this.root.addChild(this.hillLayer);
@@ -372,7 +389,7 @@ export class IsoScene {
       this.root.addChild(this.shadowLayer);
       const images = new ImageTextures();
       this.images = images;
-      this.imageLoader = startImageArt(true, browserImageDeps, (a) => this.onImageAtlas(images, a));
+      this.imageLoader = startImageArt(true, browserImageDeps, (a) => this.onImageAtlas(images, a), (g) => this.onGroundImage(images, g));
     }
     this.root.addChild(this.decorLayer);
     this.root.addChild(this.entityLayer);
@@ -431,10 +448,86 @@ export class IsoScene {
     if (IMAGE_DECOR.some((d) => kinds.has(decorKind(d)))) this.rebuildDecor(new Set(this.chunks.keys()));
   }
 
+  /** Llegó una textura del suelo: sustituye a la pintada por código en lo que ya se ve (RN-LOOK-028). */
+  private onGroundImage(images: ImageTextures, arrived: ArrivedGround<ImageBitmap>): void {
+    if (this.images !== images || !this.ground) {
+      arrived.image.close();
+      return;
+    }
+    this.ground.setImage(arrived.entry.kind, arrived.image);
+  }
+
+  /** El suelo de un chunk por capas (ADR-056): la base de cada textura y, encima, el pasto seco. */
+  private buildGround(ground: GroundTextures, chunk: ChunkTerrain, chunkSize: number): Container {
+    const out = new Container();
+    for (const [kind, data] of baseLayers(chunk, chunkSize)) out.addChild(ground.mesh(kind, data, BASE_LOOK));
+    const dry = dryLayer(chunk, chunkSize);
+    if (dry) out.addChild(ground.mesh('dry', dry, DRY_LOOK));
+    return out;
+  }
+
+  /** El suelo de un tile del mundo, o `undefined` si su chunk no ha llegado. */
+  private readonly groundAt: GroundAt = (x, y) => {
+    const source = this.terrain;
+    if (!source) return undefined;
+    const size = source.chunkSize;
+    const chunk = source.chunkAt(Math.floor(x / size), Math.floor(y / size));
+    if (!chunk) return undefined;
+    const lx = x - chunk.cx * size;
+    const ly = y - chunk.cy * size;
+    if (lx < 0 || ly < 0 || lx >= chunk.size || ly >= chunk.size) return undefined;
+    return groundOf(chunk.tiles[ly * chunk.size + lx]);
+  };
+
+  /**
+   * Las fronteras y la orilla de un chunk (SPEC-GROUND §4.3, §4.4): cada terreno sobre sus
+   * vecinos de menor prioridad, de menos a más, y sobre la tierra que toca el agua, la arena, el
+   * agua que entra, el agua clara y la espuma, todas con la misma malla.
+   */
+  private buildEdges(ground: GroundTextures, chunk: ChunkTerrain, chunkSize: number): Container {
+    const out = new Container();
+    for (const [kind, data] of borderLayers(chunk, chunkSize, this.groundAt)) out.addChild(ground.mesh(kind, data, kind === 'grass' ? GRASS_BORDER_LOOK : BORDER_LOOK));
+    const shore = shoreLayer(chunk, chunkSize, this.groundAt);
+    if (shore) {
+      out.addChild(ground.mesh('sand', shore, SAND_LOOK));
+      out.addChild(ground.mesh('water', shore, WATER_EDGE_LOOK));
+      out.addChild(ground.mesh('water', shore, SHALLOW_LOOK));
+      out.addChild(ground.mesh('water', shore, FOAM_LOOK));
+    }
+    return out;
+  }
+
+  /** Los bordes de los chunks a la vista cuyos vecinos han cambiado: llegó uno que faltaba. */
+  private refreshEdges(): void {
+    const source = this.terrain;
+    if (!this.ground || !source) return;
+    for (const entry of this.chunks.values()) {
+      const known = neighboursKnown(entry.cx, entry.cy, (cx, cy) => source.chunkAt(cx, cy) !== undefined);
+      if (known === entry.known) continue;
+      const chunk = source.chunkAt(entry.cx, entry.cy);
+      if (!chunk) continue;
+      entry.edges?.destroy({ children: true });
+      entry.edges = this.buildEdges(this.ground, chunk, source.chunkSize);
+      entry.known = known;
+      entry.ground.addChild(entry.edges);
+    }
+  }
+
+  /** La tierra pisada de una ciudad, salvo donde hay agua. */
+  private buildEarth(city: Pick<SceneCity, 'centerX' | 'centerY'>): Container | null {
+    if (!this.ground) return null;
+    const isWater = (x: number, y: number): boolean => this.groundAt(x, y) === 'water';
+    const mesh = this.ground.mesh('earth', cityEarth({ x: city.centerX, y: city.centerY }, URBAN_SIDE, isWater), EARTH_LOOK);
+    this.earthLayer.addChild(mesh);
+    return mesh;
+  }
+
   /** Libera todos los recursos de PixiJS. */
   destroy(): void {
     this.app?.destroy(true, { children: true });
     this.app = null;
+    this.ground?.destroy();
+    this.ground = null;
     this.art?.destroy();
     this.art = null;
     this.corpses.clear();
@@ -1054,22 +1147,27 @@ export class IsoScene {
         // terreno (`terrainDirty`).
         const chunk = source.chunkAt(cx, cy);
         if (!chunk) continue;
-        const ground = this.art
-          ? this.art.mesh(terrainMesh(chunk, source.chunkSize, this.art.plan))
-          : buildChunkGraphics(chunk, source.chunkSize);
+        const ground = this.ground
+          ? this.buildGround(this.ground, chunk, source.chunkSize)
+          : this.art
+            ? this.art.mesh(terrainMesh(chunk, source.chunkSize, this.art.plan))
+            : buildChunkGraphics(chunk, source.chunkSize);
         const waves = this.buildWaves(chunk, source.chunkSize);
         const { decor, shadow } = this.buildDecor(chunk, source.chunkSize);
-        this.chunks.set(key, { cx, cy, ground, decor, decorShadow: shadow, waves });
+        // Los bordes se pintan después, con los vecinos que haya (`refreshEdges`).
+        this.chunks.set(key, { cx, cy, ground, edges: null, known: -1, decor, decorShadow: shadow, waves });
         this.terrainLayer.addChild(ground);
         for (const w of waves) this.waveLayer.addChild(w);
       }
     }
 
+    this.refreshEdges();
+
     // Un chunk de holgura: ir y venir por un borde no reconstruye nada.
     const keep = expandRect(wanted, 1);
     for (const [key, entry] of this.chunks) {
       if (rectContains(keep, entry.cx, entry.cy)) continue;
-      entry.ground.destroy();
+      entry.ground.destroy({ children: true });
       entry.decor?.destroy({ children: true });
       entry.decorShadow?.destroy({ children: true });
       for (const w of entry.waves) w.destroy();
@@ -1205,7 +1303,7 @@ export class IsoScene {
       countdown.visible = false;
       sprite.addChild(countdown);
 
-      entry = { sprite, body, label, outline, countdown, art, shown: '', img: null, top: CITY_TOP_PX, city };
+      entry = { sprite, body, label, outline, countdown, art, shown: '', img: null, top: CITY_TOP_PX, earth: this.buildEarth(city), city };
       this.paintCity(entry, city);
       this.paintAssault(entry, city);
       this.cities.set(city.id, entry);
@@ -1426,6 +1524,7 @@ export class IsoScene {
     this.cities.delete(id);
     this.assaulted.delete(id);
     this.clearUrban(entry.city, false);
+    entry.earth?.destroy();
     entry.img?.shadow.destroy();
     if (fell && entry.sprite.visible) {
       entry.countdown.visible = false;

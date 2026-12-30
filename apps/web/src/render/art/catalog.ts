@@ -41,7 +41,8 @@ function ground(kind: TerrainArt, v: number): Art {
   return {
     w: 64, h: 32, ax: 32, ay: 16,
     draw(g, rnd) {
-      const base = C[kind][v % C[kind].length] as string;
+      // Un solo tono por terreno (SPEC-GROUND Q8): las variantes cambian el grano, no el color.
+      const base = C[kind][0];
       // Cubre también el margen: el filtrado no mezcla con el vecino del atlas.
       rect(g, -34, -18, 68, 36, base, false);
       const strokes = kind === 'water' ? 26 : 90;
