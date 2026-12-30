@@ -210,6 +210,12 @@ describe('economía en la escena (SPEC-ECON-WOOD)', () => {
     ]);
   });
 
+  it('RN-LOOK-034: el hueco de una casa sale de su ciudad y de su ancla; sin su ciudad a la vista no se sabe', () => {
+    state().applySnapshot(snapshot({ buildings: [casa(), casa({ id: 41, cityId: 99, x: 50, y: 50 })] }));
+    const city = state().cities.get(10)!;
+    expect(projectLast().buildings.map((b) => b.slot)).toEqual([{ cityId: 10, dx: 4 - city.centerX, dy: 4 - city.centerY }, null]);
+  });
+
   it('cuándo se completa un edificio llega a la escena: de ahí sale el tramo de la obra (SPEC-WORLD-LOOK §4.5)', () => {
     state().applySnapshot(snapshot({ buildings: [casa({ completesAtMs: 987_654 })] }));
     expect(projectLast().buildings.map((b) => b.completesAtMs)).toEqual([987_654]);

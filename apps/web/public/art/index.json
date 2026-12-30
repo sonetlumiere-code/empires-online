@@ -115,6 +115,18 @@
       }
     },
     {
+      "id": "house-variants",
+      "json": "house-variants.json",
+      "image": "house-variants.png",
+      "provenance": {
+        "source": "tools/art/models/houses.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-30",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
       "id": "legionary",
       "json": "legionary.json",
       "image": "legionary.png",

@@ -6,7 +6,7 @@ Genera los atlas de imagen de `apps/web/public/art/` con Blender sin interfaz. T
 ```sh
 blender -b -P tools/art/render.py -- --calibrate            # comprueba el rombo de 128 × 64
 blender -b -P tools/art/render.py -- --only decor           # los adornos: árboles, prado, rocas y peñascos
-blender -b -P tools/art/render.py -- --building castle wall # los atlas de edificios; sin nombres, los seis
+blender -b -P tools/art/render.py -- --building castle wall # los atlas de edificios; sin nombres, todos
 blender -b -P tools/art/render.py -- --unit villager warrior   # los atlas de unidades (E49); sin nombres, los ocho
 blender -b -P tools/art/render.py -- --unit warrior --dirs s --anims walk   # prueba rápida, no escribe el atlas
 blender -b -P tools/art/render.py -- --ground grass water   # las texturas del suelo (E51); sin nombres, las ocho
@@ -41,6 +41,9 @@ blender -b -P tools/art/render.py -- --palette warrior      # pasa a paleta un a
   de la enseña del dueño (`flag` en `pack.Frame`, `fx` y `fy` en el JSON): la punta de un mástil desnudo, de la que el
   cliente cuelga su paño. Sus hojas van a `tools/art/out/contact-e50/`. `--e48` es la vía antigua, a color completo y
   fuera de `public/art`; `models/house.py` es la casa del piloto de E47 y ya no se genera.
+- Las casas distintas (SPEC-BUILDING-VARIANTS) salen con `--building house-variants`, de `models/houses.py`: la de
+  corredor, la de la parra y la del palomar, enteras, dañadas y en ruinas (en obras se ve la de `town.py`). Llevan un
+  mástil desnudo con el punto de su enseña. `MEDIDA` dice lo que ocupa cada una a ras de suelo y avisa si se sale.
 - `sample_buildings.py` y `sample_wall.py`: las muestras con las que se decidió SPEC-BUILDING-SPRITES y las maquetas de
   la ciudad completa; cada uno se lanza con `blender -b -P tools/art/<script>.py` y escribe en
   `tools/art/out/samples-e50/`.

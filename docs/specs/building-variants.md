@@ -140,6 +140,27 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
 | Unit (Vitest, `apps/web/src/render`) | El estado que toca a cada vida y a cada tramo de obra, igual para todas las casas; el clic sigue eligiendo por el hueco (`RN-LOOK-005`). |
 | En vivo | Una ciudad propia y una ajena con varias casas, en obras, dañadas y en ruinas, a los cinco pasos de zoom. |
 
+### 9.1 Precisiones de la implementación (2026-12-30)
+
+De la primera entrega (las casas nuevas, su regla y el tope):
+
+- **Los nombres:** `img.building.houseGallery.<estado>` (la de corredor), `houseVine` (la de la parra) y
+  `houseDovecote` (la del palomar), con `ok`, `worn` y `ruin`. Cada una es un tipo de imagen aparte, para que falte una
+  sin arrastrar a las demás (`RN-LOOK-036`), y las tres van en un atlas propio, `house-variants` (210 KB, con paleta),
+  que sale de `tools/art/models/houses.py`. La de siempre sigue en `house`.
+- **La regla** (`RN-LOOK-034`): cada ciudad baraja las cuatro casas y las turna alrededor del centro. Dos huecos que se
+  tocan, también en diagonal, nunca llevan la misma: sólo repite el hueco de enfrente. Vale el hueco, no el orden en que
+  se construyó: derribar una casa y levantar otra en su sitio da la misma.
+- **Sin su ciudad a la vista** no se sabe el hueco, y la casa se pinta con la de siempre hasta que llega.
+- **La enseña:** las casas nuevas llevan un mástil desnudo que dice dónde cuelga (`fx`, `fy`), porque no son simétricas:
+  en la de corredor y la de la parra, en la punta de la cumbrera; en la del palomar, sobre la torrecilla. La de siempre
+  sigue con el asta del cliente.
+- **El daño** de cada una quita un trozo del volumen: a la de corredor se le cae la mitad de delante de la planta alta
+  con su balcón; a la de la parra, media cubierta y el cobertizo; a la del palomar, la torrecilla, desmochada. En
+  ruinas, cada una conserva una seña: los pies derechos del corredor, el horno, el lienzo de nidos.
+- **En su hueco:** todo lo que se apoya en el suelo queda dentro del 2 × 2; el alero vuela unos píxeles por encima.
+- **Sin imágenes** todas las casas se pintan con el dibujo por código de siempre.
+
 ## 10. Decisiones de producto (2026-12-30)
 
 La persona usuaria vio las muestras (`tools/art/out/samples-e53/`, fuera del repo; las genera

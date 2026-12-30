@@ -4438,7 +4438,14 @@ variantes de los demás edificios, calles y adornos dentro del bloque, y la medi
 1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones y `RN-LOOK-034` a `RN-LOOK-036`. Las precisiones
    de [SPEC-UNIT-SPRITES](../specs/unit-sprites.md) (el tope de descarga) y de
    [SPEC-BUILDING-SPRITES](../specs/building-sprites.md) (el repaso aplazado y el tope), y las que citaban el tope.
-2. **PENDIENTE** — Primera entrega: las tres casas nuevas, la regla que da a cada hueco la suya y el tope de 5 MB.
+2. **HECHO (2026-12-30)** — Primera entrega: las tres casas nuevas con sus tres estados (`tools/art/models/houses.py`,
+   atlas `house-variants`, 210 KB), la regla que da a cada hueco la suya (`art/houseVariant.ts`), la casa de siempre en
+   las obras y de respaldo, y el tope de descarga en 5 MB (van 4,20). Visto en el navegador, con `?arte=imagen`: la
+   ciudad de `smoke_runner` tal como está (dos casas distintas) y, alterando en la página los mensajes que llegan del
+   servidor, sus ocho huecos con casas: enteras, dañadas y en ruinas, dos en obras con la casa de siempre, con y sin
+   muralla, como propia y como ajena, a zoom 1 y 1,5; sin errores en la consola. **Sin comprobar en el navegador:** los
+   otros tres pasos de zoom, el paso en vivo de la obra a la casa terminada, una variante que no llega (sólo con tests)
+   y los fps.
 3. **PENDIENTE** — Segunda entrega: la casa de hoy girada, la teja, el desgaste de la piedra y el daño rehecho, con todos
    los atlas de edificios regenerados.
 4. **PENDIENTE** — Docs (spec §9.1, `frontend.md`), `pnpm run verify:full` y la prueba en vivo.

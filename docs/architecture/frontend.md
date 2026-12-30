@@ -1486,9 +1486,17 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 >   (`unitAtTile`) salen de la casilla y no saben el tipo. La peana y el anillo de selección sí (`unitFootprint`), y la
 >   barra de vida y el estandarte se colocan según lo alto del reposo del tipo (`unitTop`), no del fotograma puesto, para
 >   que no suban y bajen con cada golpe, y sin pasar del cuerpo (una tabla por tipo): no flotan sobre la punta de la lanza.
-> - **El peso** lo mide `publicArt.test.ts` sobre los ficheros reales: 12 MB como mucho en `public/art/` y 4 MB lo que se
+> - **El peso** lo mide `publicArt.test.ts` sobre los ficheros reales: 12 MB como mucho en `public/art/` y 5 MB lo que se
 >   descarga con una ciudad propia a la vista (los atlas sin `unitType`, el aldeano, el guerrero y la unidad de
 >   civilización que más pese).
+
+> **Las casas distintas (2026-12-30, [SPEC-BUILDING-VARIANTS](../specs/building-variants.md), E53).** Una casa terminada
+> se pinta con una de cuatro: la de siempre (`house`) o una de `IMAGE_HOUSES` (`art/imageNames.ts`). Cuál, lo dice
+> `houseKindOf` (`art/houseVariant.ts`, sin Pixi) a partir de `SceneBuilding.slot`, su ciudad y el desplazamiento de su
+> ancla, que pone la proyección: las cuatro se turnan alrededor del centro en un orden que sale de la ciudad, y dos huecos
+> que se tocan no repiten. Cada una es un tipo de imagen: `buildingImage` recibe si ese tipo ha llegado entero y, si no,
+> da el nombre de la de siempre, igual que en obras. `buildingImageKinds` dice qué tipos obligan a repintar un edificio
+> cuando llega un atlas. Con el dibujo por código no hay variantes.
 
 > **El tamaño del lienzo (2026-12-01).** La escena mide el hueco que le deja la página (`watchSize`,
 > `src/render/stageSize.ts`, con `ResizeObserver`), no el lienzo ni la ventana: `autoDensity` le fija al lienzo su

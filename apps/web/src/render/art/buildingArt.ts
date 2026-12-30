@@ -1,9 +1,10 @@
 /** Qué dibujo toca a cada edificio y a cada ciudad (SPEC-WORLD-LOOK §4.3), sin Pixi. */
 import { v1 } from '@empires-online/protocol';
 
-import type { SceneBuilding, SceneCity } from '../sceneData';
+import type { HouseSlot, SceneBuilding, SceneCity } from '../sceneData';
 import { buildingName, type BuildingArt, type BuildingState } from './catalog';
 import { siteStage } from './frames';
+import { CLASSIC_HOUSE, HOUSE_KINDS, houseKindOf } from './houseVariant';
 import { buildingKind, imageBuildingName, type IMAGE_BUILDINGS, type ImageKind } from './imageNames';
 
 /** El tipo del protocolo → su dibujo. La muralla son dos: detrás y delante de la ciudad. */
@@ -60,16 +61,31 @@ const BUILDING_IMAGE: Readonly<Record<string, (typeof IMAGE_BUILDINGS)[number]>>
   WALL: 'wall',
 };
 
-/** El tipo de imágenes de un edificio; `null` si va siempre por código. */
-export function buildingImageKind(type: string): ImageKind | null {
+/** Los tipos de imágenes con los que se puede pintar un edificio (una casa, cuatro); vacío si va siempre por código. */
+export function buildingImageKinds(type: string): readonly ImageKind[] {
   const kind = BUILDING_IMAGE[type];
-  return kind === undefined ? null : buildingKind(kind);
+  if (kind === undefined) return [];
+  return kind === CLASSIC_HOUSE ? HOUSE_KINDS.map(buildingKind) : [buildingKind(kind)];
 }
 
-/** La imagen que toca a un edificio ahora; la escena la usa sólo si su tipo está completo (RN-LOOK-008). */
-export function buildingImage(building: Parameters<typeof stateOf>[0], nowMs: number): string | null {
+/**
+ * La imagen que toca a un edificio ahora; la escena la usa sólo si su tipo está completo
+ * (RN-LOOK-008). Una casa terminada es la de su hueco (RN-LOOK-034) si `uses` dice que ha llegado
+ * entera; si no, y siempre en obras, la de siempre (RN-LOOK-036).
+ */
+export function buildingImage(
+  building: Parameters<typeof stateOf>[0] & { readonly slot?: HouseSlot | null },
+  nowMs: number,
+  uses: (kind: ImageKind) => boolean = () => true,
+): string | null {
   const kind = BUILDING_IMAGE[building.type];
-  return kind === undefined ? null : imageBuildingName(kind === 'wall' ? 'wallBack' : kind, stateOf(building, nowMs));
+  if (kind === undefined) return null;
+  const state = stateOf(building, nowMs);
+  if (kind === CLASSIC_HOUSE && building.status === 'COMPLETE') {
+    const house = houseKindOf(building.slot);
+    return imageBuildingName(uses(buildingKind(house)) ? house : CLASSIC_HOUSE, state);
+  }
+  return imageBuildingName(kind === 'wall' ? 'wallBack' : kind, state);
 }
 
 /** La mitad del frente de la muralla, en el mismo estado que la del fondo; `null` en los demás (RN-LOOK-021). */

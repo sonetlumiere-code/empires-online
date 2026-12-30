@@ -58,8 +58,16 @@ export const imageFrames = (type: string, anim: ImageAnim): number => IMAGE_UNIT
 
 /** Los estados de un edificio con imágenes: los mismos que el dibujo por código. */
 export const IMAGE_BUILDING_STATES = ['site', 'site2', 'site3', 'ok', 'worn', 'ruin'] as const;
-/** Los edificios con imágenes (sus nombres del catálogo por código). */
-export const IMAGE_BUILDINGS = ['house', 'market', 'castle', 'workshop', 'wall', 'city'] as const;
+/**
+ * Las casas distintas (SPEC-BUILDING-VARIANTS Q1): la de corredor, la de la parra y la del palomar.
+ * Cada una es un tipo aparte: la que no ha llegado entera se pinta con la de siempre, `house`
+ * (RN-LOOK-036). No tienen dibujo por código ni obras propias.
+ */
+export const IMAGE_HOUSES = ['houseGallery', 'houseVine', 'houseDovecote'] as const;
+/** Los edificios con imágenes (sus nombres del catálogo por código, y las casas distintas). */
+export const IMAGE_BUILDINGS = ['house', 'market', 'castle', 'workshop', 'wall', 'city', ...IMAGE_HOUSES] as const;
+/** Los de una casa terminada: en obras se ve la de siempre (SPEC-BUILDING-VARIANTS Q6). */
+const FINISHED_STATES = ['ok', 'worn', 'ruin'] as const;
 /** Los estados que necesita cada uno: el centro urbano no se construye ni se daña (SPEC-CITY-SCALE Q6). */
 const STATES_OF: Readonly<Record<(typeof IMAGE_BUILDINGS)[number], readonly string[]>> = {
   house: IMAGE_BUILDING_STATES,
@@ -68,6 +76,9 @@ const STATES_OF: Readonly<Record<(typeof IMAGE_BUILDINGS)[number], readonly stri
   workshop: IMAGE_BUILDING_STATES,
   wall: IMAGE_BUILDING_STATES,
   city: ['ok'],
+  houseGallery: FINISHED_STATES,
+  houseVine: FINISHED_STATES,
+  houseDovecote: FINISHED_STATES,
 };
 /**
  * Las dos mitades de la muralla, la del fondo y la del frente, con los nombres del dibujo por

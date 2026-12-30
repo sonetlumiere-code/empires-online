@@ -59,6 +59,7 @@ CONTACT_UNITS = os.path.join(HERE, 'out', 'contact-e49')
 # tiles) con los nombres de BUILDING_NAMES; un fotograma puede llevar `flag`, el punto de la enseña.
 BUILDINGS = {
     'house': ('models.town', 'tools/art/models/town.py'),
+    'house-variants': ('models.houses', 'tools/art/models/houses.py'),
     'market': ('models.town', 'tools/art/models/town.py'),
     'city': ('models.town', 'tools/art/models/town.py'),
     'castle': ('models.castle', 'tools/art/models/castle.py'),
@@ -69,6 +70,8 @@ BUILDING_STATES = ['site', 'site2', 'site3', 'ok', 'worn', 'ruin']
 # Lo mismo que pide el cliente (imageNames.ts): la muralla, sus dos mitades en cada estado.
 BUILDING_NAMES = {
     **{k: [f'img.building.{k}.{s}' for s in BUILDING_STATES] for k in ('house', 'market', 'castle', 'workshop')},
+    # En obras se ve la casa de siempre: las nuevas no traen esos estados (RN-LOOK-036).
+    'house-variants': [f'img.building.{h}.{s}' for h in ('houseGallery', 'houseVine', 'houseDovecote') for s in ('ok', 'worn', 'ruin')],
     'city': ['img.building.city.ok'],
     'wall': [f'img.building.{half}.{s}' for half in ('wallBack', 'wallFront') for s in BUILDING_STATES],
 }
