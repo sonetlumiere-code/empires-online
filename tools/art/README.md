@@ -74,6 +74,10 @@ blender -b -P tools/art/render.py -- --palette warrior      # pasa a paleta un a
   adornos del prado, rocas y peñascos, la sombra y la unidad tapada; se lanza con
   `blender -b -P tools/art/sample_decor.py -- [hojas]` y escribe en `tools/art/out/samples-e52/`. Todos los adornos son ya los del
   juego, así que las hojas no repiten las que se aceptaron, hechas con bocetos.
+- `sample_variants.py` y `models/town_draft.py`: las muestras de SPEC-BUILDING-VARIANTS (en Draft): tres casas nuevas,
+  la casa girada, la teja, el desgaste de la piedra, el daño rehecho y la ciudad comparada, con sus medidas de peso; se
+  lanza con `blender -b -P tools/art/sample_variants.py` y escribe en `tools/art/out/samples-e53/`. Son modelos de
+  prueba para decidir: no cambian la salida de los modelos del juego.
 - `pack.py`: recorte, reparto en estantes determinista (2 px entre recortes), PNG escrito a mano y hojas de contactos.
 - Las hojas de contactos van a `tools/art/out/contact/` (sin versionar): `<tipo>.x1.png` (tamaño de imagen),
   `.x3.png` (ampliada, con el ancla en magenta), `.half.png` (lo que ve una pantalla de densidad 1) y
