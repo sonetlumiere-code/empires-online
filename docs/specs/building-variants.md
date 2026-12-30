@@ -6,7 +6,7 @@ a su calle, la teja y la piedra con el desgaste del uso, y el daño y las ruinas
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-BUILDING-VARIANTS` |
-| Estado | Accepted (2026-12-30). Propuesta en `Draft` el mismo día; la persona usuaria vio las muestras y aceptó las ocho recomendaciones de §10. |
+| Estado | Implemented (2026-12-30). Propuesta en `Draft` el 2026-12-30; la persona usuaria vio las muestras y aceptó ese día las ocho recomendaciones de §10; en `main` desde la fusión `a9bd226`, con la CI en verde. Falta ver en el juego una casa que se termina o se daña en vivo y una ciudad ajena con los atlas finales, y la medida de los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10 (milestones §E53). |
 | Milestone | E53 Las casas distintas y el repaso de la ciudad |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [city-scale.md](city-scale.md) (el bloque, los huecos y la casa), [building-sprites.md](building-sprites.md) (los edificios con imagen y su Q7), [unit-sprites.md](unit-sprites.md) (los topes de peso), [world-sprites.md](world-sprites.md) (el catálogo con dos fuentes) |

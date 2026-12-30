@@ -500,6 +500,10 @@ Matices que conviene no maquillar:
   en `Implemented`: seis árboles del tamaño del género por rodales, los adornos ordenados con unidades y edificios, la
   silueta de la unidad tapada, adornos en el prado, y rocas y peñascos con imagen. Sin ADR, migración ni cambios en el
   servidor. Falta ver en el juego la colina y la montaña, y medir los fps.
+- **E53 está en `main`** desde la fusión `a9bd226`, con la CI en verde; [SPEC-BUILDING-VARIANTS](specs/building-variants.md)
+  está en `Implemented`: cuatro casas distintas por hueco, la de siempre también girada, la teja y la piedra con
+  desgaste, y el daño de la casa y la ruina del mercado rehechos. El tope de descarga sube a 5 MB. Sin ADR, migración ni
+  cambios en el servidor. Falta ver en vivo una obra que termina y un asedio, y medir los fps.
 
 - **La identidad vive en `apps/web`** desde [ADR-018](decisions/ADR-018-identity-store-and-ticket-issuer.md): un
   almacén propio (base `empires_identity`), contraseñas con `scrypt`, una cookie de sesión y el ticket firmado en

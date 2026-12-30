@@ -4418,8 +4418,8 @@ bosque junto a una ciudad (Q9) y la medida de los fps.
 
 ## E53 — Las casas distintas y el repaso de la ciudad
 
-**Estado: HECHO EN LA RAMA (2026-12-30)**, sin fusionar, en la rama `claude/slice-casas`, abierta sobre `main` (con E52 fusionado y la CI en
-verde). Contrato: [SPEC-BUILDING-VARIANTS](../specs/building-variants.md), propuesta y aceptada el 2026-12-30: es el
+**Estado: HECHO (2026-12-30)**, en `main` desde la fusión `a9bd226` (rama `claude/slice-casas`), con la CI en verde;
+faltan una obra y un asedio en vivo en el navegador y la medida de los fps. Contrato: [SPEC-BUILDING-VARIANTS](../specs/building-variants.md), propuesta y aceptada el 2026-12-30: es el
 último paso del plan de arte que salió del análisis del 2026-12-29. La persona usuaria vio las muestras (tres casas
 nuevas, la casa girada y espejada, la teja, el desgaste, el daño rehecho y la ciudad de hoy frente a la propuesta) y
 aceptó las ocho decisiones con la recomendación del agente, entre ellas subir el tope de descarga de 4 a 5 MB. Sin ADR
@@ -4457,5 +4457,4 @@ variantes de los demás edificios, calles y adornos dentro del bloque, y la medi
    hojas y con los de la primera entrega), una variante que no llega y los fps.
 4. **HECHO (2026-12-30)** — Docs (spec §9.1, `frontend.md`, `tools/art/README.md`) y `pnpm run verify:full` entera tras
    cada entrega. La prueba en vivo es la de los entregables 2 y 3. **Pendiente:** la medida de los fps de
-   [SPEC-WORLD-SPRITES](../specs/world-sprites.md) §4.10; y, tras fusionar y ver la CI en verde, pasar la spec a
-   `Implemented`.
+   [SPEC-WORLD-SPRITES](../specs/world-sprites.md) §4.10.
