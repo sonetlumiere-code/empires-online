@@ -101,7 +101,9 @@ describe('los nombres de las imágenes (SPEC-WORLD-SPRITES §4.6, §4.7, §4.9)'
   });
 
   it('cada tipo con su lista entera: la casa, 6 estados; el árbol, 6 especies; el tocón, 2 (SPEC-FOREST-DECOR Q2)', () => {
-    expect([...IMAGE_KINDS.keys()].filter((k) => !k.startsWith('unit.')).sort()).toEqual(['building.castle', 'building.city', 'building.house', 'building.market', 'building.wall', 'building.workshop', 'decor.stump', 'decor.tree']);
+    expect([...IMAGE_KINDS.keys()].filter((k) => !k.startsWith('unit.')).sort()).toEqual(['building.castle', 'building.city', 'building.house', 'building.market', 'building.wall', 'building.workshop', 'decor.meadow', 'decor.peak', 'decor.rock', 'decor.rubble', 'decor.stump', 'decor.tree']);
+    expect(namesOf('decor.meadow')).toHaveLength(11);
+    for (const d of ['rock', 'rubble', 'peak']) expect(namesOf(`decor.${d}`)).toEqual([0, 1].map((v) => `img.decor.${d}.${v}`));
     expect(namesOf(VILLAGER)).toHaveLength(5 * 47);
     expect(namesOf(VILLAGER)).toContain('img.unit.VILLAGER.nw.die.5');
     for (const b of ['house', 'market', 'castle', 'workshop']) { // RN-LOOK-020
@@ -719,8 +721,8 @@ describe('los adornos por hoja (SPEC-WORLD-SPRITES §4.1)', () => {
   const frame = { x: 100, y: 40, w: 60, h: 120, ax: 30, ay: 110 };
   const shadow = { x: 200, y: 40, w: 80, h: 30, ax: 10, ay: 20 };
   const sheets = new Map<string, Sheet>([[CODE_SHEET, { width: plan.width, height: plan.height, scale: 1 }], ['decor', img]]);
-  const pick = (p: { name: string; img: string | null }) =>
-    p.img?.startsWith('img.decor.tree.') ? { sheet: 'decor', frame, shadow } : { sheet: CODE_SHEET, frame: planFrame(plan, p.name), shadow: null };
+  const pick = (p: { name: string | null; img: string | null }) =>
+    p.img?.startsWith('img.decor.tree.') ? { sheet: 'decor', frame, shadow } : p.name === null ? null : { sheet: CODE_SHEET, frame: planFrame(plan, p.name), shadow: null };
 
   it('una malla por hoja: los árboles de imagen en la suya, a escala de su densidad, y sus sombras aparte', () => {
     const m = decorMeshes(forest, size, sheets, pick, () => 100);
@@ -741,7 +743,7 @@ describe('los adornos por hoja (SPEC-WORLD-SPRITES §4.1)', () => {
     const m = decorMeshes(hill, size, sheets, pick, () => 100);
     expect([...m.bodies.keys()].sort()).toEqual([CODE_SHEET, 'decor']);
     expect(m.shadows.has(CODE_SHEET)).toBe(false);
-    const code = decorMeshes(forest, size, sheets, (p) => ({ sheet: CODE_SHEET, frame: planFrame(plan, p.name), shadow: null }), () => 100);
+    const code = decorMeshes(forest, size, sheets, (p) => (p.name === null ? null : { sheet: CODE_SHEET, frame: planFrame(plan, p.name), shadow: null }), () => 100);
     const before = decorMesh(forest, size, plan, () => 100)!;
     expect([...code.bodies.get(CODE_SHEET)!.positions]).toEqual([...before.positions]);
     expect([...code.bodies.get(CODE_SHEET)!.uvs]).toEqual([...before.uvs]);

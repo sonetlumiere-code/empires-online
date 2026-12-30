@@ -273,7 +273,7 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
   la propia, triangular la ajena): sin ella sólo el color diría de quién es (`RN-LOOK-004`). Queda para el juicio del
   piloto.
 - **La capa de sombras** va sobre el territorio y bajo los adornos y las entidades. Cada sombra se pinta opaca y la capa
-  entera se funde una vez, al 34 %, con un único filtro del tamaño de la vista. Las sombras de los árboles van en la
+  entera se funde una vez, al 34 % (**Precisión (2026-12-30).** al 45 % desde [SPEC-FOREST-DECOR](forest-decor.md), Q6), con un único filtro del tamaño de la vista. Las sombras de los árboles van en la
   misma capa, no en su malla: con la opacidad en la malla, dos árboles juntos oscurecían el doble.
 - **La sombra de las direcciones en espejo** no es el espejo de la otra: se genera con la figura girada y se pinta sin
   espejar, para que caiga siempre hacia la derecha.

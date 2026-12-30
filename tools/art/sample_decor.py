@@ -4,9 +4,10 @@
         [prado-adornos] [colina-montana] [sombra] [tapado] [comparada] [pesos] [--rehacer]
 
 Sin nombres de hoja, todas. Escribe en tools/art/out/samples-e52/, a densidad 2 y a la mitad (`.half`, lo que ve una
-pantalla normal a zoom 1). Los modelos son los de `models/decor_draft.py`; el suelo se pinta con las texturas publicadas
-(`ground-*.webp`) y el pintor de `sample_ground.py`; la ciudad, las unidades y los árboles de hoy se leen de los atlas
-del juego. Los recortes quedan en una caché (out/tmp) que se tira sola al cambiar los modelos, y a mano con `--rehacer`.
+pantalla normal a zoom 1). Los adornos son los del juego (`models/trees.py`, `meadow.py` y `rocks.py`), no los bocetos
+con los que se decidió; el suelo se pinta con las texturas publicadas
+(`ground-*.webp`) y el pintor de `sample_ground.py`; la ciudad y las unidades se leen de los atlas
+del juego, y los árboles de «hoy» son los del piloto (`pilot/`). Los recortes quedan en una caché (out/tmp) que se tira sola al cambiar los modelos, y a mano con `--rehacer`.
 """
 import hashlib
 import math
@@ -25,7 +26,9 @@ import ground  # noqa: E402
 import pack  # noqa: E402
 import samples as SM  # noqa: E402
 import scene as S  # noqa: E402
-from models import decor_draft as D  # noqa: E402
+from models import meadow as M  # noqa: E402
+from models import rocks as K  # noqa: E402
+from models import trees as T  # noqa: E402
 
 
 def _painter():
@@ -85,7 +88,7 @@ def land(where):
 
 def _key():
     h = hashlib.sha1()
-    for f in ('models/decor_draft.py', 'models/kit.py', 'scene.py'):
+    for f in ('models/meadow.py', 'models/rocks.py', 'models/trees.py', 'models/kit.py', 'scene.py'):
         with open(os.path.join(HERE, f), 'rb') as fh:
             h.update(fh.read())
     return h.hexdigest()[:10]
@@ -105,7 +108,7 @@ def raw(kind, name, height=B):
                 _made[k] = pickle.load(fh)
         else:
             t = time.time()
-            color, shadow, origin, top = D.sprite(kind, name, height)
+            color, shadow, origin, top = T.tree(name, height) if kind == 'tree' else T.stump(name) if kind == 'stump' else M.sprite(name) if kind == 'meadow' else K.sprite(name)
             _made[k] = {'color': color, 'shadow': shadow, 'origin': origin, 'top': top, 'secs': time.time() - t}
             for tag, a in (('color', color), ('sombra', shadow)):
                 e = a[..., 3]
@@ -308,7 +311,7 @@ def species(x, y, r):
         p = (0.66, 0.3, 0.04) if main < 0.45 else (0.24, 0.72, 0.04)
     else:
         p = (0.6, 0.2, 0.2) if main < 0.45 else (0.28, 0.58, 0.14) if main < 0.7 else (0.32, 0.14, 0.54)
-    return str(r.choice(D.PINES if pines else D.LEAFY, p=p))
+    return str(r.choice(T.PINES if pines else T.LEAFY, p=p))
 
 
 def forest(sc, m, per_tile, height, old=False, skip=None):
@@ -323,7 +326,7 @@ def forest(sc, m, per_tile, height, old=False, skip=None):
             x, y = shift(tx, ty, sx + jx, sy + jy)
             if old:
                 name = species(tx, ty, r)
-                sc.decor(old_tree((2 if name in D.PINES else 0) + int(r.integers(0, 2))), x, y)
+                sc.decor(old_tree((2 if name in T.PINES else 0) + int(r.integers(0, 2))), x, y)
             else:
                 sc.decor(tree(species(tx, ty, r), height), x, y)
 
@@ -355,32 +358,23 @@ def meadow(sc, x0, x1, y0, y1, groups, loose, seed=5, free=lambda x, y: True, si
             sc.decor(art('meadow', str(r.choice(['mata', 'matas', 'guijarros', 'pajiza', 'margaritas']))), *p)
 
 
-def rocks(sc, m, style):
-    """Las rocas y los picos: 'hoy' (por código, dos y uno por tile), 'chica' (con imagen, lo mismo) o 'grande' (menos y mayores)."""
+def rocks(sc, m, new, left=lambda x, y: True):
+    """Las rocas y los picos: los de antes, por código (dos rocas y un pico por tile), o los del juego: una o dos rocas
+    grandes por tile de colina, o cascotes si no le queda piedra (`left`), y un peñasco por tile de montaña."""
     for (tx, ty), k in sorted(m.items()):
         if k not in ('hill', 'mountain'):
             continue
         r = _rng(tx, ty, 7)
-        inner = all(m.get((tx + a, ty + b)) == k for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        if k == 'hill':
-            if style == 'grande':
-                if _rng(tx, ty, 8).random() < 0.34:
-                    p = shift(tx, ty, r.uniform(-14, 14), r.uniform(-7, 7))
-                    sc.decor(art('rock', ('rocaG1', 'rocaG2')[int(r.integers(0, 2))]), *p)
-                elif r.random() < 0.5:
-                    sc.decor(art('meadow', ('piedra', 'guijarros', 'pajiza')[int(r.integers(0, 3))]), *shift(tx, ty, r.uniform(-12, 12), r.uniform(-6, 6)))
-                continue
-            for i, (sx, sy) in enumerate(((-11, -2), (10, 4))):
-                p = shift(tx, ty, sx + r.integers(-8, 9), sy + r.integers(-4, 5))
-                sc.decor(code('rock', int(r.integers(0, 4))) if style == 'hoy' else art('rock', ('roca1', 'roca2')[int(r.integers(0, 2))]), *p)
-        elif style == 'grande':
-            if inner and (tx + 2 * ty) % 5 in (0, 2):
-                sc.decor(art('rock', ('picoG1', 'picoG2')[(tx + 2 * ty) % 5 // 2]), *shift(tx, ty, r.uniform(-6, 6), r.uniform(-3, 3)))
-            elif not inner and r.random() < 0.6:
-                sc.decor(art('rock', ('pico1', 'pico2')[int(r.integers(0, 2))]), *shift(tx, ty, r.uniform(-6, 6), r.uniform(-3, 3)))
+        if not new:
+            for sx, sy in ((-11, -2), (10, 4)) if k == 'hill' else ((0, 0),):
+                sc.decor(code('rock' if k == 'hill' else 'peak', int(r.integers(0, 4))), *shift(tx, ty, sx + r.integers(-8, 9), sy + r.integers(-4, 5)))
+        elif k == 'mountain':
+            sc.decor(art('rock', K.GROUPS['peak'][int(_rng(tx, ty, 8).random() < 0.5)]), *shift(tx, ty, r.uniform(-8, 8), r.uniform(-4, 4)))
+        elif not left(tx, ty):
+            sc.decor(art('rock', K.GROUPS['rubble'][int(r.integers(0, 2))]), *shift(tx, ty, r.uniform(-8, 8), r.uniform(-4, 4)))
         else:
-            p = shift(tx, ty, r.integers(-8, 9), r.integers(-4, 5))
-            sc.decor(code('peak', int(r.integers(0, 4))) if style == 'hoy' else art('rock', ('pico1', 'pico2')[int(r.integers(0, 2))]), *p)
+            for sx, sy in ((0, 0),) if r.random() < 0.7 else ((-13, 3), (13, -3)):
+                sc.decor(art('rock', K.GROUPS['rock'][int(r.integers(0, 2))]), *shift(tx, ty, sx + r.uniform(-6, 6), sy + r.uniform(-3, 3)))
 
 
 # ── Las hojas ──
@@ -436,7 +430,7 @@ def _finish(sc, zoom=1):
 
 
 def variants():
-    new = [(tree(n), D.TREES[n][3]) for n in D.TREES] + [(art('stump', 0), 'Tocón, frondoso'), (art('stump', 1), 'Tocón, pino')]
+    new = [(tree(n), T.TREES[n][3]) for n in T.TREES] + [(art('stump', 0), 'Tocón, frondoso'), (art('stump', 1), 'Tocón, pino')]
     a = _sheet(2400, 300)
     _line(a, [(unit('villager'), 'Aldeano')] + new, 90, 225, 178)
     _line(a, [(old_tree(v), f'Hoy {v + 1}') for v in range(4)], 1750, 225, 160)
@@ -476,7 +470,7 @@ def density():
 
 def pieces():
     """Cada adorno del prado, a tamaño real junto al aldeano y ampliado."""
-    items = [(art('meadow', n), D.MEADOW[n][2]) for n in D.MEADOW]
+    items = [(art('meadow', n), M.MEADOW[n][2]) for n in M.MEADOW]
     a = _sheet(2000, 210)
     _line(a, [(unit('villager'), 'Aldeano')] + items, 80, 130, 165)
     a.notes.append(('Los adornos del prado, a tamaño real y ampliados ×3', 18, 8, 22))
@@ -515,13 +509,12 @@ def _heights(x, y):
 def hills():
     m = land(_heights)
     out = []
-    for title, style in (('Hoy: por código', 'hoy'), ('1 · con imagen, al tamaño de hoy: dos rocas y un pico por tile', 'chica'),
-                         ('2 · con imagen, menos y mayores, con piedra suelta entre medias', 'grande')):
+    for title, new in (('Antes: por código', False), ('Con imagen: una o dos rocas por tile de colina (cascotes donde se agotó) y un peñasco por tile de montaña', True)):
         sc = Scene(1400, 780, 700, 430, m)
-        rocks(sc, m, style)
+        rocks(sc, m, new, lambda x, y: x + y > -2)
         for kind, x, y in (('villager', -4.0, -1.0), ('warrior', -0.6, -1.4), ('villager', -2.4, 2.3)):
             sc.unit(unit(kind), x, y)
-        sc.render('hoy' if style == 'hoy' else 'orden')
+        sc.render('orden' if new else 'hoy', 0.45 if new else TODAY_ALPHA)
         sc.label(title)
         out.append(sc.rgb)
     SM.save('colina-montana', join(out, 0))
@@ -580,7 +573,7 @@ def compared():
         sc = Scene(2080, 1180, 920, 560, m, earth=7)
         city(sc)
         forest(sc, m, 1 if new else 2, B, old=not new, skip=urban)
-        rocks(sc, m, 'grande' if new else 'hoy')
+        rocks(sc, m, new)
         if new:
             meadow(sc, -10, 12, -12, 10, 20, 24, free=lambda x, y: not urban(x, y) and m.get((round(x), round(y))) == 'grass')
         for kind, x, y in (('villager', -2.4, -5.6), ('warrior', 0.4, -5.2), ('warrior', -5.2, -4.2), ('villager', -5.6, 1.6), ('warrior', 2.6, -7.0), ('villager', 6.0, 0.6)):
@@ -595,7 +588,7 @@ def weights():
     """Lo que pesaría el atlas, con la paleta de 256 colores, para las alturas B y C y por partes."""
     os.makedirs(S.TMP, exist_ok=True)
     path = os.path.join(S.TMP, 'e52-peso.png')
-    print(f'PESO hoy: decor.png, {os.path.getsize(os.path.join(SM.ART, "decor.png"))} bytes')
+    print(f'PESO hoy: decor.png, {os.path.getsize(os.path.join(SM.PILOT, "decor.png"))} bytes')
 
     def frames(kind, names, h=B):
         out = []
@@ -603,13 +596,11 @@ def weights():
             v = raw(kind, n, h)
             out.append(pack.Frame(f'img.decor.{kind}.{n}', v['origin'], v['color'], None, v['shadow']))
         return out
-    stumps, field = frames('stump', (0, 1)), frames('meadow', D.MEADOW)
-    big, small = frames('rock', [n for n in D.ROCKS if 'G' in n]), frames('rock', [n for n in D.ROCKS if 'G' not in n])
+    stumps, field = frames('stump', (0, 1)), frames('meadow', M.MEADOW)
+    stone = frames('rock', K.ROCKS)
     for tag, h in (('B', B), ('C', C)):
-        trees = frames('tree', D.TREES, h)
-        four = [f for f in trees if f.name.split('.')[-1] in ('roble', 'encina', 'pinonero', 'abeto')]
-        for text, some in (('4 árboles y 2 tocones', four + stumps), ('6 árboles y 2 tocones', trees + stumps), ('+ 11 adornos del prado', trees + stumps + field),
-                           ('+ 4 rocas y picos chicos', trees + stumps + field + small), ('+ 4 rocas y peñascos grandes', trees + stumps + field + small + big)):
+        trees = frames('tree', T.TREES, h)
+        for text, some in (('6 árboles y 2 tocones', trees + stumps), ('+ 11 adornos del prado', trees + stumps + field), ('+ rocas, cascotes y peñascos', trees + stumps + field + stone)):
             atlas, meta = pack.pack(some, 'peso.png')
             pack.write_png_indexed(path, *pack.quantize(atlas))
             print(f'PESO {tag} {text}: {meta["width"]}x{meta["height"]}, {os.path.getsize(path)} bytes con paleta')

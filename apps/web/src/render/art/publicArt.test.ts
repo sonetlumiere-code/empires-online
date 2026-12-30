@@ -143,6 +143,24 @@ describe('los atlas de imagen del repo (RN-LOOK-013)', () => {
     }
   });
 
+  it('RN-LOOK-029, RN-LOOK-031: un árbol es más alto que una unidad y no más que el centro urbano; un adorno del prado no pasa de media unidad', () => {
+    const top = (file: string, name: string): number => {
+      const p = parseAtlas(read(file));
+      const f = p.ok ? p.value.frames.get(name) : undefined;
+      if (!p.ok || !f) throw new Error(`falta ${name} en ${file}`);
+      return f.ay / p.value.resolution;
+    };
+    const unit = top('villager.json', 'img.unit.VILLAGER.s.idle.0');
+    const city = top('city.json', 'img.building.city.ok');
+    for (const name of IMAGE_KINDS.get('decor.tree') ?? []) {
+      expect(top('decor.json', name), name).toBeGreaterThan(unit);
+      expect(top('decor.json', name), name).toBeLessThan(city);
+    }
+    for (const name of IMAGE_KINDS.get('decor.meadow') ?? []) expect(top('decor.json', name), name).toBeLessThanOrEqual(unit / 2);
+    for (const name of IMAGE_KINDS.get('decor.peak') ?? []) expect(top('decor.json', name), name).toBeGreaterThan(unit);
+    for (const kind of ['decor.rock', 'decor.rubble']) for (const name of IMAGE_KINDS.get(kind) ?? []) expect(top('decor.json', name), name).toBeLessThan(unit);
+  });
+
   it('RN-LOOK-024, ADR-056 §4: las ocho texturas del suelo, cada una en su WebP con pérdida de 512 × 512 y con su procedencia', () => {
     if (!index.ok) return;
     expect(index.value.ground.map((g) => g.kind).sort()).toEqual([...GROUND_KINDS].sort());

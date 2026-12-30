@@ -1,8 +1,8 @@
 """Las muestras de los edificios v2: maquetas de la ciudad a cinco tamaños y una hoja de detalle.
 
 Se componen como lo hace el cliente: suelo, sombras juntas al 35 %, y encima cada imagen con su
-máscara teñida, de atrás adelante. Los aldeanos y los árboles salen de los atlas del piloto, que
-sólo se leen. Todo va a tools/art/out/samples/.
+máscara teñida, de atrás adelante. Los aldeanos salen de los atlas del juego y los árboles, de los
+del piloto (`pilot/`), que sólo se leen. Todo va a tools/art/out/samples/.
 """
 import json
 import math
@@ -19,6 +19,7 @@ from models import town
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out', 'samples')
 ART = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'apps', 'web', 'public', 'art')
+PILOT = os.path.join(HERE, 'pilot')  # los adornos de E47, con los que se decidieron las muestras hasta E52
 BLUE = pack.TEAM['blue']
 GRASSES = ['#70884a', '#6d8548', '#72894b', '#6b8347']  # PALETTE.grass, con menos contraste
 
@@ -72,10 +73,11 @@ _atlases = {}
 
 
 def pilot(atlas, name, mirror=False):
-    """Un fotograma de los atlas del piloto."""
+    """Un fotograma de los atlas publicados; los adornos (`decor`), de los del piloto."""
     if atlas not in _atlases:
-        with open(os.path.join(ART, atlas + '.json')) as fh:
-            _atlases[atlas] = (_load(os.path.join(ART, atlas + '.png')), json.load(fh)['frames'])
+        folder = PILOT if atlas == 'decor' else ART
+        with open(os.path.join(folder, atlas + '.json')) as fh:
+            _atlases[atlas] = (_load(os.path.join(folder, atlas + '.png')), json.load(fh)['frames'])
     a, frames = _atlases[atlas]
     e = frames[name]
 

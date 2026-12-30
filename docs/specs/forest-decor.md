@@ -195,6 +195,23 @@ De la primera entrega (los árboles, el orden y la silueta):
 - **Lo que no se probó con tests:** el filtro de color de la silueta y el orden real en pantalla; se miraron en el
   navegador (milestones §E52).
 
+De la segunda entrega (el prado, la colina, la montaña y la sombra):
+
+- **El atlas** `decor` gana `img.decor.meadow.0` a `.10` (mata, matas bajas, hierba seca, amapolas, botón de oro,
+  margaritas, lavanda, lentisco, jara, piedra y guijarros; el más alto, 0,39 tiles), `img.decor.rock.0` y `.1` (medio
+  tile), `img.decor.rubble.0` y `.1` y `img.decor.peak.0` y `.1` (1,6 y 1,47 tiles): 99 KB en total. Los árboles no
+  cambian de modelo, pero al compartir la paleta con lo nuevo cambian algunos de sus píxeles, sin que se note.
+- **El prado:** los corros miden unos cinco tiles y ocupan en torno a una cuarta parte del prado; dentro, seis de cada
+  diez tiles llevan una pieza o dos, y fuera, casi ninguno. Cada corro es de una clase: flores entre matas, matorral o
+  pedregal. Sin su imagen un adorno del prado no se pinta: no tiene dibujo por código.
+- **La colina:** una roca por tile, y dos en uno de cada cuatro: dos en todos hacían de la colina un pedregal que
+  tapaba su suelo. Por debajo de lo que queda, cascotes, como antes.
+- **La montaña:** un peñasco por tile, de los dos al azar. Son más anchos que su tile para fundirse en sierra, así que
+  el de un tile tapa parte de la unidad del tile vecino de detrás: cuenta como un árbol para la silueta. Con dos
+  variantes, una sierra grande repite.
+- **La sombra** al 45 % vale para la capa de sombras de las imágenes; las sombras pintadas por código siguen al 34 %.
+- **Sin comprobar en el navegador:** la colina y la montaña con sus imágenes (milestones §E52).
+
 ## 10. Decisiones de producto (2026-12-30)
 
 La persona usuaria vio las muestras (`tools/art/out/samples-e52/`, fuera del repo; las genera

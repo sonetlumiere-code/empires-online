@@ -163,10 +163,10 @@ interface Corpse {
 }
 
 /**
- * La opacidad de la capa de sombras de las imágenes, puesta una vez en la capa (§4.5): la de
- * las sombras pintadas por código (`PALETTE.shadow`).
+ * La opacidad de la capa de sombras de las imágenes, puesta una vez en la capa (§4.5). Desde
+ * SPEC-FOREST-DECOR (Q6) es algo mayor que la de las sombras pintadas por código (`PALETTE.shadow`).
  */
-const SHADOW_ALPHA = 0.34;
+const SHADOW_ALPHA = 0.45;
 /** La silueta de una unidad tapada (SPEC-FOREST-DECOR Q7): el color de su dueño, clareado para que se lea sobre el verde, y su opacidad. */
 const GHOST_OWN = [0.5, 0.76, 1] as const;
 const GHOST_OTHER = [1, 0.5, 0.42] as const;
@@ -820,16 +820,19 @@ export class IsoScene {
     this.syncGhost(entry);
   }
 
-  /** El pie del árbol en pie de un tile, si lo hay: el que pinta `decorOf`. */
+  /** El pie de lo que tapa en un tile, si lo hay: el árbol en pie que pinta `decorOf`, o el peñasco de una montaña con imagen. */
   private readonly treeAt = (x: number, y: number): Point | null => {
-    if (this.groundAt(x, y) !== 'forest' || this.urban.has(tileKeyOf(x, y))) return null;
-    const tree = decorOf('forest', x, y, this.remaining.get(tileKeyOf(x, y)) ?? FULL).find((d) => d.name.startsWith('decor.tree.'));
+    const ground = this.groundAt(x, y);
+    if (ground === 'mountain' && this.images?.catalog.uses(decorKind('peak'))) return worldToIso(x, y);
+    if (ground !== 'forest' || this.urban.has(tileKeyOf(x, y))) return null;
+    const tree = decorOf('forest', x, y, this.remaining.get(tileKeyOf(x, y)) ?? FULL).find((d) => d.name?.startsWith('decor.tree.'));
     return tree ? { x: tree.x, y: tree.y } : null;
   };
 
   /** RN-LOOK-033: mira si un árbol tapa el cuerpo de la unidad en `pos` y pone o quita su silueta. */
   private hideBehindTrees(entry: UnitEntry, pos: Point): void {
-    entry.hidden = hiddenByTree(pos, this.treeAt, this.decorUsesImages() ? IMAGE_TREE_COVER : CODE_TREE_COVER);
+    const tall = this.images?.catalog.uses(decorKind('tree')) ?? false;
+    entry.hidden = hiddenByTree(pos, this.treeAt, tall ? IMAGE_TREE_COVER : CODE_TREE_COVER);
     this.syncGhost(entry);
   }
 
@@ -1130,7 +1133,7 @@ export class IsoScene {
       chunk,
       chunkSize,
       sheets,
-      (p) => images?.decor(p.img) ?? { sheet: CODE_SHEET, frame: planFrame(plan, p.name), shadow: null },
+      (p) => images?.decor(p.img) ?? (p.name === null ? null : { sheet: CODE_SHEET, frame: planFrame(plan, p.name), shadow: null }),
       (x, y) => this.remaining.get(tileKeyOf(x, y)) ?? FULL,
       (x, y) => this.urban.has(tileKeyOf(x, y)),
     );

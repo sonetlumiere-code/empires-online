@@ -4404,5 +4404,14 @@ bosque junto a una ciudad (Q9) y la medida de los fps.
    del bosque con su silueta; sin errores en la consola. **Sin comprobar en el navegador:** un tile a medio talar y uno
    agotado, una unidad propia tapada (silueta azul), una unidad entrando y saliendo del bosque, un árbol delante de una
    muralla, los otros pasos de zoom, el bosque con las imágenes apagadas y los fps.
-3. **PENDIENTE** — Segunda entrega: los adornos del prado, las rocas y los peñascos, y la sombra al 45 %.
-4. **PENDIENTE** — Docs (spec §9.1, `frontend.md`), `pnpm run verify:full` y la prueba en vivo.
+3. **HECHO (2026-12-30)** — Segunda entrega: el atlas `decor` completo (25 fotogramas, 99 KB: once adornos del prado,
+   dos rocas, dos cascotes y dos peñascos, en `tools/art/models/meadow.py` y `rocks.py`), los adornos del prado por
+   corros (`meadowOf`), una roca por tile de colina (dos en uno de cada cuatro) y un peñasco por tile de montaña, y la
+   capa de sombras al 45 %. Visto en el navegador a zoom 1, con `?arte=imagen` y el panel a la vista: corros de flores,
+   de matorral y de piedras en el prado alrededor de una ciudad propia, con claros entre ellos, ninguno en el camino ni
+   en el bloque, y las sombras más marcadas. **Sin comprobar en el navegador:** la colina con sus rocas y sus cascotes y
+   la sierra de peñascos (no hay ninguna cerca de las ciudades de prueba), una unidad junto a un peñasco, los otros
+   pasos de zoom y los fps.
+4. **HECHO (2026-12-30)** — Docs (spec §9.1, `frontend.md`, `tools/art/README.md`) y `pnpm run verify:full` entera tras
+   cada entrega. La prueba en vivo es la de los entregables 2 y 3. **Pendiente:** ver en el juego si el bosque pegado a
+   una ciudad molesta (Q9), la medida de los fps y, tras fusionar y ver la CI en verde, pasar la spec a `Implemented`.

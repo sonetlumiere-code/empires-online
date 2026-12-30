@@ -7,6 +7,7 @@ import type { ChunkTerrain } from '../../state/world';
 import type { Frame, Layout } from './atlas';
 import { VARIANTS, decorName, terrainName, type DecorArt, type TerrainArt } from './catalog';
 import { imageDecorName } from './imageNames';
+import { fbm, valueNoise } from './noise';
 import { waveName } from './units';
 
 export interface MeshData {
@@ -25,7 +26,7 @@ export function tileHash(x: number, y: number, salt = 0): number {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
-/** Árboles de un tile lleno (SPEC-FOREST-DECOR Q3), y rocas de una colina llena. */
+/** Árboles de un tile lleno (SPEC-FOREST-DECOR Q3), y las rocas que como mucho lleva una colina llena. */
 export const TREES_PER_TILE = 1;
 export const ROCKS_PER_TILE = 2;
 const CAPACITY = 100;
@@ -45,8 +46,8 @@ const CODE_TREE: readonly number[] = [0, 1, 0, 2, 3, 2];
 export const isConifer = (species: number): boolean => species >= LEAFY_SPECIES;
 
 export interface Placed {
-  /** El nombre del dibujo por código. */
-  readonly name: string;
+  /** El nombre del dibujo por código; `null` si sólo existe con imagen (los adornos del prado). */
+  readonly name: string | null;
   /** El nombre de su imagen, si su clase tiene: con ella se pinta si ha llegado (RN-LOOK-007). */
   readonly img: string | null;
   readonly x: number;
@@ -101,11 +102,50 @@ function forestOf(x: number, y: number, remaining: number): Placed[] {
   return out.sort((a, b) => a.y - b.y || a.x - b.x);
 }
 
+/** Los adornos del prado (SPEC-FOREST-DECOR Q4), por lo que son: hierbas, flores, arbustos y piedras. */
+const MEADOW_SETS: readonly (readonly number[])[] = [
+  [0, 1, 3, 4, 5, 0, 1], // un corro de flores entre matas
+  [7, 8, 6, 0, 2], // matorral: lentisco, jara y lavanda
+  [9, 10, 2, 1], // un pedregal con hierba seca
+];
+/** El lado de un corro, en tiles, y cuánta parte del prado ocupan. */
+export const MEADOW_PATCH = 5;
+const MEADOW_PATCH_ABOVE = 0.63;
+/** Dentro de un corro, la parte de los tiles que lleva algo; fuera, casi ninguno. */
+const MEADOW_IN = 0.6;
+const MEADOW_OUT = 0.025;
+
+/**
+ * Los adornos del prado en un tile (RN-LOOK-031): salen de sus coordenadas, van en corros con
+ * claros y cada corro es de una clase. No tienen dibujo por código: sin su imagen no se pintan.
+ */
+function meadowOf(x: number, y: number): Placed[] {
+  const inPatch = fbm(x, y, MEADOW_PATCH, 41, 2) > MEADOW_PATCH_ABOVE;
+  const h = tileHash(x, y, 40);
+  if ((h % 1000) / 1000 >= (inPatch ? MEADOW_IN : MEADOW_OUT)) return [];
+  // La clase del corro cambia despacio: los vecinos comparten la suya.
+  const set = MEADOW_SETS[Math.floor(valueNoise(x, y, MEADOW_PATCH * 2, 43) * MEADOW_SETS.length) % MEADOW_SETS.length] as readonly number[];
+  const at = worldToIso(x, y);
+  const n = inPatch && (h >>> 10) % 3 === 0 ? 2 : 1;
+  const out: Placed[] = [];
+  for (let i = 0; i < n; i++) {
+    const k = tileHash(x, y, 44 + i);
+    // Repartidos por el rombo del tile, sin salirse: dentro de su mitad en cada eje.
+    const u = ((k >>> 4) % 100) / 100 - 0.5;
+    const v = ((k >>> 12) % 100) / 100 - 0.5;
+    out.push({ name: null, img: imageDecorName('meadow', set[k % set.length] as number), x: at.x + (u - v) * 28, y: at.y + (u + v) * 14 });
+  }
+  return out.sort((a, b) => a.y - b.y || a.x - b.x);
+}
+
 /** Los adornos de un tile, de detrás a delante. */
 export function decorOf(terrain: TerrainArt, x: number, y: number, remaining: number): Placed[] {
   if (terrain === 'forest') return forestOf(x, y, remaining);
-  const spec: Partial<Record<TerrainArt, { kind: DecorArt; gone: DecorArt | null; n: number }>> = {
-    hill: { kind: 'rock', gone: 'rubble', n: ROCKS_PER_TILE },
+  if (terrain === 'grass') return meadowOf(x, y);
+  // Menos piezas y mayores (SPEC-FOREST-DECOR Q5): una o dos rocas por tile de colina, y un peñasco por tile de montaña.
+  const spec: Partial<Record<TerrainArt, { kind: 'rock' | 'peak'; gone: 'rubble' | null; n: number }>> = {
+    // Casi siempre una: dos en cada tile hacen de la colina un pedregal que tapa su suelo.
+    hill: { kind: 'rock', gone: 'rubble', n: tileHash(x, y, 30) % 4 === 0 ? ROCKS_PER_TILE : 1 },
     mountain: { kind: 'peak', gone: null, n: 1 },
   };
   const s = spec[terrain];
@@ -118,7 +158,7 @@ export function decorOf(terrain: TerrainArt, x: number, y: number, remaining: nu
     if (kind === null) continue;
     const h = tileHash(x, y, i);
     const [sx, sy] = s.n === 1 ? [0, 0] : (SPOTS[i] as readonly [number, number]);
-    out.push({ name: decorName(kind, h % VARIANTS), img: null, x: at.x + sx + ((h >>> 4) % 17) - 8, y: at.y + sy + ((h >>> 9) % 9) - 4 });
+    out.push({ name: decorName(kind, h % VARIANTS), img: imageDecorName(kind, h % 2), x: at.x + sx + ((h >>> 4) % 17) - 8, y: at.y + sy + ((h >>> 9) % 9) - 4 });
   }
   return out.sort((a, b) => a.y - b.y || a.x - b.x);
 }
@@ -220,7 +260,8 @@ export interface DecorRows {
 /** El orden de dibujo de la fila de adornos de una diagonal: detrás de la unidad de su mismo tile. */
 export const decorDepth = (diagonal: number): number => diagonal + 0.25;
 
-type DecorPicker = (p: Placed) => DecorPick;
+/** De dónde sale un adorno; `null` si no hay con qué pintarlo (uno del prado sin su imagen). */
+type DecorPicker = (p: Placed) => DecorPick | null;
 
 function buildDecor(
   chunk: ChunkTerrain,
@@ -253,6 +294,7 @@ function buildDecor(
       if (isClear(x, y)) continue;
       for (const p of decorOf(kind, x, y, remainingAt(x, y))) {
         const got = pick(p);
+        if (!got) continue;
         const scale = (sheets.get(got.sheet) as Sheet | undefined)?.scale ?? 1;
         const key = rowOf(x, y);
         let row = rows.get(key);
@@ -313,7 +355,7 @@ export function decorMesh(
   isClear: (x: number, y: number) => boolean = () => false,
 ): MeshData | null {
   const sheets = new Map([[CODE_SHEET, { width: plan.width, height: plan.height, scale: 1 }]]);
-  const m = decorMeshes(chunk, chunkSize, sheets, (p) => ({ sheet: CODE_SHEET, frame: planFrame(plan, p.name), shadow: null }), remainingAt, isClear);
+  const m = decorMeshes(chunk, chunkSize, sheets, (p) => (p.name === null ? null : { sheet: CODE_SHEET, frame: planFrame(plan, p.name), shadow: null }), remainingAt, isClear);
   return m.bodies.get(CODE_SHEET) ?? null;
 }
 

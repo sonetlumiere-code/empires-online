@@ -206,7 +206,7 @@ describe('qué queda en un tile', () => {
 
   it('el bosque tiene árboles y, al talarlo, tocones; la colina, rocas y cascotes; el monte, su pico', () => {
     const kinds = (t: 'forest' | 'hill' | 'mountain' | 'grass' | 'water' | 'road', r: number) =>
-      decorOf(t, 5, 9, r).map((d) => d.name.split('.')[1]).sort();
+      decorOf(t, 5, 9, r).map((d) => (d.name ?? d.img ?? '').replace('img.', '').split('.')[1]).sort();
     expect(kinds('forest', 100)).toEqual(new Array(TREES_PER_TILE).fill('tree'));
     // RN-LOOK-030: un árbol mientras queda madera; por debajo de la mitad, además un tocón; agotado, sólo tocones.
     expect(TREES_PER_TILE).toBe(1);
@@ -214,15 +214,19 @@ describe('qué queda en un tile', () => {
     expect(kinds('forest', FELLING_BELOW - 1)).toEqual(['stump', 'tree']);
     expect(kinds('forest', 1)).toEqual(['stump', 'tree']);
     expect(kinds('forest', 0)).toEqual(new Array(STUMPS_WHEN_GONE).fill('stump'));
-    expect(kinds('hill', 100)).toEqual(new Array(ROCKS_PER_TILE).fill('rock'));
-    expect(kinds('hill', 0)).toEqual(new Array(ROCKS_PER_TILE).fill('rubble'));
+    // SPEC-FOREST-DECOR Q5: una o dos rocas por tile de colina; agotada, sus cascotes.
+    const rocks = kinds('hill', 100);
+    expect(rocks.length).toBeGreaterThanOrEqual(1);
+    expect(rocks.length).toBeLessThanOrEqual(ROCKS_PER_TILE);
+    expect(new Set(rocks)).toEqual(new Set(['rock']));
+    expect(kinds('hill', 0)).toEqual(new Array(rocks.length).fill('rubble'));
     expect(kinds('mountain', 0)).toEqual(['peak']);
-    for (const t of ['grass', 'water', 'road'] as const) expect(kinds(t, 100)).toEqual([]);
+    for (const t of ['water', 'road'] as const) expect(kinds(t, 100)).toEqual([]);
   });
 
   it('RN-LOOK-002: el mismo tile, los mismos adornos en el mismo sitio; talar no mueve a los que quedan', () => {
     expect(decorOf('forest', 5, 9, 100)).toEqual(decorOf('forest', 5, 9, 100));
-    const tree = (r: number) => decorOf('forest', 5, 9, r).filter((d) => d.name.startsWith('decor.tree.')).map((d) => `${d.name}@${d.x},${d.y}`);
+    const tree = (r: number) => decorOf('forest', 5, 9, r).filter((d) => d.name?.startsWith('decor.tree.')).map((d) => `${d.name}@${d.x},${d.y}`);
     expect(tree(34)).toEqual(tree(100));
     const all = new Set<number>();
     for (let x = 0; x < 20; x++) for (let y = 0; y < 20; y++) all.add(tileHash(x, y) % VARIANTS);
@@ -274,10 +278,10 @@ describe('la malla de un chunk', () => {
     const m = decorMesh(chunk(tiles), size, plan, () => 100)!;
     expect(m.indices).toHaveLength(2 * TREES_PER_TILE * 6);
     const d = decorOf('forest', 0, 0, 100)[0]!;
-    const f = plan.frames.get(d.name)!;
+    const f = plan.frames.get(d.name!)!;
     expect([...m.positions.slice(0, 8)]).toEqual([d.x - f.ax, d.y - f.ay, d.x - f.ax + f.w, d.y - f.ay, d.x - f.ax + f.w, d.y - f.ay + f.h, d.x - f.ax, d.y - f.ay + f.h]);
     const last = decorOf('forest', 3, 3, 100)[TREES_PER_TILE - 1]!;
-    const g = plan.frames.get(last.name)!;
+    const g = plan.frames.get(last.name!)!;
     expect(m.positions[m.positions.length - 1]).toBe(last.y - g.ay + g.h);
   });
 
@@ -304,19 +308,69 @@ describe('la malla de un chunk', () => {
         const [tree] = decorOf('forest', x, y, 100);
         expect(tree!.img).toBe(`img.decor.tree.${species}`);
         // Sin imágenes, una frondosa se pinta con un frondoso por código y una conífera con un pino.
-        expect(Number(tree!.name.split('.')[2]) >= 2).toBe(isConifer(species));
-        expect(CATALOG.has(tree!.name)).toBe(true);
+        expect(Number(tree!.name!.split('.')[2]) >= 2).toBe(isConifer(species));
+        expect(CATALOG.has(tree!.name!)).toBe(true);
         const stump = decorOf('forest', x, y, 0)[0]!;
         expect(stump.img).toBe(`img.decor.stump.${isConifer(species) ? 1 : 0}`);
-        expect(CATALOG.has(stump.name)).toBe(true);
+        expect(CATALOG.has(stump.name!)).toBe(true);
       }
     }
     expect([...seen].sort()).toEqual([0, 1, 2, 3, 4, 5]);
     expect(TREE_SPECIES).toBe(6);
     expect([0, 1, 2, 3, 4, 5].map(isConifer)).toEqual([false, false, false, true, true, true]);
     // Las rocas y los picos siguen sin imagen.
-    expect(decorOf('hill', 3, 3, 100).every((d) => d.img === null)).toBe(true);
-    expect(decorOf('mountain', 3, 3, 100).every((d) => d.img === null)).toBe(true);
+    // Las rocas, los cascotes y el peñasco tienen su imagen y su dibujo por código (Q5).
+    for (let x = 0; x < 30; x++) {
+      for (let y = 0; y < 30; y++) {
+        for (const d of decorOf('hill', x, y, 100)) expect(d.img).toMatch(/^img\.decor\.rock\.[01]$/);
+        for (const d of decorOf('hill', x, y, 0)) expect(d.img).toMatch(/^img\.decor\.rubble\.[01]$/);
+        const peaks = decorOf('mountain', x, y, 100);
+        expect(peaks).toHaveLength(1);
+        expect(peaks[0]!.img).toMatch(/^img\.decor\.peak\.[01]$/);
+        for (const d of [...decorOf('hill', x, y, 100), ...decorOf('hill', x, y, 0), ...peaks]) expect(CATALOG.has(d.name!)).toBe(true);
+      }
+    }
+  });
+
+  it('RN-LOOK-031: los adornos del prado salen de las coordenadas, van en corros con claros y sólo existen con imagen', () => {
+    const n = 120;
+    let pieces = 0;
+    let tiles = 0;
+    let alone = 0;
+    const used = new Set<string>();
+    for (let x = 0; x < n; x++) {
+      for (let y = 0; y < n; y++) {
+        const ds = decorOf('grass', x, y, 100);
+        expect(ds).toEqual(decorOf('grass', x, y, 0)); // no dependen de lo que queda: el prado no es un recurso
+        if (ds.length === 0) continue;
+        tiles++;
+        pieces += ds.length;
+        const c = worldToIso(x, y);
+        for (const d of ds) {
+          expect(d.name).toBeNull();
+          expect(d.img).toMatch(/^img\.decor\.meadow\.(\d|10)$/);
+          used.add(d.img!);
+          // Dentro del rombo de su tile.
+          expect(Math.abs(d.x - c.x) / 32 + Math.abs(d.y - c.y) / 16).toBeLessThanOrEqual(1);
+        }
+        const neighbours = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => decorOf('grass', x + dx!, y + dy!, 100).length > 0).length;
+        if (neighbours === 0) alone++;
+      }
+    }
+    // Escasos: de media, entre una pieza cada diez tiles y una cada dos.
+    expect(pieces / (n * n)).toBeGreaterThan(0.1);
+    expect(pieces / (n * n)).toBeLessThan(0.5);
+    // En corros: la mayoría de los tiles con adorno tiene otro al lado, y la mayor parte del prado va vacía.
+    expect(alone / tiles).toBeLessThan(0.4);
+    expect(tiles / (n * n)).toBeLessThan(0.4);
+    expect(used.size).toBe(11);
+    // Sólo en la hierba: ni en el camino ni en el agua.
+    expect(decorOf('road', 3, 3, 100)).toEqual([]);
+    expect(decorOf('water', 3, 3, 100)).toEqual([]);
+  });
+
+  it('sin su imagen, un adorno del prado no se pinta: la malla por código no lo lleva, y la zona urbana tampoco', () => {
+    expect(decorMesh(chunk(flat(0)), size, plan, () => 100)).toBeNull();
   });
 
   it('cada rodal tiene una especie dominante: casi todos los vecinos son de la misma, con alguno suelto', () => {
@@ -329,7 +383,7 @@ describe('la malla de un chunk', () => {
   });
 
   it('los árboles van por rodales: casi todos los vecinos son de la misma clase, y hay de las dos', () => {
-    const pine = (x: number, y: number) => Number(decorOf('forest', x, y, 100)[0]!.name.split('.')[2]) >= 2;
+    const pine = (x: number, y: number) => Number(decorOf('forest', x, y, 100)[0]!.name!.split('.')[2]) >= 2;
     let same = 0;
     let pines = 0;
     const n = 60;

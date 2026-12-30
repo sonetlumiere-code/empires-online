@@ -1388,7 +1388,9 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 > clase está completa. `occlusion.ts` (puro) decide si un árbol tapa el cuerpo de una unidad (`hiddenByTree`), y la
 > escena pinta entonces su silueta: el mismo dibujo en `ghostLayers`, dos capas encima de `entityLayer` (propia y
 > ajena), cada una con un `ColorMatrixFilter` que lo deja en un solo color. Se vuelve a mirar cuando la unidad se mueve
-> y cuando cambian los árboles (`ghostDirty`).
+> y cuando cambian los árboles (`ghostDirty`). Los adornos del prado (`meadowOf`) salen de las coordenadas, en corros, y
+> sólo existen con imagen (`Placed.name` es `null`); las rocas, los cascotes y el peñasco tienen imagen y dibujo por
+> código. La capa de sombras de las imágenes va al 45 %.
 >
 > **El suelo continuo (2026-12-29, [SPEC-GROUND](../specs/ground.md), [ADR-056](../decisions/ADR-056-ground-layers-and-textures.md), E51).**
 > El suelo de un chunk ya no es una malla de rombos recortados del atlas: son capas de malla, una por textura
