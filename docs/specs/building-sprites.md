@@ -172,6 +172,7 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
   cliente.
 - **El peso:** el castillo, 173 KB; el taller, 138 KB; la muralla, 1,02 MB; el centro urbano, el mercado y la casa bajan
   de 1,19 MB a 0,37 MB. Todo el arte de imagen, 5,4 MB (tope 12), y la descarga con una ciudad propia, 3,5 MB (tope 4).
+  **Precisión (2026-12-30).** Con [SPEC-BUILDING-VARIANTS](building-variants.md), 6,3 MB y 4,28 MB (tope 5).
   Con la paleta no se ven bandas en la piedra, la teja ni el enlucido; el borde de tierra queda algo granulado al
   ampliarlo a × 3 y algún dorado vira a cobrizo.
 - **El castillo se separa de la muralla** con una piedra parda y más oscura, el chapitel de pizarra, un recinto más bajo
@@ -183,7 +184,8 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
   en un corte que sólo tapa la otra: por eso nunca se pinta una sin la otra.
 - **El punto de la enseña** va en todos los estados del centro urbano, el mercado, el castillo, el taller y la mitad del
   frente de la muralla, también en obras y en ruinas, donde cuelga de un palo clavado en la obra o entre los escombros.
-  La casa no lo lleva: es simétrica y su enseña va sobre la cumbrera, con el asta del cliente.
+  La casa no lo lleva: es simétrica y su enseña va sobre la cumbrera, con el asta del cliente. **Precisión (2026-12-30).** Las tres casas
+  nuevas de [SPEC-BUILDING-VARIANTS](building-variants.md) sí lo llevan.
 - **Lo flojo:** las ruinas del taller son lo más confuso a tamaño de pantalla; las enseñas colgadas del castillo quedan
   en su cara de sombra, oscuras en rojo; en obras ningún edificio lleva más color del dueño que su enseña; la enseña de
   la muralla queda baja, sobre la fachada de la casa de detrás; y el centro urbano tapa media figura de lo que haya en

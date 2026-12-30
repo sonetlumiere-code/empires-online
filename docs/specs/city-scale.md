@@ -273,6 +273,8 @@ Ningún evento ni mensaje nuevo. La precisión de `x, y` (§4.7) se anota en
 - **El centro urbano se encogió un 10 %** respecto a la maqueta: sus gradas se salían del 3 × 3. El script mide ahora lo que
   toca el suelo y avisa si se sale de la huella.
 - **El mercado** lleva cubierta de tablilla y un pabellón de lona, para no confundirse con la casa.
+- **Precisión (2026-12-30).** La casa deja de ser una sola: desde [SPEC-BUILDING-VARIANTS](building-variants.md) un hueco lleva una de
+  cuatro, y la de siempre puede ir girada.
 - **La enseña del dueño** (`RN-LOOK-004`) se pinta por código sobre lo más alto de cada imagen. El centro urbano y el
   mercado ya traen un mástil ahí: se ven dos banderas. **Precisión (2026-12-25).**
   [SPEC-BUILDING-SPRITES](building-sprites.md) (Q4) deja una sola: los modelos pierden el paño y la enseña va en la punta
