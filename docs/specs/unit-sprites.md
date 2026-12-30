@@ -7,7 +7,7 @@ pintarlas.
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-UNIT-SPRITES` |
-| Estado | Accepted (2026-12-25). Propuesta en `Draft` el mismo día; la persona usuaria vio las muestras y aceptó las ocho recomendaciones de §10. |
+| Estado | Implemented (2026-12-29). Propuesta en `Draft` el 2026-12-25; la persona usuaria vio las muestras y aceptó las ocho recomendaciones de §10 ese día; en `main` desde la fusión `0edb183`, con la CI en verde. Falta la medida de los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10, de la que depende encender las imágenes para todos, y lo anotado como sin comprobar en el navegador (milestones §E49). |
 | Milestone | E49 Las unidades con imágenes |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [world-sprites.md](world-sprites.md), [city-scale.md](city-scale.md) (la escala de los edificios), [world-look.md](world-look.md) |

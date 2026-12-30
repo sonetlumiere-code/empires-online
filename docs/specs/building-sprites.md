@@ -6,7 +6,7 @@ juego de modelos de la casa, el mercado y el centro urbano, y cada edificio llev
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-BUILDING-SPRITES` |
-| Estado | Accepted (2026-12-25). Propuesta en `Draft` el mismo día; la persona usuaria vio las muestras y aceptó las ocho recomendaciones de §10. |
+| Estado | Implemented (2026-12-29). Propuesta en `Draft` el 2026-12-25; la persona usuaria vio las muestras y aceptó las ocho recomendaciones de §10 ese día; en `main` desde la fusión `694c428`, con la CI en verde. Falta la medida de los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10, de la que depende encender las imágenes para todos, y lo anotado como sin comprobar en el navegador (milestones §E50). |
 | Milestone | E50 Los edificios que faltan |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [city-scale.md](city-scale.md) (los huecos y los tres primeros edificios), [world-sprites.md](world-sprites.md), [unit-sprites.md](unit-sprites.md) (los topes de peso y la paleta) |

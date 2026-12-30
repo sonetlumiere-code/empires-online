@@ -134,8 +134,8 @@ Una violación de invariante es un bug de severidad máxima, no una discusión d
 ### 2.8 `decisions/` — Registro de decisiones (ADR)
 
 Un ADR es inmutable: no se edita, se supersede. Los títulos autorizados viven en el índice de la carpeta;
-si esta tabla y ese índice difieren, manda [decisions/README.md](decisions/README.md). Son cincuenta y cinco, del 001
-al 055, y el nombre de fichero es siempre `ADR-NNN-slug-en-ingles.md`. No hay ADR para el monorepo pnpm,
+si esta tabla y ese índice difieren, manda [decisions/README.md](decisions/README.md). Son cincuenta y seis, del 001
+al 056, y el nombre de fichero es siempre `ADR-NNN-slug-en-ingles.md`. No hay ADR para el monorepo pnpm,
 para el determinismo con `Clock`/`RandomSource`, para el *interest management* por chunk ni para la
 elección de A\*: son decisiones del canon y de `architecture/`, no del registro.
 
@@ -488,6 +488,14 @@ Matices que conviene no maquillar:
   `Accepted`: el terreno, los edificios y las unidades tienen dibujo propio y animaciones, hechos por código en el cliente
   (estilo B, elegido por la persona usuaria). Faltan la medida de los fps y el repaso en el navegador. Sin ADR, migración
   ni cambios en el servidor.
+- **E47 a E51 están en `main`** desde las fusiones `44eeb28`, `3086ed2`, `0edb183`, `694c428` y `c4a4ec9`, con la CI en
+  verde, y sus specs en `Implemented`: [SPEC-WORLD-SPRITES](specs/world-sprites.md) (el catálogo pinta imágenes, con
+  [ADR-054](decisions/ADR-054-art-asset-pipeline.md)), [SPEC-CITY-SCALE](specs/city-scale.md) (el bloque de 7 × 7, con
+  [ADR-055](decisions/ADR-055-city-footprint-and-slots.md) y su migración), [SPEC-UNIT-SPRITES](specs/unit-sprites.md)
+  (las ocho unidades), [SPEC-BUILDING-SPRITES](specs/building-sprites.md) (el castillo, el taller y la muralla) y
+  [SPEC-GROUND](specs/ground.md) (el suelo continuo, con fronteras y orilla, con
+  [ADR-056](decisions/ADR-056-ground-layers-and-textures.md)). Las imágenes siguen tras `?arte=imagen`: falta medir los
+  fps para encenderlas para todos. El suelo continuo se ve ya sin ellas, con texturas por código.
 
 - **La identidad vive en `apps/web`** desde [ADR-018](decisions/ADR-018-identity-store-and-ticket-issuer.md): un
   almacén propio (base `empires_identity`), contraseñas con `scrypt`, una cookie de sesión y el ticket firmado en

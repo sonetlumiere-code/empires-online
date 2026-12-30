@@ -6,7 +6,7 @@ género, y un piloto de arte decide si esa manera de producirlas vale para todo 
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-WORLD-SPRITES` |
-| Estado | Accepted (2026-12-23). Propuesta en `Draft` el mismo día; la persona usuaria aceptó las siete recomendaciones de §10. |
+| Estado | Implemented (2026-12-29). Propuesta en `Draft` el 2026-12-23; la persona usuaria aceptó las siete recomendaciones de §10 ese día; en `main` desde la fusión `44eeb28`, con la CI en verde. Falta la medida de los fps de §4.10, de la que depende encender las imágenes para todos, y lo anotado como sin comprobar en el navegador (milestones §E47). |
 | Milestone | E47 Los sprites de imagen |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [world-look.md](world-look.md) |

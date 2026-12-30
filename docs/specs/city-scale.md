@@ -6,7 +6,7 @@ primeros edificios se estrenan con imágenes de un juego de modelos nuevo.
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-CITY-SCALE` |
-| Estado | Accepted (2026-12-24). Propuesta en `Draft` el mismo día; la persona usuaria vio las maquetas y aceptó las siete recomendaciones de §10. |
+| Estado | Implemented (2026-12-29). Propuesta en `Draft` el 2026-12-24; la persona usuaria vio las maquetas y aceptó las siete recomendaciones de §10 ese día; en `main` desde la fusión `3086ed2`, con la CI en verde. Falta la medida de los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10, de la que depende encender las imágenes para todos, y lo anotado como sin comprobar en el navegador (milestones §E48). |
 | Milestone | E48 La ciudad a escala |
 | Canon | §1.3 (el servidor es la única verdad), §10 (geometría rectangular), §12 (persistencia), §13 (protocolo), §19 (niveles de test) |
 | Depende de | [city.md](city.md), [economy-wood.md](economy-wood.md), [combat-pillage.md](combat-pillage.md), [combat-siege.md](combat-siege.md), [siege-engines.md](siege-engines.md), [castle-age.md](castle-age.md), [city-fall.md](city-fall.md), [bots-defense.md](bots-defense.md), [bots-assault.md](bots-assault.md), [world-sprites.md](world-sprites.md) |

@@ -7,7 +7,7 @@ sobre tierra pisada.
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-GROUND` |
-| Estado | Accepted (2026-12-29). Propuesta en `Draft` el mismo día; la persona usuaria vio las muestras y aceptó las nueve recomendaciones de §10. |
+| Estado | Implemented (2026-12-29). Propuesta en `Draft` el 2026-12-29; la persona usuaria vio las muestras y aceptó las nueve recomendaciones de §10 ese día; en `main` desde la fusión `c4a4ec9`, con la CI en verde. Falta la medida de los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10, de la que depende encender las imágenes para todos, y lo anotado como sin comprobar en el navegador (milestones §E51). |
 | Milestone | E51 El suelo continuo |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [world-look.md](world-look.md) (el terreno por código y `RN-LOOK-002`), [world-sprites.md](world-sprites.md) (el catálogo con dos fuentes, la procedencia y el interruptor), [unit-sprites.md](unit-sprites.md) (los topes de peso), [city-scale.md](city-scale.md) (el bloque de 7 × 7) |

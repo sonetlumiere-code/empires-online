@@ -4128,7 +4128,7 @@ entra** (spec §2): el servidor, el protocolo, la base, los bots, archivos de im
 
 ## E47 — Los sprites de imagen
 
-**Estado: EN CURSO (2026-12-23)**, en la rama `claude/slice-sprites-imagen`. Contrato:
+**Estado: HECHO (2026-12-29)**, en `main` desde la fusión `44eeb28`, con la CI en verde (los cinco jobs, sobre `c4a4ec9`); falta la medida de los fps. Abierto el 2026-12-23, en la rama `claude/slice-sprites-imagen`. Contrato:
 [SPEC-WORLD-SPRITES](../specs/world-sprites.md), propuesta y aceptada el 2026-12-23: la persona usuaria aceptó las siete
 decisiones con la recomendación del agente. Con [ADR-054](../decisions/ADR-054-art-asset-pipeline.md): sólo cambia el
 cliente web y nace la herramienta de arte. Sale de la auditoría de ese día sobre cómo acercar el juego a los RTS
@@ -4175,7 +4175,7 @@ protocolo, la base, los bots, el resto del arte, el suelo con imágenes, la inte
 
 ## E48 — La ciudad a escala
 
-**Estado: EN CURSO (2026-12-24)**, en la rama `claude/slice-edificios`, abierta sobre la de E47 (que sigue sin fusionar).
+**Estado: HECHO (2026-12-29)**, en `main` desde la fusión `3086ed2`, con la CI en verde (los cinco jobs, sobre `c4a4ec9`); falta la medida de los fps. Abierto el 2026-12-24, en la rama `claude/slice-edificios`, abierta sobre la de E47 (entonces sin fusionar).
 Contrato: [SPEC-CITY-SCALE](../specs/city-scale.md), propuesta y aceptada el 2026-12-24: la persona usuaria juzgó el piloto
 de E47 («los edificios aún no se parecen a los del género y deben ser más grandes»), vio cinco maquetas de tamaño y aceptó
 las siete decisiones con la recomendación del agente. Con [ADR-055](../decisions/ADR-055-city-footprint-and-slots.md) e
@@ -4218,7 +4218,7 @@ edificios nuevos, el resto del arte de edificios y la medida de los fps de E47.
 
 ## E49 — Las unidades con imágenes
 
-**Estado: EN CURSO (2026-12-25)**, en la rama `claude/slice-unidades-imagen`, abierta sobre la de E48 (que sigue sin
+**Estado: HECHO (2026-12-29)**, en `main` desde la fusión `0edb183`, con la CI en verde (los cinco jobs, sobre `c4a4ec9`); falta la medida de los fps. Abierto el 2026-12-25, en la rama `claude/slice-unidades-imagen`, abierta sobre la de E48 (entonces sin
 fusionar, como la de E47). Contrato: [SPEC-UNIT-SPRITES](../specs/unit-sprites.md), propuesta y aceptada el 2026-12-25: la
 persona usuaria pidió «un aldeano y unas unidades a la altura de los edificios», vio las muestras (tres variantes del
 aldeano, la infantería, los jinetes, las máquinas y las ocho unidades juntas en dos proporciones) y aceptó las ocho
@@ -4276,7 +4276,7 @@ resto del arte de edificios, el suelo, mirar al objetivo, los proyectiles y ence
 
 ## E50 — Los edificios que faltan
 
-**Estado: EN CURSO (2026-12-25)**, en la rama `claude/slice-edificios-imagen`, abierta sobre la de E49 (que sigue sin
+**Estado: HECHO (2026-12-29)**, en `main` desde la fusión `694c428`, con la CI en verde (los cinco jobs, sobre `c4a4ec9`); falta la medida de los fps. Abierto el 2026-12-25, en la rama `claude/slice-edificios-imagen`, abierta sobre la de E49 (entonces sin
 fusionar, como las de E47 y E48). Contrato: [SPEC-BUILDING-SPRITES](../specs/building-sprites.md), propuesta y aceptada el
 2026-12-25: la persona usuaria pidió seguir con los edificios, vio las muestras (dos castillos, dos talleres, tres
 alturas de muralla con sus estados, tres opciones de enseña y la ciudad completa) y aceptó las ocho decisiones con la
@@ -4326,7 +4326,7 @@ del castillo, rehacer el daño de la casa y del mercado, y encender las imágene
 
 ## E51 — El suelo continuo
 
-**Estado: EN CURSO (2026-12-29)**, en la rama `claude/slice-suelo`, abierta sobre `main` (con E47 a E50 fusionados y sin
+**Estado: HECHO (2026-12-29)**, en `main` desde la fusión `c4a4ec9`, con la CI en verde (los cinco jobs, sobre `c4a4ec9`); falta la medida de los fps. Abierto el 2026-12-29, en la rama `claude/slice-suelo`, abierta sobre `main` (con E47 a E50 fusionados y entonces sin
 empujar). Contrato: [SPEC-GROUND](../specs/ground.md), propuesta y aceptada el 2026-12-29: la persona usuaria pidió
 comparar nuestros gráficos con los de un juego de navegador del género y acercarlos a ese nivel; el análisis, de técnica
 y con palabras y medidas, dio que la diferencia que más se ve es el suelo. Vio las muestras (el suelo de hoy frente al
