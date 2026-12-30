@@ -273,12 +273,15 @@ Ningún evento ni mensaje nuevo. La precisión de `x, y` (§4.7) se anota en
 - **El centro urbano se encogió un 10 %** respecto a la maqueta: sus gradas se salían del 3 × 3. El script mide ahora lo que
   toca el suelo y avisa si se sale de la huella.
 - **El mercado** lleva cubierta de tablilla y un pabellón de lona, para no confundirse con la casa.
+- **Precisión (2026-12-30).** La casa deja de ser una sola: desde [SPEC-BUILDING-VARIANTS](building-variants.md) un hueco lleva una de
+  cuatro, y la de siempre puede ir girada.
 - **La enseña del dueño** (`RN-LOOK-004`) se pinta por código sobre lo más alto de cada imagen. El centro urbano y el
   mercado ya traen un mástil ahí: se ven dos banderas. **Precisión (2026-12-25).**
   [SPEC-BUILDING-SPRITES](building-sprites.md) (Q4) deja una sola: los modelos pierden el paño y la enseña va en la punta
   de su mástil. Y da imagen al taller, al castillo y a la muralla, que la Q6 dejaba para el slice siguiente.
 - **Lo flojo:** la casa dañada conserva la silueta de la entera; el tejado caído del mercado en ruinas parece una pila de
-  maderas; la casa de paja existe como modelo y no como atlas.
+  maderas; la casa de paja existe como modelo y no como atlas. **Precisión (2026-12-30).** Los dos primeros los rehace
+  [SPEC-BUILDING-VARIANTS](building-variants.md).
 
 **Dos decisiones de equilibrio que abrió la implementación** (Q8 y Q9, decididas el 2026-12-25).
 

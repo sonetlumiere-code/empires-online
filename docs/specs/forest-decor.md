@@ -127,7 +127,8 @@ lo que se levanta del suelo: adornos, unidades y edificios, de atrás adelante.
 - **Los topes** son los de la Q5 de [SPEC-UNIT-SPRITES](unit-sprites.md): 12 MB en el repo y 4 MB de descarga con una
   ciudad propia en pantalla. Los adornos se piden al encender, porque siempre están a la vista, así que cuentan
   enteros en el de descarga, donde quedan unos 0,25 MB (Q8). Medido con las muestras y la paleta de 256 colores: el
-  atlas de adornos pesa hoy 36 KB y con todo lo propuesto, a la altura de la Q1, unos 118 KB.
+  atlas de adornos pesa hoy 36 KB y con todo lo propuesto, a la altura de la Q1, unos 118 KB. **Precisión (2026-12-30).** El de descarga pasa a 5 MB
+  ([SPEC-BUILDING-VARIANTS](building-variants.md) Q7).
 
 ### 4.7 Reglas
 
@@ -228,7 +229,7 @@ spec.
 | Q5 | ¿Pasan a imagen las rocas y los picos? | **Sí, con menos piezas y mayores: una o dos rocas grandes por tile de colina y un peñasco por tile de montaña.** Los peñascos de la muestra son un boceto y se rehacen en la implementación. Descartadas: con imagen al tamaño de hoy; dejarlos por código. |
 | Q6 | ¿Cuánto oscurece la sombra? | **El 45 %** (antes, el 34 %), para todas las sombras de imagen. Descartadas: dejarla en el 34 %; el 55 %. |
 | Q7 | ¿Qué se ve de una unidad detrás de un árbol? | **Queda tapada, con su silueta a la vista en el color de su dueño.** Obliga a ordenar adornos, unidades y edificios entre sí (§4.5). Descartadas: tapada sin más; siempre delante, como hoy. |
-| Q8 | ¿Qué se hace con el peso? | **Nada: cabe, y los topes no se tocan.** El siguiente slice de arte tendrá que plantear el tope de descarga. Descartada: subirlo ya. |
+| Q8 | ¿Qué se hace con el peso? | **Nada: cabe, y los topes no se tocan.** El siguiente slice de arte tendrá que plantear el tope de descarga. Descartada: subirlo ya. **Precisión (2026-12-30).** Lo hizo [SPEC-BUILDING-VARIANTS](building-variants.md) (su Q7): 5 MB. |
 | Q9 | ¿Se despeja el bosque que tapa una ciudad? | **No en este slice:** se mira en el juego y, si molesta, se decide con muestras. Los tiles siguen siendo bosque para el servidor. Descartada: decidirlo ahora. |
 | Q10 | ¿En cuántas entregas? | **Dos:** primero los árboles nuevos con el orden de adornos, unidades y edificios y la silueta; después el prado, la colina y la montaña, y la sombra. Descartada: una sola. |
 

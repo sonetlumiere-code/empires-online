@@ -85,6 +85,7 @@ siendo el registro de lo comprometido, pero conviene leerlo sabiendo qué queda 
 | E50 Los edificios que faltan | **Completado** (2026-12-29). En `main` desde la fusión `694c428`, con la CI en verde; falta la medida de los fps, de la que depende encender las imágenes para todos. Detalle en [milestones.md](milestones.md) §E50; contrato en [SPEC-BUILDING-SPRITES](../specs/building-sprites.md). |
 | E51 El suelo continuo | **Completado** (2026-12-29). En `main` desde la fusión `c4a4ec9`, con la CI en verde; falta la medida de los fps, de la que depende encender las imágenes para todos. Detalle en [milestones.md](milestones.md) §E51; contrato en [SPEC-GROUND](../specs/ground.md). |
 | E52 El bosque y los adornos | **Completado** (2026-12-30). En `main` desde la fusión `c62c6a2`, con la CI en verde; faltan la colina y la montaña en el navegador y la medida de los fps. Detalle en [milestones.md](milestones.md) §E52; contrato en [SPEC-FOREST-DECOR](../specs/forest-decor.md). |
+| E53 Las casas distintas y el repaso de la ciudad | **En curso** (2026-12-30). Aceptada ese día; en la rama `claude/slice-casas`, sobre `main`. Detalle en [milestones.md](milestones.md) §E53; contrato en [SPEC-BUILDING-VARIANTS](../specs/building-variants.md). |
 | Transversales | `EO-110`, `EO-112`, `EO-113`, `EO-114`, `EO-117`, `EO-118`, `EO-119`, `EO-115`, `EO-120`, `EO-121` y `EO-122` hechos. Abiertos: `EO-111` y `EO-116`. |
 
 Y un recordatorio que atraviesa todo lo anterior: **la CI pasa entera y los tests de integración se

@@ -142,7 +142,8 @@ def ground_material(name, dark, light, half, soft):
     return m
 
 
-def materials():
+def materials(tile):
+    """Los materiales del kit; `tile`, los tonos de la teja (`patina.TILES`)."""
     return {
         'stone': rich('stone', '#857a66', '#cdbf9f', ao=0.1),
         'mortar': rich('mortar', '#6f6553', '#6f6553'),
@@ -150,8 +151,8 @@ def materials():
         'plaster': rich('plaster', '#e6d5ab', '#e6d5ab', grain=4.0, grain_amt=0.2, flakes=('#a8673f', '#c08050')),
         'timber': rich('timber', '#4c3320', '#6d4b2e', grain=20),
         'plank': rich('plank', '#74502f', '#b58750', grain=20),
-        'tile': rich('tile', '#7d3a22', '#c9754a', grain_amt=0.2, ao=0.14, rough=0.75),
-        'tileD': rich('tileD', '#6d2e18', '#7c381e'),
+        'tile': rich('tile', *tile['tile'], grain_amt=0.2, ao=0.14, rough=0.75),
+        'tileD': rich('tileD', *tile['tileD']),
         'thatch': rich('thatch', '#7f6432', '#cfae66', grain=25, grain_amt=0.2),
         'thatchD': rich('thatchD', '#6b5022', '#7d5f2a'),
         'dark': rich('dark', '#1d140d', '#2a1d13'),
@@ -196,6 +197,11 @@ class Kit:
         self.pre = None   # matriz de lo que se añade (enseres volcados)
         self.tone = 0.5   # tono medio de las tejas
         self.wear = 0.0   # desgaste: tejas que faltan o se han corrido
+        self.roof = 'suave'    # el tono de la teja (`patina.TILES`)
+        self.weather = 1.0     # cuánto ha envejecido la piedra (`patina.weather`)
+        self.moss = None       # el verdín, si no es el de siempre (`patina.MOSS`)
+        self.joints = random.Random(9)  # las juntas irregulares: aparte, para no mover el azar del modelo
+        self.edge = None       # hasta dónde pueden rodar los escombros, desde el centro
 
     # ── Primitivas ──
 
@@ -259,16 +265,32 @@ class Kit:
         fn()
         self.pre = None
 
+    def swap(self):
+        """El modelo, vuelto a la otra calle: cambia sus dos ejes. Se ilumina después, así que la luz no se gira."""
+        self.data = {n: ([Vector((v.y, v.x, v.z)) for v in vs], [f[::-1] for f in fs], ts) for n, (vs, fs, ts) in self.data.items()}
+        SOOT[:] = [(y, x, z, r) for x, y, z, r in SOOT]
+
+    def material(self, name, mats):
+        return mats[name]
+
     def flush(self):
-        mats = materials()
+        from models import patina
+        mats = materials(patina.TILES[self.roof])
+        made = []
         for name, (vs, fs, ts) in self.data.items():
             me = bpy.data.meshes.new(name)
             me.from_pydata([tuple(v) for v in vs], [], fs)
             at = me.attributes.new('tint', 'FLOAT', 'FACE')
             at.data.foreach_set('value', ts)
-            me.materials.append(mats[name])
+            m = self.material(name, mats)
+            if self.weather and name in patina.WEATHERED:
+                patina.weather(m, name, self.weather, self.moss or patina.MOSS)
+            me.materials.append(m)
             o = bpy.data.objects.new('kit_' + name, me)
             bpy.context.scene.collection.objects.link(o)
+            made.append(o)
+        if self.weather:
+            patina.damp(made)
 
     # ── Muros ──
 
@@ -299,7 +321,11 @@ class Kit:
                 if any(c + ln * 0.35 > a and c - ln * 0.35 < b and z + h * 0.3 > p and z - h * 0.3 < q for a, b, p, q in holes):
                     continue
                 d = rnd.uniform(0.022, 0.04) * m
-                self.box(mat, (ln - gap * m, d, h - gap * m), (c, d / 2, z), M=F)
+                # Juntas irregulares: cada sillar algo más chico, corrido y vencido.
+                j, q = self.joints, 0.009 * m
+                size = (ln - gap * m - j.uniform(0, q), d * j.uniform(0.75, 1.12), h - gap * m - j.uniform(0, q))
+                at = (c + j.uniform(-q, q) * 0.4, d / 2, z + j.uniform(-q, q) * 0.4)
+                self.box(mat, size, at, j.gauss(0, 0.02), M=F, axis='Y')
 
     def block(self, x0, x1, y0, y1, z0, z1, mat='mortar'):
         self.box(mat, (x1 - x0, y1 - y0, z1 - z0), ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2))
@@ -582,6 +608,27 @@ class Kit:
         lift = UP * 0.02 * m
         self.ridge(top - along * (W / 2) + lift, top + along * (W / 2) + lift, style)
         self.warp = None
+
+    def half_roof(self, c, span, length, z, rise, axis, cut, rafters, **kw):
+        """Un tejado a dos aguas al que le falta su extremo de delante, `cut` tiles: la armadura quemada queda al aire.
+        `rafters`: por cada par, (a cuánto del corte, cuánto queda del lado de la luz, cuánto del otro)."""
+        k = 0 if axis == 'X' else 1
+        front = c[k] - length / 2
+        edge = front + cut
+        mid = list(c)
+        mid[k] = (edge + front + length) / 2
+        self.gable_roof(mid, span, length - cut, z, rise, axis, over=0.07, sag=0.09, **kw)
+
+        def at(a, q, h):
+            return Vector((a, c[1] + q, h)) if axis == 'X' else Vector((c[0] + q, a, h))
+        # El tímpano del corte, negro: es el hueco de la casa.
+        self.gable(self.face(at(edge + 0.04, 0, 0), (-1, 0, 0) if axis == 'X' else (0, -1, 0)), span, z, rise * 0.96, mat='dark')
+        for d, near, far in rafters:
+            for s, q in ((-1, near), (1, far)):
+                if q:
+                    foot = at(edge - d, s * (span / 2 + 0.05), z - 0.07)
+                    self.beam('char', foot, foot.lerp(at(edge - d, 0, z + rise), q), 0.048, tint=self.rnd.uniform(0.2, 1))
+        self.beam('char', at(edge + 0.1, 0, z + rise - 0.03), at(edge - cut * 0.55, 0.02, z + rise - 0.12), 0.055)
 
     def hip_roof(self, c, sx, sy, z, rise, eave=0.12, style='tile', left=(), right=()):
         """A cuatro aguas (pirámide si es cuadrada); `left` y `right`, los huecos de los dos faldones que se ven."""
@@ -876,6 +923,10 @@ class Kit:
     def rubble(self, x, y, r, n, mats=('stone', 'stone', 'mortar', 'tile'), high=0.12):
         """Un montón de escombros que se apoya en el suelo."""
         rnd, m = self.rnd, self.m
+        old = self.warp
+        if self.edge:
+            e = self.edge
+            self.warp = lambda v: Vector((min(e, max(-e, v.x)), min(e, max(-e, v.y)), v.z))
         for _ in range(n):
             a, d = rnd.uniform(0, 2 * math.pi), math.sqrt(rnd.random())
             s = rnd.uniform(0.04, 0.12) * m
@@ -883,6 +934,7 @@ class Kit:
             L = Matrix.Translation((x + math.cos(a) * d * r, y + math.sin(a) * d * r, z)) @ Matrix.Rotation(rnd.uniform(0, 3), 4, 'Z') @ Matrix.Rotation(rnd.uniform(-0.6, 0.6), 4, 'X')
             mat = rnd.choice(mats)
             self.box(mat, (s * 1.3, s, s * (0.25 if mat in ('tile', 'shingle', 'plank') else 0.7)), M=L)
+        self.warp = old
 
     def lumber(self, x, y, rot, length, n=5, mat='plank'):
         """Una pila de tablones."""

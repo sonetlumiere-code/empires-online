@@ -5,11 +5,11 @@
   "height": 1084,
   "resolution": 2,
   "frames": {
-    "img.building.castle.site": {"x":0,"y":640,"w":244,"h":185,"ax":122,"ay":124,"fx":122,"fy":5,"shadow":{"x":702,"y":827,"w":262,"h":125,"ax":121,"ay":64}},
-    "img.building.castle.site2": {"x":242,"y":327,"w":240,"h":271,"ax":120,"ay":209,"fx":73,"fy":52,"shadow":{"x":343,"y":827,"w":357,"h":125,"ax":119,"ay":63}},
-    "img.building.castle.site3": {"x":484,"y":0,"w":240,"h":322,"ax":120,"ay":260,"fx":76,"fy":5,"shadow":{"x":0,"y":827,"w":341,"h":130,"ax":119,"ay":68}},
-    "img.building.castle.ok": {"x":0,"y":0,"w":240,"h":325,"ax":120,"ay":263,"fx":76,"fy":5,"mask":{"x":242,"y":0},"shadow":{"x":246,"y":640,"w":360,"h":139,"ax":119,"ay":78}},
-    "img.building.castle.worn": {"x":726,"y":0,"w":240,"h":311,"ax":120,"ay":249,"fx":76,"fy":5,"mask":{"x":0,"y":327},"shadow":{"x":608,"y":640,"w":306,"h":133,"ax":119,"ay":72}},
-    "img.building.castle.ruin": {"x":484,"y":327,"w":240,"h":266,"ax":120,"ay":204,"fx":76,"fy":5,"mask":{"x":726,"y":327},"shadow":{"x":0,"y":959,"w":256,"h":124,"ax":119,"ay":62}}
+    "img.building.castle.site": {"x":0,"y":639,"w":244,"h":185,"ax":122,"ay":124,"fx":122,"fy":5,"shadow":{"x":700,"y":826,"w":262,"h":125,"ax":121,"ay":64}},
+    "img.building.castle.site2": {"x":241,"y":326,"w":240,"h":271,"ax":120,"ay":209,"fx":73,"fy":52,"shadow":{"x":342,"y":826,"w":356,"h":125,"ax":118,"ay":63}},
+    "img.building.castle.site3": {"x":484,"y":0,"w":239,"h":321,"ax":119,"ay":260,"fx":75,"fy":5,"shadow":{"x":0,"y":826,"w":340,"h":129,"ax":118,"ay":68}},
+    "img.building.castle.ok": {"x":0,"y":0,"w":240,"h":324,"ax":120,"ay":263,"fx":76,"fy":5,"mask":{"x":242,"y":0},"shadow":{"x":246,"y":639,"w":359,"h":139,"ax":118,"ay":78}},
+    "img.building.castle.worn": {"x":725,"y":0,"w":239,"h":311,"ax":120,"ay":249,"fx":76,"fy":5,"mask":{"x":0,"y":326},"shadow":{"x":607,"y":639,"w":305,"h":133,"ax":118,"ay":72}},
+    "img.building.castle.ruin": {"x":483,"y":326,"w":239,"h":266,"ax":120,"ay":204,"fx":76,"fy":5,"mask":{"x":724,"y":326},"shadow":{"x":0,"y":957,"w":255,"h":124,"ax":118,"ay":62}}
   }
 }

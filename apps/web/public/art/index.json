@@ -34,7 +34,7 @@
       "provenance": {
         "source": "tools/art/models/castle.py",
         "tool": "Blender 5.3.1",
-        "generatedAt": "2026-12-25",
+        "generatedAt": "2026-12-30",
         "license": "Propio (Empires Online)",
         "thirdParty": []
       }
@@ -72,7 +72,7 @@
       "provenance": {
         "source": "tools/art/models/town.py",
         "tool": "Blender 5.3.1",
-        "generatedAt": "2026-12-25",
+        "generatedAt": "2026-12-30",
         "license": "Propio (Empires Online)",
         "thirdParty": []
       }
@@ -109,7 +109,19 @@
       "provenance": {
         "source": "tools/art/models/town.py",
         "tool": "Blender 5.3.1",
-        "generatedAt": "2026-12-25",
+        "generatedAt": "2026-12-30",
+        "license": "Propio (Empires Online)",
+        "thirdParty": []
+      }
+    },
+    {
+      "id": "house-variants",
+      "json": "house-variants.json",
+      "image": "house-variants.png",
+      "provenance": {
+        "source": "tools/art/models/houses.py",
+        "tool": "Blender 5.3.1",
+        "generatedAt": "2026-12-30",
         "license": "Propio (Empires Online)",
         "thirdParty": []
       }
@@ -134,7 +146,7 @@
       "provenance": {
         "source": "tools/art/models/town.py",
         "tool": "Blender 5.3.1",
-        "generatedAt": "2026-12-25",
+        "generatedAt": "2026-12-30",
         "license": "Propio (Empires Online)",
         "thirdParty": []
       }
@@ -172,7 +184,7 @@
       "provenance": {
         "source": "tools/art/models/wall.py",
         "tool": "Blender 5.3.1",
-        "generatedAt": "2026-12-25",
+        "generatedAt": "2026-12-30",
         "license": "Propio (Empires Online)",
         "thirdParty": []
       }
@@ -184,7 +196,7 @@
       "provenance": {
         "source": "tools/art/models/wall.py",
         "tool": "Blender 5.3.1",
-        "generatedAt": "2026-12-25",
+        "generatedAt": "2026-12-30",
         "license": "Propio (Empires Online)",
         "thirdParty": []
       }
@@ -196,7 +208,7 @@
       "provenance": {
         "source": "tools/art/models/wall.py",
         "tool": "Blender 5.3.1",
-        "generatedAt": "2026-12-25",
+        "generatedAt": "2026-12-30",
         "license": "Propio (Empires Online)",
         "thirdParty": []
       }
@@ -208,7 +220,7 @@
       "provenance": {
         "source": "tools/art/models/wall.py",
         "tool": "Blender 5.3.1",
-        "generatedAt": "2026-12-25",
+        "generatedAt": "2026-12-30",
         "license": "Propio (Empires Online)",
         "thirdParty": []
       }
@@ -233,7 +245,7 @@
       "provenance": {
         "source": "tools/art/models/workshop.py",
         "tool": "Blender 5.3.1",
-        "generatedAt": "2026-12-25",
+        "generatedAt": "2026-12-30",
         "license": "Propio (Empires Online)",
         "thirdParty": []
       }

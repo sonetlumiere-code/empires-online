@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "image": "house-variants.png",
+  "width": 1024,
+  "height": 1372,
+  "resolution": 2,
+  "frames": {
+    "img.building.houseGallery.ok": {"x":446,"y":0,"w":221,"h":256,"ax":108,"ay":200,"fx":63,"fy":32,"mask":{"x":669,"y":0},"shadow":{"x":234,"y":1132,"w":302,"h":121,"ax":94,"ay":72}},
+    "img.building.houseGallery.worn": {"x":0,"y":0,"w":221,"h":257,"ax":108,"ay":201,"fx":132,"fy":2,"mask":{"x":223,"y":0},"shadow":{"x":538,"y":1132,"w":295,"h":116,"ax":89,"ay":70}},
+    "img.building.houseGallery.ruin": {"x":476,"y":259,"w":221,"h":228,"ax":108,"ay":172,"fx":122,"fy":56,"mask":{"x":699,"y":259},"shadow":{"x":0,"y":1256,"w":223,"h":114,"ax":89,"ay":64}},
+    "img.building.houseVine.ok": {"x":446,"y":720,"w":223,"h":203,"ax":108,"ay":147,"fx":184,"fy":36,"mask":{"x":671,"y":720},"shadow":{"x":225,"y":1256,"w":284,"h":113,"ax":87,"ay":66}},
+    "img.building.houseVine.worn": {"x":0,"y":720,"w":221,"h":209,"ax":108,"ay":153,"fx":99,"fy":3,"mask":{"x":223,"y":720},"shadow":{"x":511,"y":1256,"w":244,"h":112,"ax":87,"ay":65}},
+    "img.building.houseVine.ruin": {"x":0,"y":931,"w":221,"h":199,"ax":108,"ay":143,"fx":157,"fy":36,"mask":{"x":223,"y":931},"shadow":{"x":757,"y":1256,"w":238,"h":109,"ax":87,"ay":62}},
+    "img.building.houseDovecote.ok": {"x":0,"y":259,"w":236,"h":231,"ax":123,"ay":173,"fx":52,"fy":2,"mask":{"x":238,"y":259},"shadow":{"x":446,"y":931,"w":247,"h":129,"ax":107,"ay":71}},
+    "img.building.houseDovecote.worn": {"x":0,"y":492,"w":224,"h":226,"ax":111,"ay":168,"fx":41,"fy":2,"mask":{"x":226,"y":492},"shadow":{"x":695,"y":931,"w":247,"h":129,"ax":107,"ay":71}},
+    "img.building.houseDovecote.ruin": {"x":452,"y":492,"w":221,"h":211,"ax":108,"ay":153,"fx":37,"fy":2,"mask":{"x":675,"y":492},"shadow":{"x":0,"y":1132,"w":232,"h":122,"ax":107,"ay":64}}
+  }
+}

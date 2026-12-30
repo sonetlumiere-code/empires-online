@@ -135,6 +135,11 @@ export class ImageTextures {
   }
 
   /** Las texturas de un nombre, sólo si su tipo está completo; si no, `null` y va por código (RN-LOOK-007). */
+  /** Si un tipo ha llegado entero (RN-LOOK-008). */
+  uses(kind: ImageKind): boolean {
+    return this.catalog.uses(kind);
+  }
+
   get(name: string): ImageArt | null {
     return this.catalog.pick(name) ? (this.arts.get(name) ?? null) : null;
   }

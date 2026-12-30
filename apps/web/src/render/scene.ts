@@ -33,7 +33,7 @@ import {
   buildingArt,
   buildingFrontImage,
   buildingImage,
-  buildingImageKind,
+  buildingImageKinds,
   cityArt,
   codeScaleOf,
 } from './art/buildingArt';
@@ -452,8 +452,7 @@ export class IsoScene {
       this.paintUnit(entry, entry.unit);
     }
     for (const entry of this.buildings.values()) {
-      const kind = buildingImageKind(entry.building.type);
-      if (kind && kinds.has(kind)) this.paintBuilding(entry, entry.building);
+      if (buildingImageKinds(entry.building.type).some((k) => kinds.has(k))) this.paintBuilding(entry, entry.building);
     }
     if (kinds.has(CITY_IMAGE_KIND)) {
       for (const entry of this.cities.values()) {
@@ -1432,7 +1431,7 @@ export class IsoScene {
     entry.body.scale.set(1);
     entry.stage = building.status === 'COMPLETE' ? '' : siteStage(building, now);
     if (entry.stage !== '') this.sites.add(building.id);
-    const image = entry.art ? this.buildingImage(buildingImage(building, now)) : null;
+    const image = entry.art ? this.buildingImage(buildingImage(building, now, (k) => this.images?.uses(k) ?? false)) : null;
     if (image) {
       // Con imagen (§4.9): máscara teñida, sombra en su capa, la enseña que dice el dueño
       // sin el color (RN-LOOK-004) y la barra.
@@ -1518,7 +1517,9 @@ export class IsoScene {
     } else if (
       entry.building.status !== building.status ||
       entry.building.isOwn !== building.isOwn ||
-      entry.building.hpRatio !== building.hpRatio
+      entry.building.hpRatio !== building.hpRatio ||
+      // Llegó su ciudad: ya se sabe su hueco, y con él qué casa es (RN-LOOK-034).
+      (entry.building.slot === null) !== (building.slot === null)
     ) {
       this.paintBuilding(entry, building);
     }

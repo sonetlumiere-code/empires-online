@@ -42,6 +42,13 @@ export interface SceneUnit {
   readonly standard: MarkTone | null;
 }
 
+/** El hueco de un edificio: su ciudad y el desplazamiento de su ancla respecto al centro. */
+export interface HouseSlot {
+  readonly cityId: number;
+  readonly dx: number;
+  readonly dy: number;
+}
+
 export interface SceneBuilding {
   readonly id: number;
   /** El centro de su hueco, en tiles continuos: donde se apoya el dibujo (SPEC-CITY-SCALE §4.8). */
@@ -61,6 +68,8 @@ export interface SceneBuilding {
   readonly completesAtMs: number;
   /** La unidad a la que apunta un castillo, o `null` (SPEC-CASTLE-AGE §4.7). */
   readonly targetUnitId: number | null;
+  /** Su hueco, del que sale qué casa es (RN-LOOK-034); `null` sin su ciudad a la vista. */
+  readonly slot: HouseSlot | null;
 }
 
 export interface SceneCity {

@@ -98,6 +98,7 @@ function toSceneBuilding(b: BuildingView, state: ProjectableState): SceneBuildin
     hpRatio: b.hp !== undefined && b.maxHp !== undefined && b.maxHp > 0 ? Math.max(0, Math.min(1, b.hp / b.maxHp)) : 1,
     completesAtMs: b.completesAtMs,
     targetUnitId: b.targetUnitId ?? null,
+    slot: city ? { cityId: city.id, dx: b.x - city.centerX, dy: b.y - city.centerY } : null,
   };
 }
 

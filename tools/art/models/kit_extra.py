@@ -10,7 +10,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 import scene as S
-from models import kit, town
+from models import kit, patina, town
 from models.kit import Kit, UP, rich
 
 LEFT, RIGHT, BACK_L, BACK_R = (-1, 0, 0), (0, -1, 0), (0, 1, 0), (1, 0, 0)
@@ -39,6 +39,8 @@ EXTRA = {
     'wool': lambda: rich('wool', '#b9a888', '#e6dcc4', grain=16, grain_amt=0.2),
     'ochre': lambda: rich('ochre', '#b9822e', '#d9a94e', grain_amt=0.15),
     'madder': lambda: rich('madder', '#8c3226', '#b4503a', grain_amt=0.15),
+    'uva': lambda: rich('uva', '#3a2342', '#5d3c63'),
+    'olive': lambda: rich('olive', '#4e5a34', '#8f9a68', grain=16),
     'ember': lambda: _ember('ember', '#ff8a2a', '#ff7a1c', 1.5),
     'glow': lambda: _ember('glow', '#6a2c10', '#a83c0c', 0.45),
 }
@@ -51,15 +53,8 @@ class Kit2(Kit):
     def add(self, mat, *a, **kw):
         super().add(self.alias.get(mat, mat), *a, **kw)
 
-    def flush(self):
-        mats = kit.materials()
-        for name, (vs, fs, ts) in self.data.items():
-            me = bpy.data.meshes.new(name)
-            me.from_pydata([tuple(v) for v in vs], [], fs)
-            me.attributes.new('tint', 'FLOAT', 'FACE').data.foreach_set('value', ts)
-            me.materials.append(mats[name] if name in mats else EXTRA[name]())
-            o = bpy.data.objects.new('kit_' + name, me)
-            bpy.context.scene.collection.objects.link(o)
+    def material(self, name, mats):
+        return mats[name] if name in mats else EXTRA[name]()
 
     def shell(self, *a, mat='stone', **kw):
         """`Kit.shell` sólo pone sillares si el material es 'stone': con otro, se le cambia el nombre."""
@@ -242,6 +237,7 @@ def frames(atlas_id, states, build, f, right):
     for state in states:
         begin()
         K = build(state)
+        K.weather = patina.amount(state)
         color, mask, shadow, origin = render(K, f, f'{atlas_id}.{state}', right)
         flag = None if K.flag_at is None else project(K.flag_at, f)
         out.append(pack.Frame(f'img.building.{atlas_id}.{state}', origin, color, mask, shadow, flag=flag))

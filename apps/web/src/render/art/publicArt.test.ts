@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import { GROUND_KINDS, GROUND_TEXTURE_PX } from './ground';
 import { parseAtlas, parseIndex, type ImageAtlas, type IndexEntry } from './imageAtlas';
-import { IMAGE_KINDS, buildingKind, kindOfImage, unitKind } from './imageNames';
+import { IMAGE_HOUSES, IMAGE_KINDS, TURNED_HOUSE, buildingKind, kindOfImage, unitKind } from './imageNames';
 import { buildingAt } from '../../state/economy';
 import { screenToTile, worldToIso, worldToScreen, type Camera } from '../iso';
 import { ZOOM_STEPS } from '../zoom';
@@ -19,8 +19,8 @@ const DIR = fileURLToPath(new URL('../../../public/art/', import.meta.url));
 const REPO = fileURLToPath(new URL('../../../../../', import.meta.url));
 /** Los topes de peso (SPEC-UNIT-SPRITES Q5): todo lo que hay en el directorio… */
 const MAX_REPO_BYTES = 12 * 1024 * 1024;
-/** …y lo que se descarga con una ciudad propia en pantalla. */
-const MAX_DOWNLOAD_BYTES = 4 * 1024 * 1024;
+/** …y lo que se descarga con una ciudad propia en pantalla (SPEC-BUILDING-VARIANTS Q7; antes, 4 MB). */
+const MAX_DOWNLOAD_BYTES = 5 * 1024 * 1024;
 /** Las unidades propias de cada civilización: de las cuatro, una ciudad entrena una. */
 const CIVILIZATION_UNITS = ['LEGIONARY', 'CATAPHRACT', 'HORSE_ARCHER', 'BERSERKER'];
 
@@ -131,6 +131,29 @@ describe('los atlas de imagen del repo (RN-LOOK-013)', () => {
     }
   });
 
+  it('RN-LOOK-035: cada casa cabe en su hueco, lleva el color de su dueño, no supera al centro urbano y las nuevas dicen dónde va su enseña', () => {
+    if (!index.ok) return;
+    const frames = new Map(index.value.atlases.filter((a) => a.unitType === undefined).flatMap((a) => {
+      const p = parseAtlas(read(a.json));
+      return p.ok ? [...p.value.frames].map(([name, f]) => [name, { f, k: p.value.resolution }] as const) : [];
+    }));
+    const { f: city, k } = frames.get('img.building.city.ok')!;
+    for (const house of ['house', TURNED_HOUSE, ...IMAGE_HOUSES]) {
+      for (const name of IMAGE_KINDS.get(buildingKind(house))!) {
+        const { f, k: resolution } = frames.get(name)!;
+        // En obras no hay más color del dueño que su enseña.
+        expect(f.mask !== null, `${name}: máscara`).toBe(!name.includes('.site'));
+        expect(f.ay / resolution, `${name}: más alta que el centro urbano`).toBeLessThan(city.ay / k);
+        // El hueco de 2 × 2 es un rombo de 128 × 64 píxeles de escena alrededor del ancla: el pie no
+        // baja de él. A los lados, el alero vuela unos píxeles por encima.
+        expect((f.h - f.ay) / resolution, `${name}: el pie se sale por delante`).toBeLessThanOrEqual(33);
+        expect(Math.max(f.ax, f.w - f.ax) / resolution, `${name}: se sale por los lados`).toBeLessThanOrEqual(68);
+        // La de siempre, girada o no, lleva el asta del cliente.
+        expect(f.flag !== null, `${name}: punto de enseña`).toBe((IMAGE_HOUSES as readonly string[]).includes(house));
+      }
+    }
+  });
+
   it('cada unidad del índice trae todos sus nombres entre sus atlas, sin repetir (RN-LOOK-008, RN-LOOK-015)', () => {
     if (!index.ok) return;
     const types = new Set(index.value.atlases.flatMap((a) => a.unitType ?? []));
@@ -181,7 +204,7 @@ describe('los atlas de imagen del repo (RN-LOOK-013)', () => {
     expect(readdirSync(DIR).reduce((sum, f) => sum + statSync(DIR + f).size, 0)).toBeLessThanOrEqual(MAX_REPO_BYTES);
   });
 
-  it('con una ciudad propia en pantalla no se descargan más de 4 MB (SPEC-UNIT-SPRITES Q5)', () => {
+  it('con una ciudad propia en pantalla no se descargan más de 5 MB (SPEC-BUILDING-VARIANTS Q7)', () => {
     if (!index.ok) return;
     const atlases = index.value.atlases;
     const weigh = (of: (a: IndexEntry) => boolean): number =>

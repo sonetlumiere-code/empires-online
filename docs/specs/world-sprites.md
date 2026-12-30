@@ -189,7 +189,8 @@ que costó cada tipo, lo que pesa y los fps. Y decide: seguir así con el resto 
 
 **Precisión (2026-12-25).** Los 3 MB de la Q6 eran del piloto. Con las ocho unidades,
 [SPEC-UNIT-SPRITES](unit-sprites.md) (su Q5) los cambia por dos topes: 12 MB en el repo para todo el arte de imagen y
-4 MB de descarga con una ciudad propia en pantalla, con los atlas de unidades pedidos cuando hacen falta.
+4 MB de descarga con una ciudad propia en pantalla, con los atlas de unidades pedidos cuando hacen falta. **Precisión (2026-12-30).** El de
+descarga pasa a 5 MB ([SPEC-BUILDING-VARIANTS](building-variants.md) Q7).
 
 ### 4.11 Reglas
 

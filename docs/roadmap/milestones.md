@@ -4415,3 +4415,47 @@ bosque junto a una ciudad (Q9) y la medida de los fps.
 4. **HECHO (2026-12-30)** — Docs (spec §9.1, `frontend.md`, `tools/art/README.md`) y `pnpm run verify:full` entera tras
    cada entrega. La prueba en vivo es la de los entregables 2 y 3. **Pendiente:** ver en el juego si el bosque pegado a
    una ciudad molesta (Q9), la medida de los fps y, tras fusionar y ver la CI en verde, pasar la spec a `Implemented`.
+
+## E53 — Las casas distintas y el repaso de la ciudad
+
+**Estado: HECHO EN LA RAMA (2026-12-30)**, sin fusionar, en la rama `claude/slice-casas`, abierta sobre `main` (con E52 fusionado y la CI en
+verde). Contrato: [SPEC-BUILDING-VARIANTS](../specs/building-variants.md), propuesta y aceptada el 2026-12-30: es el
+último paso del plan de arte que salió del análisis del 2026-12-29. La persona usuaria vio las muestras (tres casas
+nuevas, la casa girada y espejada, la teja, el desgaste, el daño rehecho y la ciudad de hoy frente a la propuesta) y
+aceptó las ocho decisiones con la recomendación del agente, entre ellas subir el tope de descarga de 4 a 5 MB. Sin ADR
+ni invariantes: sólo cambian el cliente web y la herramienta de arte.
+
+**Objetivo.** Que una ciudad deje de parecer una maqueta de piezas repetidas.
+
+**Alcance.** En `tools/art`: tres casas nuevas con sus estados entera, dañada y en ruinas; la casa de hoy girada; la teja
+menos saturada y con tono por edificio; el desgaste de la piedra; y el daño de la casa y la ruina del mercado,
+rehechos. En `apps/web`: la casa que toca a cada hueco (`RN-LOOK-034`, `RN-LOOK-035`), la casa de siempre en las obras y
+de respaldo (`RN-LOOK-036`) y el tope de descarga. **No entra** (spec §2): el servidor, el protocolo, la base, los bots,
+variantes de los demás edificios, calles y adornos dentro del bloque, y la medida de los fps.
+
+### Entregables
+
+1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones y `RN-LOOK-034` a `RN-LOOK-036`. Las precisiones
+   de [SPEC-UNIT-SPRITES](../specs/unit-sprites.md) (el tope de descarga) y de
+   [SPEC-BUILDING-SPRITES](../specs/building-sprites.md) (el repaso aplazado y el tope), y las que citaban el tope.
+2. **HECHO (2026-12-30)** — Primera entrega: las tres casas nuevas con sus tres estados (`tools/art/models/houses.py`,
+   atlas `house-variants`, 210 KB), la regla que da a cada hueco la suya (`art/houseVariant.ts`), la casa de siempre en
+   las obras y de respaldo, y el tope de descarga en 5 MB (van 4,20). Visto en el navegador, con `?arte=imagen`: la
+   ciudad de `smoke_runner` tal como está (dos casas distintas) y, alterando en la página los mensajes que llegan del
+   servidor, sus ocho huecos con casas: enteras, dañadas y en ruinas, dos en obras con la casa de siempre, con y sin
+   muralla, como propia y como ajena, a zoom 1 y 1,5; sin errores en la consola. **Sin comprobar en el navegador:** el
+   paso en vivo de la obra a la casa terminada, una variante que no llega (sólo con tests) y los fps.
+3. **HECHO (2026-12-30)** — Segunda entrega: la casa de siempre girada con sus tres estados y cuándo le toca, la teja
+   menos saturada con cinco tonos y el desgaste de la piedra (`tools/art/models/patina.py`), el daño de la casa y la ruina
+   del mercado rehechos, y todos los atlas de edificios regenerados con sus anclas y enseñas donde estaban. En el repo,
+   6,3 MB (tope 12); de descarga con una ciudad propia, 4,28 MB (tope 5). Visto en
+   el navegador, con `?arte=imagen`: la ciudad de `smoke_runner` tal como está y, alterando en la página los mensajes que
+   llegan del servidor, sus ocho huecos con casas, y la ciudad con el castillo, el mercado, el taller y la muralla,
+   entera, dañada y en ruinas, a zoom 1; la de ocho casas, además, a los otros cuatro pasos de zoom; y con
+   `?arte=codigo`, el dibujo de siempre. Sin errores de la aplicación en la consola. **Sin comprobar en el navegador:** una
+   casa que se daña o se termina en vivo, un asedio de verdad, una ciudad ajena con los atlas nuevos (se miró en las
+   hojas y con los de la primera entrega), una variante que no llega y los fps.
+4. **HECHO (2026-12-30)** — Docs (spec §9.1, `frontend.md`, `tools/art/README.md`) y `pnpm run verify:full` entera tras
+   cada entrega. La prueba en vivo es la de los entregables 2 y 3. **Pendiente:** la medida de los fps de
+   [SPEC-WORLD-SPRITES](../specs/world-sprites.md) §4.10; y, tras fusionar y ver la CI en verde, pasar la spec a
+   `Implemented`.
