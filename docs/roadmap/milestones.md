@@ -4359,6 +4359,15 @@ unidades, los caminos curvos, la niebla y la medida de los fps.
    propia amurallada; sin errores en la consola. **Sin comprobar en el navegador:** la colina, la montaña y el agua con
    su textura, los otros cuatro pasos de zoom, una ciudad ajena o sin muralla, el borde entre dos chunks, el respaldo
    sin WebGL 2 y los fps.
-3. **PENDIENTE** — Segunda entrega: la mezcla de fronteras, también entre chunks, y la orilla.
-4. **PENDIENTE** — Docs (spec §9.1, `frontend.md`), `pnpm run verify:full` y la prueba en vivo. La medida de los fps
-   sigue pendiente de [SPEC-WORLD-SPRITES](../specs/world-sprites.md) §4.10 e incluye ya el suelo.
+3. **HECHO (2026-12-29)** — Segunda entrega: la mezcla de fronteras con prioridad (`borderLayers`), también entre
+   chunks (el borde se rehace cuando llega el vecino), y la orilla (`shoreLayer`: arena, agua que entra, agua clara y
+   espuma). Visto en el navegador a zoom 1 y a 0,75, con `?arte=imagen` y el panel a la vista: el borde irregular del
+   bosque con la hierba, el camino de un tile con los bordes comidos por la hierba y aún legible, la playa con su línea
+   de espuma donde el bosque toca el agua (ocultando los árboles para verla), y la tierra de una ciudad ajena sin
+   muralla junto al bosque. **Sin comprobar en el navegador:** la frontera de la colina y de la montaña, una orilla de
+   hierba, el momento en que llega un chunk vecino, los pasos de zoom 0,5, 1,5 y 2, el respaldo sin WebGL 2 y los fps.
+4. **HECHO (2026-12-29)** — Docs (spec §9.1, `frontend.md`, `tools/art/README.md`) y `pnpm run verify:full` entera
+   tras cada entrega. La prueba en vivo es la de los entregables 2 y 3, con lo que quedó sin comprobar anotado allí.
+   **Pendiente:** la medida de los fps de [SPEC-WORLD-SPRITES](../specs/world-sprites.md) §4.10, que incluye ya el
+   suelo y de la que sigue dependiendo encender las imágenes para todos; y, tras fusionar y ver la CI en verde, pasar
+   la spec a `Implemented`.

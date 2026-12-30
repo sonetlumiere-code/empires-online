@@ -38,14 +38,21 @@ uniform sampler2D uTexture;
 uniform sampler2D uNoise;
 uniform vec4 uLook;
 uniform float uOpacity;
+uniform vec4 uTint;
+uniform vec4 uBand;
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 void main() {
   vec3 color = texture(uTexture, vUV).rgb;
   float noise = 0.6 * texture(uNoise, vUV * 2.0).r + 0.4 * texture(uNoise, vUV * 5.0).g;
   float grain = dot(color, LUMA) - dot(textureLod(uTexture, vUV, 5.0).rgb, LUMA);
   float seen = vBlend.x + uLook.y * (noise - 0.5) + uLook.w * grain;
-  float alpha = smoothstep(uLook.x - uLook.z, uLook.x + uLook.z, seen) * uOpacity;
-  finalColor = vec4(color * vBlend.y * alpha, alpha);
+  float past = seen - uLook.x;
+  float alpha = smoothstep(-uLook.z, uLook.z, past) * uOpacity;
+  // Una banda: se apaga pasado su ancho. Rota: sólo donde otro ruido lo deja.
+  if (uBand.x > 0.0) alpha *= 1.0 - smoothstep(uBand.x, uBand.x + uBand.y, past);
+  if (uBand.z > 0.0) alpha *= smoothstep(uBand.z - 0.1, uBand.z + 0.1, texture(uNoise, vUV * 7.0).g);
+  color = mix(color * vBlend.y, uTint.rgb, uTint.a);
+  finalColor = vec4(color * alpha, alpha);
 }
 `;
 
@@ -120,6 +127,8 @@ export class GroundTextures {
         ground: {
           uLook: { value: new Float32Array([look.threshold, look.noise, look.soft, look.grain]), type: 'vec4<f32>' },
           uOpacity: { value: look.opacity, type: 'f32' },
+          uTint: { value: new Float32Array(look.tint ?? [0, 0, 0, 0]), type: 'vec4<f32>' },
+          uBand: { value: new Float32Array([look.band ?? 0, look.fade ?? 0.0001, look.broken ?? 0, 0]), type: 'vec4<f32>' },
         },
       },
     });

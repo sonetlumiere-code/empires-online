@@ -64,7 +64,10 @@ import {
   ownerTint,
   unitImage,
 } from './art/imageFrames';
-import { BASE_LOOK, DRY_LOOK, EARTH_LOOK, baseLayers, cityEarth, dryLayer, groundOf } from './art/ground';
+import {
+  BASE_LOOK, BORDER_LOOK, DRY_LOOK, EARTH_LOOK, FOAM_LOOK, GRASS_BORDER_LOOK, SAND_LOOK, SHALLOW_LOOK, WATER_EDGE_LOOK,
+  baseLayers, borderLayers, cityEarth, dryLayer, groundOf, neighboursKnown, shoreLayer, type GroundAt,
+} from './art/ground';
 import { GroundTextures } from './art/groundTextures';
 import { startImageArt, type ArrivedAtlas, type ArrivedGround, type ImageArtLoader } from './art/imageLoad';
 import { IMAGE_DECOR, decorKind, unitKind, type Dir8, type ImageKind } from './art/imageNames';
@@ -246,6 +249,10 @@ interface ChunkEntry {
   readonly cx: number;
   readonly cy: number;
   readonly ground: Container;
+  /** Las fronteras y la orilla del suelo continuo, dentro de `ground`; `null` sin él. */
+  edges: Container | null;
+  /** Qué chunks vecinos habían llegado al pintar `edges`: si cambia, se rehacen (ADR-056 §3). */
+  known: number;
   /** Árboles y rocas, encima del territorio y debajo de las unidades; `null` si no tiene. */
   decor: Container | null;
   /** Las sombras de sus adornos de imagen, en la capa de sombras; `null` si no tiene. */
@@ -459,17 +466,57 @@ export class IsoScene {
     return out;
   }
 
+  /** El suelo de un tile del mundo, o `undefined` si su chunk no ha llegado. */
+  private readonly groundAt: GroundAt = (x, y) => {
+    const source = this.terrain;
+    if (!source) return undefined;
+    const size = source.chunkSize;
+    const chunk = source.chunkAt(Math.floor(x / size), Math.floor(y / size));
+    if (!chunk) return undefined;
+    const lx = x - chunk.cx * size;
+    const ly = y - chunk.cy * size;
+    if (lx < 0 || ly < 0 || lx >= chunk.size || ly >= chunk.size) return undefined;
+    return groundOf(chunk.tiles[ly * chunk.size + lx]);
+  };
+
+  /**
+   * Las fronteras y la orilla de un chunk (SPEC-GROUND §4.3, §4.4): cada terreno sobre sus
+   * vecinos de menor prioridad, de menos a más, y sobre la tierra que toca el agua, la arena, el
+   * agua que entra, el agua clara y la espuma, todas con la misma malla.
+   */
+  private buildEdges(ground: GroundTextures, chunk: ChunkTerrain, chunkSize: number): Container {
+    const out = new Container();
+    for (const [kind, data] of borderLayers(chunk, chunkSize, this.groundAt)) out.addChild(ground.mesh(kind, data, kind === 'grass' ? GRASS_BORDER_LOOK : BORDER_LOOK));
+    const shore = shoreLayer(chunk, chunkSize, this.groundAt);
+    if (shore) {
+      out.addChild(ground.mesh('sand', shore, SAND_LOOK));
+      out.addChild(ground.mesh('water', shore, WATER_EDGE_LOOK));
+      out.addChild(ground.mesh('water', shore, SHALLOW_LOOK));
+      out.addChild(ground.mesh('water', shore, FOAM_LOOK));
+    }
+    return out;
+  }
+
+  /** Los bordes de los chunks a la vista cuyos vecinos han cambiado: llegó uno que faltaba. */
+  private refreshEdges(): void {
+    const source = this.terrain;
+    if (!this.ground || !source) return;
+    for (const entry of this.chunks.values()) {
+      const known = neighboursKnown(entry.cx, entry.cy, (cx, cy) => source.chunkAt(cx, cy) !== undefined);
+      if (known === entry.known) continue;
+      const chunk = source.chunkAt(entry.cx, entry.cy);
+      if (!chunk) continue;
+      entry.edges?.destroy({ children: true });
+      entry.edges = this.buildEdges(this.ground, chunk, source.chunkSize);
+      entry.known = known;
+      entry.ground.addChild(entry.edges);
+    }
+  }
+
   /** La tierra pisada de una ciudad, salvo donde hay agua. */
   private buildEarth(city: Pick<SceneCity, 'centerX' | 'centerY'>): Container | null {
     if (!this.ground) return null;
-    const source = this.terrain;
-    const isWater = (x: number, y: number): boolean => {
-      if (!source) return false;
-      const size = source.chunkSize;
-      const chunk = source.chunkAt(Math.floor(x / size), Math.floor(y / size));
-      if (!chunk) return false;
-      return groundOf(chunk.tiles[(y - chunk.cy * size) * chunk.size + (x - chunk.cx * size)]) === 'water';
-    };
+    const isWater = (x: number, y: number): boolean => this.groundAt(x, y) === 'water';
     const mesh = this.ground.mesh('earth', cityEarth({ x: city.centerX, y: city.centerY }, URBAN_SIDE, isWater), EARTH_LOOK);
     this.earthLayer.addChild(mesh);
     return mesh;
@@ -1107,11 +1154,14 @@ export class IsoScene {
             : buildChunkGraphics(chunk, source.chunkSize);
         const waves = this.buildWaves(chunk, source.chunkSize);
         const { decor, shadow } = this.buildDecor(chunk, source.chunkSize);
-        this.chunks.set(key, { cx, cy, ground, decor, decorShadow: shadow, waves });
+        // Los bordes se pintan después, con los vecinos que haya (`refreshEdges`).
+        this.chunks.set(key, { cx, cy, ground, edges: null, known: -1, decor, decorShadow: shadow, waves });
         this.terrainLayer.addChild(ground);
         for (const w of waves) this.waveLayer.addChild(w);
       }
     }
+
+    this.refreshEdges();
 
     // Un chunk de holgura: ir y venir por un borde no reconstruye nada.
     const keep = expandRect(wanted, 1);

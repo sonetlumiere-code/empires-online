@@ -6,8 +6,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { TILE_W, worldToIso } from '../iso';
 import {
-  BASE_LOOK, DRY_LOOK, DRY_SCALE, EARTH_LOOK, EARTH_MARGIN, GROUND_KINDS, GROUND_TEXTURE_PX, TERRAIN_GROUND, TONE_RANGE, TONE_SCALE,
-  baseLayers, cityEarth, dryAt, dryLayer, earthWeight, groundOf, toneAt, type GroundMesh,
+  BASE_LOOK, BORDER_LOOK, GRASS_BORDER_LOOK, DRY_LOOK, DRY_SCALE, EARTH_LOOK, EARTH_MARGIN, FOAM_LOOK, GROUND_KINDS, GROUND_TEXTURE_PX, LAND_PRIORITY, SAND_LOOK,
+  SHALLOW_LOOK, TERRAIN_GROUND, TONE_RANGE, TONE_SCALE, WATER_EDGE_LOOK,
+  baseLayers, borderLayers, borderReach, cityEarth, dryAt, dryLayer, earthWeight, groundOf, neighboursKnown, shoreLayer, toneAt,
+  type GroundAt, type GroundKind, type GroundMesh,
 } from './ground';
 import { GROUND_TONE, NOISE_PX, noisePixels, paintGround } from './groundPaint';
 import { PALETTE } from './draw';
@@ -194,6 +196,179 @@ describe('la tierra de la ciudad (SPEC-GROUND §4.5)', () => {
   it('no pinta tierra sobre el agua', () => {
     const wet = (x: number, y: number): boolean => x === center.x + 4;
     expect(cityEarth(center, side, wet).indices.length / 12).toBe(9 * 9 - 9);
+  });
+});
+
+/** Un mundo de chunks de 4 × 4 en memoria: su `GroundAt` y sus chunks, por coordenadas. */
+function world(chunks: Record<string, number[]>) {
+  const at: GroundAt = (x, y) => {
+    const tiles = chunks[`${Math.floor(x / size)},${Math.floor(y / size)}`];
+    return tiles ? groundOf(tiles[(((y % size) + size) % size) * size + (((x % size) + size) % size)]) : undefined;
+  };
+  const get = (cx: number, cy: number) => chunk(chunks[`${cx},${cy}`] as number[], cx, cy);
+  return { at, get };
+}
+
+/** El peso de una capa en un punto del mundo, si la capa lo tiene entre sus vértices. */
+function weightAt(m: GroundMesh | undefined | null, x: number, y: number): number | undefined {
+  if (!m) return undefined;
+  const p = worldToIso(x, y);
+  return vertices(m).find((v) => Math.abs(v.x - p.x) < 1e-3 && Math.abs(v.y - p.y) < 1e-3)?.weight;
+}
+
+const HILL = 2;
+const MOUNTAIN = 3;
+
+describe('la frontera entre terrenos (RN-LOOK-025, RN-LOOK-027, SPEC-GROUND §4.3)', () => {
+  // Una columna de bosque (x = 2) en un prado.
+  const column = flat(GRASS).map((t, i) => (i % size === 2 ? FOREST : t));
+
+  it('la prioridad es fija: camino, hierba, colina, bosque, montaña; el agua va aparte', () => {
+    expect(LAND_PRIORITY).toEqual(['earth', 'grass', 'hill', 'forest', 'mountain']);
+    expect(LAND_PRIORITY).not.toContain('water');
+  });
+
+  it('el de más prioridad se pinta sobre el vecino de menos, nunca al revés', () => {
+    const w = world({ '0,0': column });
+    const layers = borderLayers(w.get(0, 0), size, w.at);
+    expect([...layers.keys()]).toEqual(['forest']);
+    const forest = layers.get('forest') as GroundMesh;
+    // Los tiles de hierba que tocan la columna: los de x = 1 y x = 3. Ninguno de bosque.
+    expect(forest.indices.length / 24).toBe(8);
+    expect(weightAt(forest, 2, 1)).toBeUndefined();
+    // Una hierba sin bosque al lado no lleva nada.
+    expect(weightAt(forest, 0, 1)).toBeUndefined();
+  });
+
+  it('el peso es la parte de los tiles que tocan el punto: medio en la arista, cero en el centro del vecino', () => {
+    const w = world({ '0,0': column });
+    const forest = borderLayers(w.get(0, 0), size, w.at).get('forest') as GroundMesh;
+    expect(weightAt(forest, 1, 1)).toBe(0);
+    expect(weightAt(forest, 1.5, 1)).toBe(0.5);
+    expect(weightAt(forest, 1.5, 1.5)).toBe(0.5);
+    expect(weightAt(forest, 0.5, 1)).toBe(0);
+    expect(weightAt(forest, 0.5, 1.5)).toBe(0);
+    for (const v of vertices(forest)) expect(v.weight).toBeLessThanOrEqual(0.5);
+  });
+
+  it('un vecino sólo en diagonal toca una esquina: un cuarto, por debajo del umbral, y la esquina se redondea', () => {
+    const tiles = flat(GRASS);
+    tiles[2 * size + 2] = FOREST;
+    const w = world({ '0,0': tiles });
+    const forest = borderLayers(w.get(0, 0), size, w.at).get('forest') as GroundMesh;
+    expect(forest.indices.length / 24).toBe(8);
+    expect(weightAt(forest, 1.5, 1.5)).toBe(0.25);
+    expect(weightAt(forest, 1, 1)).toBe(0);
+    expect(0.25).toBeLessThan(BORDER_LOOK.threshold);
+    // En el lado que comparten, medio.
+    expect(weightAt(forest, 1.5, 2)).toBe(0.5);
+  });
+
+  it('con tres terrenos, cada capa cuenta el suyo y los de más prioridad: no queda un hueco del de menos entre los dos', () => {
+    // Un camino (x = 1) entre un prado (x = 0) y un bosque (x = 2..3).
+    const tiles = flat(GRASS).map((_, i) => (i % size === 1 ? ROAD : i % size >= 2 ? FOREST : GRASS));
+    const w = world({ '0,0': tiles });
+    const layers = borderLayers(w.get(0, 0), size, w.at);
+    expect([...layers.keys()]).toEqual(['grass', 'forest']);
+    // En el camino: la hierba entra por un lado y el bosque por el otro, y la capa de hierba cuenta también el bosque.
+    expect(weightAt(layers.get('grass'), 0.5, 1)).toBe(0.5);
+    expect(weightAt(layers.get('grass'), 1.5, 1)).toBe(0.5);
+    expect(weightAt(layers.get('forest'), 1.5, 1)).toBe(0.5);
+    expect(weightAt(layers.get('forest'), 0.5, 1)).toBe(0);
+    expect(weightAt(layers.get('grass'), 1, 1)).toBe(0);
+    // La hierba no recibe al camino, ni el bosque a nadie.
+    expect(weightAt(layers.get('grass'), 0, 1)).toBeUndefined();
+    expect(weightAt(layers.get('forest'), 2, 1)).toBeUndefined();
+  });
+
+  it('RN-LOOK-027: ninguna capa de borde llega al centro del tile vecino, ni pasa de medio tile', () => {
+    for (const look of [BORDER_LOOK, GRASS_BORDER_LOOK, SAND_LOOK, WATER_EDGE_LOOK, SHALLOW_LOOK, FOAM_LOOK]) {
+      expect(borderReach(look)).toBeLessThan(0.5);
+      expect(borderReach(look)).toBeGreaterThan(0);
+    }
+    // De media, la frontera entra en torno a un tercio de tile o menos (Q2), y la arena más que el agua (Q3).
+    expect(0.5 - BORDER_LOOK.threshold).toBeGreaterThan(0.1);
+    expect(0.5 - BORDER_LOOK.threshold).toBeLessThanOrEqual(1 / 3);
+    // La hierba entra en el camino menos que los demás: el camino de un tile sigue siendo camino.
+    expect(GRASS_BORDER_LOOK.threshold).toBeGreaterThan(BORDER_LOOK.threshold);
+    expect(2 * borderReach(GRASS_BORDER_LOOK)).toBeLessThan(0.7);
+    expect(SAND_LOOK.threshold).toBeLessThan(WATER_EDGE_LOOK.threshold);
+    expect(FOAM_LOOK.threshold).toBeLessThan(WATER_EDGE_LOOK.threshold);
+  });
+
+  it('entre chunks: sin el vecino el borde va sin mezcla; con él, la misma frontera a los dos lados', () => {
+    const left = flat(GRASS);
+    const right = flat(MOUNTAIN);
+    const alone = world({ '0,0': left });
+    expect(borderLayers(alone.get(0, 0), size, alone.at).size).toBe(0);
+    const both = world({ '0,0': left, '1,0': right });
+    const mine = borderLayers(both.get(0, 0), size, both.at).get('mountain') as GroundMesh;
+    // La columna de hierba pegada al borde del chunk recibe la montaña del chunk de al lado.
+    expect(mine.indices.length / 24).toBe(4);
+    expect(weightAt(mine, 3.5, 1)).toBe(0.5);
+    expect(weightAt(mine, 3, 1)).toBe(0);
+    // El chunk de la montaña no recibe nada de la hierba.
+    expect(borderLayers(both.get(1, 0), size, both.at).size).toBe(0);
+    // Y en la esquina de cuatro chunks, cada uno ve lo mismo en el punto que comparten.
+    const four = world({ '0,0': flat(GRASS), '1,0': flat(GRASS), '0,1': flat(GRASS), '1,1': flat(HILL) });
+    const seen = [[0, 0], [1, 0], [0, 1]].map(([cx, cy]) => weightAt(borderLayers(four.get(cx as number, cy as number), size, four.at).get('hill'), 3.5, 3.5));
+    expect(seen).toEqual([0.25, 0.25, 0.25]);
+  });
+
+  it('qué vecinos han llegado es un número que cambia cuando llega uno: entonces se rehace el borde', () => {
+    const has = (known: string[]) => (cx: number, cy: number) => known.includes(`${cx},${cy}`);
+    const none = neighboursKnown(5, 5, has([]));
+    const east = neighboursKnown(5, 5, has(['6,5']));
+    expect(none).toBe(0);
+    expect(east).not.toBe(none);
+    expect(neighboursKnown(5, 5, has(['6,5', '4,4']))).not.toBe(east);
+    // El propio chunk no cuenta, ni uno que no es vecino.
+    expect(neighboursKnown(5, 5, has(['5,5', '7,5']))).toBe(none);
+    expect(neighboursKnown(5, 5, () => true)).toBe(255);
+  });
+});
+
+describe('la orilla (RN-LOOK-026, SPEC-GROUND §4.4)', () => {
+  // Agua en la columna x = 3.
+  const tiles = flat(GRASS).map((t, i) => (i % size === 3 ? WATER : t));
+
+  it('va sólo sobre la tierra que toca el agua, con el peso de cuánta agua toca cada punto', () => {
+    const w = world({ '0,0': tiles });
+    const shore = shoreLayer(w.get(0, 0), size, w.at) as GroundMesh;
+    expect(shore.indices.length / 24).toBe(4);
+    expect(weightAt(shore, 2.5, 1)).toBe(0.5);
+    expect(weightAt(shore, 2, 1)).toBe(0);
+    // Ni el agua ni la hierba de más allá llevan orilla: el tile de agua sigue siendo agua entera.
+    expect(weightAt(shore, 3, 1)).toBeUndefined();
+    expect(weightAt(shore, 1, 1)).toBeUndefined();
+  });
+
+  it('sin agua no hay orilla, y el agua no entra en la mezcla de terrenos', () => {
+    const dry = world({ '0,0': flat(GRASS) });
+    expect(shoreLayer(dry.get(0, 0), size, dry.at)).toBeNull();
+    const w = world({ '0,0': tiles });
+    expect(borderLayers(w.get(0, 0), size, w.at).size).toBe(0);
+    const lake = world({ '0,0': flat(WATER) });
+    expect(shoreLayer(lake.get(0, 0), size, lake.at)).toBeNull();
+  });
+
+  it('la orilla cruza el borde de un chunk cuando llega el vecino', () => {
+    const alone = world({ '0,0': flat(GRASS) });
+    expect(shoreLayer(alone.get(0, 0), size, alone.at)).toBeNull();
+    const both = world({ '0,0': flat(GRASS), '1,0': flat(WATER) });
+    expect(weightAt(shoreLayer(both.get(0, 0), size, both.at), 3.5, 2)).toBe(0.5);
+  });
+
+  it('la arena, el agua que entra, el agua clara y la espuma: la arena llega más lejos, y la espuma es una banda rota en el filo', () => {
+    const kinds: GroundKind[] = ['sand', 'water'];
+    for (const k of kinds) expect(GROUND_KINDS).toContain(k);
+    expect(FOAM_LOOK.band).toBeGreaterThan(0);
+    expect(FOAM_LOOK.broken).toBeGreaterThan(0);
+    expect(FOAM_LOOK.tint?.slice(0, 3)).toEqual([1, 1, 1]);
+    expect(SHALLOW_LOOK.band).toBeGreaterThan(0);
+    expect(SHALLOW_LOOK.fade).toBeGreaterThan(FOAM_LOOK.fade as number);
+    expect(WATER_EDGE_LOOK.band).toBeUndefined();
+    expect(BASE_LOOK.band).toBeUndefined();
   });
 });
 

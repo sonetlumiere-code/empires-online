@@ -218,6 +218,25 @@ De la primera entrega (las texturas, la variación grande, la tierra de la ciuda
   irregular lo pone casi todo el ruido.
 - **Lo que no se probó con tests:** el sombreador. Se miró en el navegador (milestones §E51).
 
+De la segunda entrega (las fronteras y la orilla):
+
+- **La frontera** es una capa del terreno de más prioridad sobre el tile vecino de menos, con el peso de cuántos de
+  los tiles que tocan cada punto son de ese terreno o de uno mayor: medio en la arista, un cuarto en una esquina que
+  sólo se toca en diagonal y cero en el centro. Se ve a partir de un peso de 0,3: de media entra un quinto de tile, y
+  con el ruido, entre nada y 0,42.
+- **La hierba sobre el camino entra menos** (umbral 0,42: menos de una décima de tile de media): con la anchura de
+  los demás, un camino de un tile perdía la mitad y dejaba de leerse (Q2).
+- **La frontera invade siempre hacia el de menor prioridad,** así que no queda centrada en la arista: es lo que fija
+  ADR-056 §3. La «franja a los dos lados» de §4.3 es, en lo implementado, una franja en el lado del de menor prioridad.
+- **La orilla** se pinta entera sobre la tierra que toca el agua, con una sola malla y cuatro aspectos: la arena
+  (llega más lejos), el agua, que entra menos de una décima de tile y da la línea irregular, el agua clara y la
+  espuma, una banda fina y rota en el filo. El tile de agua no cambia. Vale para cualquier terreno junto al agua,
+  también el bosque y la montaña.
+- **El oscurecerse del agua hacia dentro** de §4.4 no se hizo: el agua de dentro es su textura, y lo que cambia es la
+  banda clara de la orilla.
+- **Entre chunks:** cada chunk guarda qué vecinos habían llegado cuando pintó sus bordes, y los rehace cuando cambia.
+  Sin el vecino, su borde va sin mezcla ni orilla.
+
 ## 10. Decisiones de producto (2026-12-29)
 
 La persona usuaria vio las muestras (`tools/art/out/samples-e51/`, fuera del repo; las genera

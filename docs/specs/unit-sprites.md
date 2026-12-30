@@ -47,7 +47,7 @@ a decidir: las muestras de §10 dicen que las figuras, el caballo y las máquina
 - El servidor, el protocolo, la base y los bots; reglas, costes, tiempos o estadísticas de ninguna unidad.
 - **El resto del arte de edificios** (el castillo, el taller y la muralla siguen por código) y las dos banderas que hoy
   se ven sobre el centro urbano y el mercado: son de los edificios y van en su slice.
-- El suelo con imágenes y las transiciones entre terrenos.
+- El suelo con imágenes y las transiciones entre terrenos. **Precisión (2026-12-29).** Los hace [SPEC-GROUND](ground.md).
 - **Mirar al objetivo al golpear** y **los proyectiles** (la flecha del arquero a caballo): el protocolo no dice a quién
   se golpea, y pediría un campo nuevo (Q4).
 - Unidades distintas por civilización más allá de las cuatro propias que ya existen; aldeanos de más de un aspecto (Q7).
