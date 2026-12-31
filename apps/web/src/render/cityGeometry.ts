@@ -63,3 +63,25 @@ export function urbanTiles(center: Tile): Tile[] {
   const r = v1.CITY_LAYOUT.urbanRadius;
   return v1.tilesOfRect({ minDx: -r, minDy: -r, maxDx: r, maxDy: r }).map((o) => ({ x: center.x + o.dx, y: center.y + o.dy }));
 }
+
+/** Cuántos tiles de bosque se despejan delante de una ciudad (SPEC-FOREST-DECOR Q9). */
+export const FRONT_CLEARING = 2;
+
+/**
+ * Los tiles de delante del bloque, por sus dos lados del frente: los árboles que habría en
+ * ellos tapan la muralla y la puerta. Lo de detrás y los lados del fondo no tapa nada.
+ */
+export function frontTiles(center: Tile): Tile[] {
+  const r = v1.CITY_LAYOUT.urbanRadius;
+  const far = r + FRONT_CLEARING;
+  return v1
+    .tilesOfRect({ minDx: -r, minDy: -r, maxDx: far, maxDy: far })
+    .filter((o) => o.dx > r || o.dy > r)
+    .map((o) => ({ x: center.x + o.dx, y: center.y + o.dy }));
+}
+
+/**
+ * Si un tile va sin adornos por la ciudad que tiene encima o detrás: el bloque, siempre; el
+ * frente, sólo si es bosque (RN-LOOK-037). Una flor o una roca del frente no tapan la muralla.
+ */
+export const clearedByCity = (inBlock: boolean, inFront: boolean, ground: string | undefined): boolean => inBlock || (inFront && ground === 'forest');

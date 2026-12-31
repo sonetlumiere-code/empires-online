@@ -38,7 +38,7 @@ import {
   codeScaleOf,
 } from './art/buildingArt';
 import { buildingBarTop, pennantOf, shotHeight, topWithPennant, wallBar, type ImagePlace } from './buildingPlace';
-import { URBAN_SIDE, assaultOutline, cityDepth, urbanTiles } from './cityGeometry';
+import { URBAN_SIDE, assaultOutline, cityDepth, clearedByCity, frontTiles, urbanTiles } from './cityGeometry';
 import { CODE_SHEET, decorDepth, decorOf, decorRows, planFrame, terrainMesh, waveMesh, type Sheet } from './art/chunkMesh';
 import { CODE_TREE_COVER, IMAGE_TREE_COVER, ghostArea, hiddenByTree } from './occlusion';
 import {
@@ -294,6 +294,8 @@ export class IsoScene {
   private remaining = new Map<number, number>();
   /** Los tiles de la zona urbana de las ciudades que se dibujan. */
   private readonly urban = new Set<number>();
+  /** Los de delante de esas ciudades, donde el bosque no se pinta (RN-LOOK-037). */
+  private readonly cityFront = new Set<number>();
   private forestsLeft: readonly SceneForest[] = [];
   private hillsLeft: readonly SceneForest[] = [];
   private readonly root = new Container();
@@ -551,6 +553,7 @@ export class IsoScene {
     this.imageLoader = null;
     this.remaining.clear();
     this.urban.clear();
+    this.cityFront.clear();
     this.forestsLeft = [];
     this.hillsLeft = [];
     this.chunks.clear();
@@ -822,7 +825,7 @@ export class IsoScene {
   private readonly treeAt = (x: number, y: number): Point | null => {
     const ground = this.groundAt(x, y);
     if (ground === 'mountain' && this.images?.catalog.uses(decorKind('peak'))) return worldToIso(x, y);
-    if (ground !== 'forest' || this.urban.has(tileKeyOf(x, y))) return null;
+    if (ground !== 'forest' || this.isCleared(x, y)) return null;
     const tree = decorOf('forest', x, y, this.remaining.get(tileKeyOf(x, y)) ?? FULL).find((d) => d.name?.startsWith('decor.tree.'));
     return tree ? { x: tree.x, y: tree.y } : null;
   };
@@ -1078,14 +1081,23 @@ export class IsoScene {
     this.rebuildDecor(touched);
   }
 
-  /** La zona urbana de una ciudad se despeja (o se repuebla, al irse): se rehacen sus chunks. */
+  /** Si una ciudad deja ese tile sin adornos: es de su bloque, o bosque de su frente (RN-LOOK-037). */
+  private isCleared(x: number, y: number): boolean {
+    const key = tileKeyOf(x, y);
+    return clearedByCity(this.urban.has(key), this.cityFront.has(key), this.groundAt(x, y));
+  }
+
+  /** La zona urbana de una ciudad y el bosque de su frente se despejan (o se repueblan, al irse): se rehacen sus chunks. */
   private clearUrban(city: Pick<SceneCity, 'centerX' | 'centerY'>, present: boolean): void {
     const source = this.terrain;
     const touched = new Set<number>();
-    for (const { x, y } of urbanTiles({ x: city.centerX, y: city.centerY })) {
-      if (present) this.urban.add(tileKeyOf(x, y));
-      else this.urban.delete(tileKeyOf(x, y));
-      if (source) touched.add(chunkKeyOf(Math.floor(x / source.chunkSize), Math.floor(y / source.chunkSize)));
+    const center = { x: city.centerX, y: city.centerY };
+    for (const [set, tiles] of [[this.urban, urbanTiles(center)], [this.cityFront, frontTiles(center)]] as const) {
+      for (const { x, y } of tiles) {
+        if (present) set.add(tileKeyOf(x, y));
+        else set.delete(tileKeyOf(x, y));
+        if (source) touched.add(chunkKeyOf(Math.floor(x / source.chunkSize), Math.floor(y / source.chunkSize)));
+      }
     }
     this.rebuildDecor(touched);
   }
@@ -1142,7 +1154,7 @@ export class IsoScene {
       sheets,
       (p) => images?.decor(p.img) ?? (p.name === null ? null : { sheet: CODE_SHEET, frame: planFrame(plan, p.name), shadow: null }),
       (x, y) => this.remaining.get(tileKeyOf(x, y)) ?? FULL,
-      (x, y) => this.urban.has(tileKeyOf(x, y)),
+      (x, y) => this.isCleared(x, y),
     );
     const box = (meshes: ReadonlyMap<string, { positions: Float32Array; uvs: Float32Array; indices: Uint32Array }>): Container | null => {
       if (meshes.size === 0) return null;

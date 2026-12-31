@@ -500,7 +500,7 @@ Matices que conviene no maquillar:
 - **E52 está en `main`** desde la fusión `c62c6a2`, con la CI en verde; [SPEC-FOREST-DECOR](specs/forest-decor.md) está
   en `Implemented`: seis árboles del tamaño del género por rodales, los adornos ordenados con unidades y edificios, la
   silueta de la unidad tapada, adornos en el prado, y rocas y peñascos con imagen. Sin ADR, migración ni cambios en el
-  servidor. El bosque pegado a una ciudad tapa su muralla: despejarlo está por decidir (Q9).
+  servidor. El bosque de los dos tiles de delante de una ciudad no se pinta (Q9).
 - **E53 está en `main`** desde la fusión `a9bd226`, con la CI en verde; [SPEC-BUILDING-VARIANTS](specs/building-variants.md)
   está en `Implemented`: cuatro casas distintas por hueco, la de siempre también girada, la teja y la piedra con
   desgaste, y el daño de la casa y la ruina del mercado rehechos. El tope de descarga sube a 5 MB. Sin ADR, migración ni
