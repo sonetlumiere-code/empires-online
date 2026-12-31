@@ -6,7 +6,7 @@ género, y un piloto de arte decide si esa manera de producirlas vale para todo 
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-WORLD-SPRITES` |
-| Estado | Implemented (2026-12-29). Propuesta en `Draft` el 2026-12-23; la persona usuaria aceptó las siete recomendaciones de §10 ese día; en `main` desde la fusión `44eeb28`, con la CI en verde. Los fps de §4.10 se midieron el 2026-12-30; encender las imágenes para todos espera la decisión de la persona usuaria. Falta lo anotado como sin comprobar en el navegador (milestones §E47). |
+| Estado | Implemented (2026-12-29). Propuesta en `Draft` el 2026-12-23; la persona usuaria aceptó las siete recomendaciones de §10 ese día; en `main` desde la fusión `44eeb28`, con la CI en verde. Los fps de §4.10 se midieron el 2026-12-30; las imágenes se ven sin pedirlas desde ese día, por decisión de la persona usuaria. Falta lo anotado como sin comprobar en el navegador (milestones §E47). |
 | Milestone | E47 Los sprites de imagen |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [world-look.md](world-look.md) |
@@ -231,6 +231,7 @@ inyectadas en la escena.
 
 **Precisión (2026-12-25).** [SPEC-BUILDING-SPRITES](building-sprites.md) (Q5, `RN-LOOK-023`) decide que las imágenes se
 vean sin pedirlas en cuanto se midan los fps de §4.10; hasta entonces `RN-LOOK-014` sigue como está.
+**Precisión (2026-12-30).** Medidos y encendidas: se ven sin parámetro, y `?arte=codigo` las apaga.
 
 ## 5. Errores
 
@@ -270,7 +271,7 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
 **El catálogo y los atlas.**
 
 - **El interruptor** (`RN-LOOK-014`) es `?arte=imagen` en la dirección de la página. Sin él no se crea la capa de sombras
-  ni se pide ningún fichero.
+  ni se pide ningún fichero. **Precisión (2026-12-30).** Eso vale ahora sólo con `?arte=codigo` (`RN-LOOK-023`).
 - **Los ficheros** de `apps/web/public/art/`: `index.json` lista los atlas con su procedencia; cada atlas es un PNG y un
   JSON con sus recortes, todo en píxeles de la imagen y a densidad 2. Un recorte lleva su ancla y, si los tiene, la
   esquina de su máscara (del mismo tamaño) y el recorte de su sombra.

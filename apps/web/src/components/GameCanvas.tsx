@@ -88,7 +88,7 @@ export function GameCanvas({ serverTimeMs, onTileClick, onUnitClick, onCameraCen
           // Se pasa la FUNCIÓN, no el valor: la escena necesita el instante de
           // cada frame para interpolar.
           () => timeRef.current(),
-          // Las imágenes, sólo con `?arte=imagen` en la dirección (SPEC-WORLD-SPRITES §4.9).
+          // Las imágenes, salvo con `?arte=codigo` en la dirección (RN-LOOK-023).
           { images: imagesEnabled(window.location.search) },
         );
         cameraRef.current.setViewport(stage.clientWidth, stage.clientHeight);

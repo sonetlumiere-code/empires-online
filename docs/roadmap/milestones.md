@@ -4328,8 +4328,8 @@ del castillo, rehacer el daño de la casa y del mercado, y encender las imágene
    abrirla); el disparo del castillo desde su torre; una ciudad ajena amurallada, en rojo; el edificio del hueco del
    fondo y su clic con la muralla delante; una unidad en las dos esquinas laterales; el contorno del asalto ya
    corregido; y la sombra de un atlas que llega tarde. La medida de los fps, hecha el 2026-12-30: la condición
-   de la Q5 se cumple. **Pendiente:** que la persona usuaria decida encender las imágenes para todos, que es cambiar
-   `IMAGES_BY_DEFAULT` y su test. Hasta entonces siguen tras `?arte=imagen`.
+   de la Q5 se cumple. **HECHO (2026-12-30):** la persona usuaria decidió encender las imágenes para todos
+   (`IMAGES_BY_DEFAULT` y su test); `?arte=codigo` vuelve al dibujo por código.
 
 ## E51 — El suelo continuo
 

@@ -7,7 +7,7 @@ pintarlas.
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-UNIT-SPRITES` |
-| Estado | Implemented (2026-12-29). Propuesta en `Draft` el 2026-12-25; la persona usuaria vio las muestras y aceptó las ocho recomendaciones de §10 ese día; en `main` desde la fusión `0edb183`, con la CI en verde. Los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10 se midieron el 2026-12-30; encender las imágenes para todos espera la decisión de la persona usuaria. Falta lo anotado como sin comprobar en el navegador (milestones §E49). |
+| Estado | Implemented (2026-12-29). Propuesta en `Draft` el 2026-12-25; la persona usuaria vio las muestras y aceptó las ocho recomendaciones de §10 ese día; en `main` desde la fusión `0edb183`, con la CI en verde. Los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10 se midieron el 2026-12-30; las imágenes se ven sin pedirlas desde ese día, por decisión de la persona usuaria. Falta lo anotado como sin comprobar en el navegador (milestones §E49). |
 | Milestone | E49 Las unidades con imágenes |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [world-sprites.md](world-sprites.md), [city-scale.md](city-scale.md) (la escala de los edificios), [world-look.md](world-look.md) |
@@ -165,7 +165,7 @@ las unidades, alrededor de media hora. El tope de 3 MB de la Q6 de [SPEC-WORLD-S
 Las imágenes siguen apagadas mientras nadie las encienda (`RN-LOOK-014`). Con este slice todas las unidades tienen
 imagen, pero el castillo, el taller, la muralla y el suelo no: el interruptor se queda hasta que los tres edificios
 la tengan (Q6). **Precisión (2026-12-25).** [SPEC-BUILDING-SPRITES](building-sprites.md) se la da, y su Q5 añade una
-condición antes de encender: medir los fps.
+condición antes de encender: medir los fps. **Precisión (2026-12-30).** Medidos, y encendidas para todos.
 
 ### 4.8 Reglas
 

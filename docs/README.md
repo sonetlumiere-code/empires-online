@@ -494,8 +494,9 @@ Matices que conviene no maquillar:
   [ADR-055](decisions/ADR-055-city-footprint-and-slots.md) y su migración), [SPEC-UNIT-SPRITES](specs/unit-sprites.md)
   (las ocho unidades), [SPEC-BUILDING-SPRITES](specs/building-sprites.md) (el castillo, el taller y la muralla) y
   [SPEC-GROUND](specs/ground.md) (el suelo continuo, con fronteras y orilla, con
-  [ADR-056](decisions/ADR-056-ground-layers-and-textures.md)). Las imágenes siguen tras `?arte=imagen`: los fps
-  medidos el 2026-12-30 lo permiten, y encenderlas para todos espera la decisión de la persona usuaria. El suelo continuo se ve ya sin ellas, con texturas por código.
+  [ADR-056](decisions/ADR-056-ground-layers-and-textures.md)). Las imágenes se ven sin pedirlas desde el
+  2026-12-30, con los fps medidos; `?arte=codigo` vuelve al dibujo por código. El suelo continuo se ve
+  también sin ellas, con texturas por código.
 - **E52 está en `main`** desde la fusión `c62c6a2`, con la CI en verde; [SPEC-FOREST-DECOR](specs/forest-decor.md) está
   en `Implemented`: seis árboles del tamaño del género por rodales, los adornos ordenados con unidades y edificios, la
   silueta de la unidad tapada, adornos en el prado, y rocas y peñascos con imagen. Sin ADR, migración ni cambios en el

@@ -6,7 +6,7 @@ juego de modelos de la casa, el mercado y el centro urbano, y cada edificio llev
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-BUILDING-SPRITES` |
-| Estado | Implemented (2026-12-29). Propuesta en `Draft` el 2026-12-25; la persona usuaria vio las muestras y aceptó las ocho recomendaciones de §10 ese día; en `main` desde la fusión `694c428`, con la CI en verde. Los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10 se midieron el 2026-12-30; encender las imágenes para todos espera la decisión de la persona usuaria. Falta lo anotado como sin comprobar en el navegador (milestones §E50). |
+| Estado | Implemented (2026-12-29). Propuesta en `Draft` el 2026-12-25; la persona usuaria vio las muestras y aceptó las ocho recomendaciones de §10 ese día; en `main` desde la fusión `694c428`, con la CI en verde. Los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10 se midieron el 2026-12-30; las imágenes se ven sin pedirlas desde ese día, por decisión de la persona usuaria. Falta lo anotado como sin comprobar en el navegador (milestones §E50). |
 | Milestone | E50 Los edificios que faltan |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [city-scale.md](city-scale.md) (los huecos y los tres primeros edificios), [world-sprites.md](world-sprites.md), [unit-sprites.md](unit-sprites.md) (los topes de peso y la paleta) |
@@ -132,6 +132,10 @@ fps lo permita; el slice deja hecho el interruptor de vuelta, `?arte=codigo` (Q5
 
 `RN-LOOK-001` a `RN-LOOK-019` siguen valiendo; `RN-LOOK-014`, hasta que se cumpla la condición de la Q5.
 
+**Precisión (2026-12-30).** La condición de la Q5 se cumplió en la medida de [SPEC-WORLD-SPRITES](world-sprites.md)
+§4.10 y la persona usuaria decidió encenderlas: `IMAGES_BY_DEFAULT` es `true`, rige `RN-LOOK-023` y `RN-LOOK-014` queda
+sólo para `?arte=codigo`, que no pide ninguna imagen.
+
 ## 5. Errores
 
 Ninguno nuevo. Un atlas que no llega deja sus nombres con el dibujo por código (`RN-LOOK-007`).
@@ -208,7 +212,7 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
 - **Una unidad justo en las dos esquinas laterales** del bloque tiene un orden ambiguo respecto a la torre de esa
   esquina, que va entera en la mitad del frente: se solapan unos 9 píxeles.
 - **El interruptor:** `?arte=imagen` enciende, `?arte=codigo` apaga y, sin parámetro, manda una constante,
-  `IMAGES_BY_DEFAULT`, hoy `false`. Encender las imágenes para todos (Q5) es cambiar esa constante y el test que fija su
+  `IMAGES_BY_DEFAULT`, `false` hasta el 2026-12-30 y desde entonces `true`. Encender las imágenes para todos (Q5) es cambiar esa constante y el test que fija su
   valor.
 - **Dos fallos que encontró la implementación,** cada uno con su arreglo: el contorno del asalto seguía midiendo 3 × 3
   tiles desde [SPEC-CITY-SCALE](city-scale.md) y ahora rodea el bloque de 7 × 7 con medio tile de más, por fuera de la
