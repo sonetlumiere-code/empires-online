@@ -4126,6 +4126,12 @@ entra** (spec §2): el servidor, el protocolo, la base, los bots, archivos de im
 5. **A MEDIAS** — Docs (`docs/architecture/frontend.md`, spec §9.1), hechas; la medida de después y el repaso en el
    navegador de lo que falta por ver, pendientes.
 
+**Repaso (2026-12-30), con `?arte=codigo` en el navegador.** Visto en el juego: el castillo, la muralla, el taller, el
+camino, la colina, la montaña, el bosque y el ariete. Visto inyectando en la escena de la página las vistas (no es una
+pelea ni una obra real): las obras por tramos, la muralla rota, el golpe, el daño, la muerte, los tres tonos del
+estandarte, los jinetes y la caravana. `prefers-reduced-motion` se comprobó forzando su valor en la escena: las
+animaciones se quedan quietas. De los entregables 3 y 4 no queda nada sin ver; falta la medida de los fps.
+
 ## E47 — Los sprites de imagen
 
 **Estado: HECHO (2026-12-29)**, en `main` desde la fusión `44eeb28`, con la CI en verde (los cinco jobs, sobre `c4a4ec9`); falta la medida de los fps. Abierto el 2026-12-23, en la rama `claude/slice-sprites-imagen`. Contrato:
@@ -4372,6 +4378,12 @@ unidades, los caminos curvos, la niebla y la medida de los fps.
    suelo y de la que sigue dependiendo encender las imágenes para todos; y, tras fusionar y ver la CI en verde, pasar
    la spec a `Implemented`.
 
+**Repaso (2026-12-30), con `?arte=imagen` en el navegador.** Visto: la colina, la montaña y el agua con su textura y sus
+fronteras; tres orillas de hierba (junto a (421, 80), (291, 168) y (64, 166)); el borde entre chunks, sin costura; una
+ciudad ajena sin muralla; y los zooms 0,5, 1,5 y 2. Donde el agua hace esquina hacia la tierra acaba en punta y sin
+espuma: la orilla se pinta sólo sobre la tierra (spec §9.1), y una charca de hierba se ve dentada. **Sin comprobar en el
+navegador:** el momento en que llega un chunk vecino y el respaldo sin WebGL 2.
+
 ## E52 — El bosque y los adornos
 
 **Estado: HECHO (2026-12-30)**, en `main` desde la fusión `c62c6a2` (rama `claude/slice-bosque`), con la CI en verde;
@@ -4416,6 +4428,14 @@ bosque junto a una ciudad (Q9) y la medida de los fps.
    cada entrega. La prueba en vivo es la de los entregables 2 y 3. **Pendiente:** ver en el juego si el bosque pegado a
    una ciudad molesta (Q9), la medida de los fps y, tras fusionar y ver la CI en verde, pasar la spec a `Implemented`.
 
+**Repaso (2026-12-30), con `?arte=imagen` en el navegador.** Visto: la colina con sus rocas y la sierra de peñascos; un
+tile a medio talar y otro agotado, talados en vivo (`--tala`); dos unidades propias tapadas, con su silueta azul; el
+bosque delante de una muralla; los zooms 0,5, 1,5 y 2; y el bosque con las imágenes apagadas. **La Q9:** molesta. En una
+ciudad dentro del bosque los árboles tapan entera la muralla del frente y su puerta (las de (61, 78), (180, 474) y
+(501, 235)); la decisión de despejarlo es de producto. **Arreglado:** las siluetas costaban dos pantallas por fotograma
+sin nadie tapado (spec §9.1). **Sin comprobar en el navegador:** los cascotes de una colina picada, una unidad que
+entra y sale del bosque a la vista y una junto a un peñasco.
+
 ## E53 — Las casas distintas y el repaso de la ciudad
 
 **Estado: HECHO (2026-12-30)**, en `main` desde la fusión `a9bd226` (rama `claude/slice-casas`), con la CI en verde;
@@ -4458,3 +4478,8 @@ variantes de los demás edificios, calles y adornos dentro del bloque, y la medi
 4. **HECHO (2026-12-30)** — Docs (spec §9.1, `frontend.md`, `tools/art/README.md`) y `pnpm run verify:full` entera tras
    cada entrega. La prueba en vivo es la de los entregables 2 y 3. **Pendiente:** la medida de los fps de
    [SPEC-WORLD-SPRITES](../specs/world-sprites.md) §4.10.
+
+**Repaso (2026-12-30), con `?arte=imagen` en el navegador.** Visto en vivo, en la ciudad de `smoke_clan_a` mirada como
+ajena y con los atlas finales: una casa en obras que se termina, y un guerrero de `smoke_norse` que la golpea hasta el
+52 % de su vida, con el cambio a la imagen dañada. **Sin comprobar en el navegador:** un asedio en vivo hasta la ruina y
+una variante que no llega.
