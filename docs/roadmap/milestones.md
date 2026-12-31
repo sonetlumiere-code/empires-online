@@ -4387,7 +4387,7 @@ navegador:** el momento en que llega un chunk vecino y el respaldo sin WebGL 2.
 ## E52 — El bosque y los adornos
 
 **Estado: HECHO (2026-12-30)**, en `main` desde la fusión `c62c6a2` (rama `claude/slice-bosque`), con la CI en verde;
-los fps, medidos el 2026-12-30, y falta decidir la Q9. Contrato: [SPEC-FOREST-DECOR](../specs/forest-decor.md), propuesta y aceptada el 2026-12-30: es el segundo paso
+los fps, medidos el 2026-12-30, y la Q9, resuelta el 2026-12-31. Contrato: [SPEC-FOREST-DECOR](../specs/forest-decor.md), propuesta y aceptada el 2026-12-30: es el segundo paso
 del plan de arte que salió del análisis del 2026-12-29. La persona usuaria vio las muestras (árboles a tres alturas, sus
 seis especies, la densidad del bosque, los adornos del prado, rocas y peñascos, la sombra, la unidad tapada y la escena
 de hoy frente a la propuesta) y aceptó las diez decisiones con la recomendación del agente. Sin ADR ni invariantes:
@@ -4426,13 +4426,15 @@ bosque junto a una ciudad (Q9) y la medida de los fps.
    pasos de zoom y los fps.
 4. **HECHO (2026-12-30)** — Docs (spec §9.1, `frontend.md`, `tools/art/README.md`) y `pnpm run verify:full` entera tras
    cada entrega. La prueba en vivo es la de los entregables 2 y 3. Los fps y la mirada a la Q9, hechos el
-   2026-12-30. **Pendiente:** decidir si se despeja el bosque pegado a una ciudad.
+   2026-12-30. El 2026-12-31 la persona usuaria decidió despejar los dos tiles
+   del frente (`RN-LOOK-037`).
 
 **Repaso (2026-12-30), con `?arte=imagen` en el navegador.** Visto: la colina con sus rocas y la sierra de peñascos; un
 tile a medio talar y otro agotado, talados en vivo (`--tala`); dos unidades propias tapadas, con su silueta azul; el
 bosque delante de una muralla; los zooms 0,5, 1,5 y 2; y el bosque con las imágenes apagadas. **La Q9:** molesta. En una
 ciudad dentro del bosque los árboles tapan entera la muralla del frente y su puerta (las de (61, 78), (180, 474) y
-(501, 235)); la decisión de despejarlo es de producto. **Arreglado:** las siluetas costaban dos pantallas por fotograma
+(501, 235)). Resuelto el 2026-12-31: no se pinta el bosque de los dos tiles de delante (`RN-LOOK-037`);
+visto en el navegador en (61, 78), (501, 235) y (267, 18), y con `?arte=codigo` en la primera. **Arreglado:** las siluetas costaban dos pantallas por fotograma
 sin nadie tapado (spec §9.1). **Sin comprobar en el navegador:** los cascotes de una colina picada, una unidad que
 entra y sale del bosque a la vista y una junto a un peñasco.
 

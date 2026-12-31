@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { v1 } from '@empires-online/protocol';
 
-import { assaultOutline, buildingPlace, cityDepth, urbanTiles } from './cityGeometry';
+import { FRONT_CLEARING, assaultOutline, buildingPlace, cityDepth, clearedByCity, frontTiles, urbanTiles } from './cityGeometry';
 import { decorMesh, decorOf } from './art/chunkMesh';
 import { layout } from './art/atlas';
 import { depthOf, screenToTile, worldToIso, worldToScreen } from './iso';
@@ -124,5 +124,28 @@ describe('la zona sin árboles', () => {
     const chunk = { cx: 0, cy: 0, size, tiles: new Uint8Array(size * size).fill(1) } as never;
     const mesh = decorMesh(chunk, size, layout(), () => 100, (x, y) => urban.has(`${x},${y}`))!;
     expect(mesh.indices.length / 6).toBe((size * size - 49) * decorOf('forest', 0, 0, 100).length);
+  });
+});
+
+describe('el bosque delante de una ciudad (RN-LOOK-037)', () => {
+  const key = (t: { x: number; y: number }) => `${t.x - C.x},${t.y - C.y}`;
+  const front = new Set(frontTiles(C).map(key));
+
+  it('se despejan dos tiles por los dos lados del frente, con su esquina, y ninguno del fondo ni del bloque', () => {
+    expect(FRONT_CLEARING).toBe(2);
+    for (let dx = -R - 4; dx <= R + 4; dx++) {
+      for (let dy = -R - 4; dy <= R + 4; dy++) {
+        const ahead = Math.max(dx, dy) > R && Math.max(dx, dy) <= R + 2 && Math.min(dx, dy) >= -R;
+        expect(front.has(`${dx},${dy}`), `${dx},${dy}`).toBe(ahead);
+      }
+    }
+    for (const t of urbanTiles(C)) expect(front.has(key(t))).toBe(false);
+  });
+
+  it('en el frente sólo se quita el bosque; en el bloque, todo', () => {
+    expect(clearedByCity(false, true, 'forest')).toBe(true);
+    for (const ground of ['grass', 'hill', 'mountain', 'dirt', undefined]) expect(clearedByCity(false, true, ground), String(ground)).toBe(false);
+    for (const ground of ['forest', 'grass', undefined]) expect(clearedByCity(true, false, ground), String(ground)).toBe(true);
+    expect(clearedByCity(false, false, 'forest')).toBe(false);
   });
 });

@@ -7,7 +7,7 @@ unidad que tiene detrás.
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-FOREST-DECOR` |
-| Estado | Implemented (2026-12-30). Propuesta en `Draft` el 2026-12-30; la persona usuaria vio las muestras y aceptó ese día las diez recomendaciones de §10; en `main` desde la fusión `c62c6a2`, con la CI en verde. Los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10 y el repaso en el juego se hicieron el 2026-12-30: el bosque pegado a una ciudad molesta (Q9) y despejarlo espera la decisión de la persona usuaria (milestones §E52). |
+| Estado | Implemented (2026-12-30). Propuesta en `Draft` el 2026-12-30; la persona usuaria vio las muestras y aceptó ese día las diez recomendaciones de §10; en `main` desde la fusión `c62c6a2`, con la CI en verde. Los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10 y el repaso en el juego se hicieron el 2026-12-30: el bosque pegado a una ciudad molestaba (Q9) y la persona usuaria decidió despejar los dos tiles del frente (`RN-LOOK-037`, milestones §E52). |
 | Milestone | E52 El bosque y los adornos |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [world-sprites.md](world-sprites.md) (los adornos con imagen, la sombra aparte y el interruptor), [ground.md](ground.md) (el suelo sobre el que van), [unit-sprites.md](unit-sprites.md) (los topes de peso), [economy-forest.md](economy-forest.md) y [economy-stone.md](economy-stone.md) (lo que queda en un tile de bosque y de colina) |
@@ -89,7 +89,8 @@ se solapan, para que un bosque se lea como una masa de copas con el borde irregu
   debajo de la mitad, y sólo tocones cuando se agota.
 - El borde del bosque casa con el del suelo ([SPEC-GROUND](ground.md) §4.3): los árboles del borde no se salen de él
   más de lo que su copa pide.
-- El bloque de una ciudad sigue sin árboles.
+- El bloque de una ciudad sigue sin árboles. **Precisión (2026-12-31).** Y el bosque de los dos tiles de delante
+  (`RN-LOOK-037`).
 
 ### 4.3 Los adornos del prado
 
@@ -139,6 +140,7 @@ lo que se levanta del suelo: adornos, unidades y edificios, de atrás adelante.
 | `RN-LOOK-031` | Los adornos del prado salen de las coordenadas del mundo, no son recursos, no se eligen, no tapan un clic y no van sobre caminos, ciudades ni otros terrenos. |
 | `RN-LOOK-032` | Lo que está detrás de un árbol queda detrás: los adornos, las unidades y los edificios se ordenan entre sí por su posición en el mundo. |
 | `RN-LOOK-033` | Una unidad tapada por un adorno se sigue sabiendo dónde está y de quién es, y se elige igual. |
+| `RN-LOOK-037` | El bosque de los dos tiles de delante de una ciudad no se pinta, para que se vean su muralla y su puerta. Es sólo dibujo: el tile sigue siendo bosque. (2026-12-31, Q9) |
 
 `RN-LOOK-001` a `RN-LOOK-028` siguen valiendo.
 
@@ -218,6 +220,19 @@ De la segunda entrega (el prado, la colina, la montaña y la sombra):
 lo pasa entero aunque la capa esté vacía: dos pantallas por fotograma sin nadie tapado, unos 2 ms de los 5 a 7 que
 costaba la escena a 2880 × 1400 en la Mac de desarrollo, con imágenes y sin ellas. Ahora cada capa se filtra sólo en la
 caja de las siluetas que se ven (`ghostArea`) y no se pinta si no hay ninguna. Lo que se ve no cambia (`RN-LOOK-033`).
+
+**Precisión (2026-12-31), el frente de una ciudad** (Q9, `RN-LOOK-037`). En una ciudad dentro del bosque, los árboles
+tapaban entera la muralla del frente y su puerta. La persona usuaria vio muestras con ninguno, uno, dos y tres tiles
+despejados y eligió dos: con uno seguía tapada y con tres no se ganaba nada. Vale para toda ciudad, propia o ajena, con
+muralla o sin ella, y con el dibujo por código:
+
+- **Qué se despeja:** los árboles y los tocones de los dos tiles que siguen al bloque por sus dos lados del frente, con
+  la esquina entre ellos (`frontTiles`). Las flores, las rocas y los peñascos se quedan, y el fondo no cambia.
+- **Qué no cambia:** para el servidor el tile sigue siendo bosque, con su madera y su coste de paso, y se tala igual; el
+  suelo sigue siendo el del bosque. Un aldeano que tale ahí trabaja sin árbol a la vista. Una unidad en esa franja
+  deja de llevar silueta si no la tapa un árbol de más adelante.
+- La numeración salta a `RN-LOOK-037` porque `RN-LOOK-034` a `RN-LOOK-036` son de
+  [SPEC-BUILDING-VARIANTS](building-variants.md).
 
 ## 10. Decisiones de producto (2026-12-30)
 

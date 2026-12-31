@@ -1369,7 +1369,7 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 > (`textures.ts`) pinta al montar la escena en un solo lienzo y reparte en texturas. El terreno de un chunk es una malla
 > (cuatro vértices por tile) y sus adornos —árboles, rocas, picos—, otra, en `decorLayer` (hasta E52; ver «El bosque y los adornos»): encima del territorio y debajo
 > de las entidades, para que ningún árbol tape una unidad. La malla de adornos se rehace sólo en los chunks donde cambia
-> lo talado o lo picado, o donde aparece o se va una ciudad (su bloque va despejado). Las ciudades y los edificios son
+> lo talado o lo picado, o donde aparece o se va una ciudad (su bloque va despejado y, desde el 2026-12-31, también el bosque de los dos tiles de delante: `frontTiles`, `RN-LOOK-037`). Las ciudades y los edificios son
 > sprites; la muralla, dos, con media por detrás y media por delante. Sin atlas (o con un nombre sin dibujo) se pintan
 > las siluetas de antes. Las unidades son sprites con fotogramas: `frames.ts` decide, sin Pixi, qué animación, qué
 > fotograma y hacia dónde mira cada una, con la hora del servidor y no con los fps, y la escena sólo recorre por frame las
