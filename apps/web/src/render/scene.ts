@@ -40,7 +40,7 @@ import {
 import { buildingBarTop, pennantOf, shotHeight, topWithPennant, wallBar, type ImagePlace } from './buildingPlace';
 import { URBAN_SIDE, assaultOutline, cityDepth, urbanTiles } from './cityGeometry';
 import { CODE_SHEET, decorDepth, decorOf, decorRows, planFrame, terrainMesh, waveMesh, type Sheet } from './art/chunkMesh';
-import { CODE_TREE_COVER, IMAGE_TREE_COVER, hiddenByTree } from './occlusion';
+import { CODE_TREE_COVER, IMAGE_TREE_COVER, ghostArea, hiddenByTree } from './occlusion';
 import {
   AMBIENT_FRAMES,
   DEATH_MS,
@@ -648,8 +648,6 @@ export class IsoScene {
         const r = this.isoRect;
         this.shadowLayer.filterArea = new Rectangle(r.minX, r.minY, r.maxX - r.minX, r.maxY - r.minY);
       }
-      const r = this.isoRect;
-      for (const layer of Object.values(this.ghostLayers)) layer.filterArea = new Rectangle(r.minX, r.minY, r.maxX - r.minX, r.maxY - r.minY);
     }
     if (this.ghostDirty) {
       this.ghostDirty = false;
@@ -659,6 +657,7 @@ export class IsoScene {
     this.stepUnits();
     this.stepAnimations(app.ticker.deltaMS);
     this.stepSites();
+    this.fitGhosts();
     this.stepWaves();
     this.drawShots();
     this.stepAssaults();
@@ -852,6 +851,15 @@ export class IsoScene {
     ghost.scale.copyFrom(source.scale);
     ghost.position.set(entry.sprite.position.x + source.position.x, entry.sprite.position.y + source.position.y);
     ghost.visible = true;
+  }
+
+  /** El filtro de cada capa de siluetas, sólo sobre las que se ven; sin ninguna, la capa no se pinta. */
+  private fitGhosts(): void {
+    for (const layer of Object.values(this.ghostLayers)) {
+      const area = ghostArea(layer.children as Sprite[]);
+      layer.visible = area !== null;
+      if (area) layer.filterArea = new Rectangle(area.minX, area.minY, area.maxX - area.minX, area.maxY - area.minY);
+    }
   }
 
   private dressUnitArt(entry: UnitEntry, now: number): void {

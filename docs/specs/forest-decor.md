@@ -211,7 +211,13 @@ De la segunda entrega (el prado, la colina, la montaña y la sombra):
   el de un tile tapa parte de la unidad del tile vecino de detrás: cuenta como un árbol para la silueta. Con dos
   variantes, una sierra grande repite.
 - **La sombra** al 45 % vale para la capa de sombras de las imágenes; las sombras pintadas por código siguen al 34 %.
-- **Sin comprobar en el navegador:** la colina y la montaña con sus imágenes (milestones §E52).
+- **Visto en el navegador (2026-12-30):** la colina y la montaña con sus imágenes, junto a (417, 495) del mundo de
+  desarrollo (milestones §E52).
+
+**Precisión (2026-12-30), el coste de la silueta.** Las dos capas de siluetas llevaban su filtro sobre toda la vista, y Pixi
+lo pasa entero aunque la capa esté vacía: dos pantallas por fotograma sin nadie tapado, unos 2 ms de los 5 a 7 que
+costaba la escena a 2880 × 1400 en la Mac de desarrollo, con imágenes y sin ellas. Ahora cada capa se filtra sólo en la
+caja de las siluetas que se ven (`ghostArea`) y no se pinta si no hay ninguna. Lo que se ve no cambia (`RN-LOOK-033`).
 
 ## 10. Decisiones de producto (2026-12-30)
 

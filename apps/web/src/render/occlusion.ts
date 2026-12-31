@@ -4,6 +4,7 @@
  * su silueta encima.
  */
 import { worldToIso, type Point } from './iso';
+import type { Rect } from './culling';
 import { decorDepth } from './art/chunkMesh';
 import { unitDepth } from './unitPlace';
 
@@ -51,4 +52,36 @@ export function hiddenByTree(pos: Point, treeAt: TreeAt, cover: TreeCover): bool
     }
   }
   return false;
+}
+
+/** Lo que hace falta de una silueta para saber cuánto ocupa: lo cumple un `Sprite` de Pixi. */
+export interface GhostBox {
+  readonly visible: boolean;
+  readonly position: Point;
+  readonly anchor: Point;
+  readonly scale: Point;
+  readonly texture: { readonly width: number; readonly height: number };
+}
+
+/**
+ * La caja, en píxeles de escena, de las siluetas que se ven; `null` si no hay ninguna. Es el
+ * área del filtro de su capa: el filtro cuesta por píxel y Pixi lo pasa entero aunque la capa
+ * esté vacía, así que con toda la vista por área se pagaban dos pantallas en cada fotograma
+ * sin nadie tapado (SPEC-FOREST-DECOR §9.1).
+ */
+export function ghostArea(ghosts: Iterable<GhostBox>): Rect | null {
+  let area: Rect | null = null;
+  for (const g of ghosts) {
+    if (!g.visible) continue;
+    const w = g.texture.width * g.scale.x;
+    const h = g.texture.height * g.scale.y;
+    // En espejo la escala es negativa: el ancla queda al otro lado.
+    const x0 = g.position.x - g.anchor.x * w;
+    const y0 = g.position.y - g.anchor.y * h;
+    const box = { minX: Math.min(x0, x0 + w), maxX: Math.max(x0, x0 + w), minY: Math.min(y0, y0 + h), maxY: Math.max(y0, y0 + h) };
+    area = area
+      ? { minX: Math.min(area.minX, box.minX), maxX: Math.max(area.maxX, box.maxX), minY: Math.min(area.minY, box.minY), maxY: Math.max(area.maxY, box.maxY) }
+      : box;
+  }
+  return area;
 }
