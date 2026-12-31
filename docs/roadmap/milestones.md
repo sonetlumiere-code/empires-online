@@ -4096,8 +4096,8 @@ encontró que la interfaz estorbaba antes de poder juzgar la mecánica. Sin spec
 
 ## E46 — El aspecto del mundo
 
-**Estado: EN CURSO (2026-12-02)**, en `main` desde la fusión `4738e64` (rama `claude/slice-aspecto-mundo`), con la CI en
-verde; fusionado sin medir los fps (entregable 2), por decisión de la persona usuaria. Contrato:
+**Estado: HECHO (2026-12-30)**, en `main` desde la fusión `4738e64` (rama `claude/slice-aspecto-mundo`), con la CI en
+verde; fusionado sin medir los fps, por decisión de la persona usuaria, y medidos el 2026-12-30 (entregable 2). Contrato:
 [SPEC-WORLD-LOOK](../specs/world-look.md), propuesta y aceptada el 2026-12-01: la persona usuaria eligió el estilo B entre
 seis y aceptó las otras cinco decisiones con la recomendación del agente. Sin ADR nuevo: sólo cambia el cliente web. Nace
 de la primera sesión como jugador nuevo («Arreglo de la pantalla», arriba).
@@ -4111,9 +4111,10 @@ entra** (spec §2): el servidor, el protocolo, la base, los bots, archivos de im
 ### Entregables
 
 1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones y `RN-LOOK-001` a `RN-LOOK-006`. Sin invariantes.
-2. **PENDIENTE** — La medida de los fps (spec §4.6, Q5): el panel del navegador estaba oculto y así no hay fotogramas. La
+2. **HECHO (2026-12-30)** — La medida de los fps (spec §4.6, Q5): 120 fps antes (`bd811f6`) y después, con una ciudad y
+   con 200 unidades a la vista ([SPEC-WORLD-SPRITES](../specs/world-sprites.md) §4.10). Se aplazó porque el panel del navegador estaba oculto y así no hay fotogramas. La
    persona usuaria pidió fusionar sin medir (2026-12-02); se miden `bd811f6` y la fusión juntos, en cuanto el panel esté a la
-   vista. Hasta entonces la Q5 sigue sin cumplirse.
+   vista.
 3. **HECHO** — Primera entrega: el catálogo, el atlas, el terreno, el bosque, la colina y los edificios, con sus tests
    (`art.test.ts`) y sus mutaciones. **Visto en el navegador:** la hierba, el agua, el bosque con sus rodales y un claro
    talado con tocones, la ciudad propia y la ajena con casas y mercado, y la zona urbana despejada. **Sin comprobar en el
@@ -4123,18 +4124,18 @@ entra** (spec §2): el servidor, el protocolo, la base, los bots, archivos de im
    `projection.test.ts`) y sus mutaciones. **Visto en el navegador:** andar, talar, cargar, la selección, el andamio y la
    casa terminada, las olas, el aldeano y el guerrero. **Sin comprobar en el navegador:** el golpe, el daño, la muerte, el
    estandarte, los jinetes, el ariete, la caravana y `prefers-reduced-motion`.
-5. **A MEDIAS** — Docs (`docs/architecture/frontend.md`, spec §9.1), hechas; la medida de después y el repaso en el
-   navegador de lo que falta por ver, pendientes.
+5. **HECHO (2026-12-30)** — Docs (`docs/architecture/frontend.md`, spec §9.1), la medida de después y el repaso en el
+   navegador.
 
 **Repaso (2026-12-30), con `?arte=codigo` en el navegador.** Visto en el juego: el castillo, la muralla, el taller, el
 camino, la colina, la montaña, el bosque y el ariete. Visto inyectando en la escena de la página las vistas (no es una
 pelea ni una obra real): las obras por tramos, la muralla rota, el golpe, el daño, la muerte, los tres tonos del
 estandarte, los jinetes y la caravana. `prefers-reduced-motion` se comprobó forzando su valor en la escena: las
-animaciones se quedan quietas. De los entregables 3 y 4 no queda nada sin ver; falta la medida de los fps.
+animaciones se quedan quietas. De los entregables 3 y 4 no queda nada sin ver.
 
 ## E47 — Los sprites de imagen
 
-**Estado: HECHO (2026-12-29)**, en `main` desde la fusión `44eeb28`, con la CI en verde (los cinco jobs, sobre `c4a4ec9`); falta la medida de los fps. Abierto el 2026-12-23, en la rama `claude/slice-sprites-imagen`. Contrato:
+**Estado: HECHO (2026-12-29)**, en `main` desde la fusión `44eeb28`, con la CI en verde (los cinco jobs, sobre `c4a4ec9`); los fps, medidos el 2026-12-30. Abierto el 2026-12-23, en la rama `claude/slice-sprites-imagen`. Contrato:
 [SPEC-WORLD-SPRITES](../specs/world-sprites.md), propuesta y aceptada el 2026-12-23: la persona usuaria aceptó las siete
 decisiones con la recomendación del agente. Con [ADR-054](../decisions/ADR-054-art-asset-pipeline.md): sólo cambia el
 cliente web y nace la herramienta de arte. Sale de la auditoría de ese día sobre cómo acercar el juego a los RTS
@@ -4153,9 +4154,9 @@ protocolo, la base, los bots, el resto del arte, el suelo con imágenes, la inte
 
 1. **HECHO** — Aceptación: spec en `Accepted` con §10 como decisiones, `RN-LOOK-007` a `RN-LOOK-014` y ADR-054. Sin
    invariantes. La precisión de [SPEC-WORLD-LOOK](../specs/world-look.md) §2.
-2. **PENDIENTE** — La medida de antes (spec §4.10): la que E46 dejó sin hacer. El 2026-12-23 el panel del navegador siguió
+2. **HECHO (2026-12-30)** — La medida de antes (spec §4.10), junto con la de después. Se aplazó: la que E46 dejó sin hacer. El 2026-12-23 el panel del navegador siguió
    oculto y así no hay fotogramas que medir; con las imágenes apagadas la escena es la de antes, y se mide junto con la de
-   después en cuanto el panel esté a la vista. Hasta entonces la Q6 sigue sin cumplirse.
+   después en cuanto el panel esté a la vista.
 3. **HECHO** — El cliente: el catálogo con dos fuentes y los atlas que se cargan tras arrancar con `?arte=imagen`, la
    máscara teñida, la capa de sombras, las ocho direcciones, el cadáver, los adornos con una malla por atlas y el zoom
    por pasos entre 0,5 y 2, con sus tests (`images.test.ts`, `zoom.test.ts`, `iso.test.ts` y `publicArt.test.ts` sobre los
@@ -4175,13 +4176,13 @@ protocolo, la base, los bots, el resto del arte, el suelo con imágenes, la inte
    **Lo flojo:** el aldeano es sencillo, sin cara ni manos; de frente el andar se nota poco, y en las direcciones en
    espejo el hacha y el tronco cambian de mano. El daño de la casa es discreto.
 5. **A MEDIAS** — Docs (`docs/architecture/frontend.md`, spec §9.1), hechas; `pnpm run verify:full` pasa entero el
-   2026-12-23. **Pendientes:** la medida de después, a zoom 1 y a 0,5 (con la del entregable 2), y el juicio del piloto por
+   2026-12-23. La medida de después, hecha el 2026-12-30 (spec §4.10). **Pendiente:** el juicio del piloto por
    la persona usuaria (spec §4.9): mirarlo en el navegador con `?arte=imagen` y decidir si el resto del arte se hace así.
    El contorno fino (Q7) y la enseña de la casa se deciden en ese juicio.
 
 ## E48 — La ciudad a escala
 
-**Estado: HECHO (2026-12-29)**, en `main` desde la fusión `3086ed2`, con la CI en verde (los cinco jobs, sobre `c4a4ec9`); falta la medida de los fps. Abierto el 2026-12-24, en la rama `claude/slice-edificios`, abierta sobre la de E47 (entonces sin fusionar).
+**Estado: HECHO (2026-12-29)**, en `main` desde la fusión `3086ed2`, con la CI en verde (los cinco jobs, sobre `c4a4ec9`); los fps, medidos el 2026-12-30. Abierto el 2026-12-24, en la rama `claude/slice-edificios`, abierta sobre la de E47 (entonces sin fusionar).
 Contrato: [SPEC-CITY-SCALE](../specs/city-scale.md), propuesta y aceptada el 2026-12-24: la persona usuaria juzgó el piloto
 de E47 («los edificios aún no se parecen a los del género y deben ser más grandes»), vio cinco maquetas de tamaño y aceptó
 las siete decisiones con la recomendación del agente. Con [ADR-055](../decisions/ADR-055-city-footprint-and-slots.md) e
@@ -4224,7 +4225,7 @@ edificios nuevos, el resto del arte de edificios y la medida de los fps de E47.
 
 ## E49 — Las unidades con imágenes
 
-**Estado: HECHO (2026-12-29)**, en `main` desde la fusión `0edb183`, con la CI en verde (los cinco jobs, sobre `c4a4ec9`); falta la medida de los fps. Abierto el 2026-12-25, en la rama `claude/slice-unidades-imagen`, abierta sobre la de E48 (entonces sin
+**Estado: HECHO (2026-12-29)**, en `main` desde la fusión `0edb183`, con la CI en verde (los cinco jobs, sobre `c4a4ec9`); los fps, medidos el 2026-12-30. Abierto el 2026-12-25, en la rama `claude/slice-unidades-imagen`, abierta sobre la de E48 (entonces sin
 fusionar, como la de E47). Contrato: [SPEC-UNIT-SPRITES](../specs/unit-sprites.md), propuesta y aceptada el 2026-12-25: la
 persona usuaria pidió «un aldeano y unas unidades a la altura de los edificios», vio las muestras (tres variantes del
 aldeano, la infantería, los jinetes, las máquinas y las ocho unidades juntas en dos proporciones) y aceptó las ocho
@@ -4273,8 +4274,8 @@ resto del arte de edificios, el suelo, mirar al objetivo, los proyectiles y ence
    el navegador:** las animaciones en movimiento (el paso, el golpe a su ritmo, si las piezas finas parpadean); el pico
    y el capazo de piedra (las colinas quedan a 160 tiles); el berserker, la caravana, el catafracto y el arquero a
    caballo, con sus peanas grandes; los restos del ariete y de los jinetes; el fardo del botín sobre una imagen; el fallo
-   de un atlas y `prefers-reduced-motion`. **Pendientes:** la medida de los fps (spec §9), que necesita el panel a la
-   vista, como la de E47; y el juicio de la persona usuaria con todo en movimiento. **Lo flojo del arte**, para ese
+   de un atlas y `prefers-reduced-motion`. La medida de los fps, hecha el 2026-12-30 con la de E47.
+   **Pendiente:** el juicio de la persona usuaria con todo en movimiento. **Lo flojo del arte**, para ese
    juicio: de frente y de espaldas los golpes se leen poco (la lanza y la espada salen cortas o de canto) y el caballo
    es una figura estrecha; el tiro del arquero a caballo se nota poco; al andar, los pies y los cascos resbalan algo; en
    el segundo fotograma de la caída, de espaldas, el cuerpo parece flotar un instante; y las caras no se distinguen a
@@ -4282,7 +4283,7 @@ resto del arte de edificios, el suelo, mirar al objetivo, los proyectiles y ence
 
 ## E50 — Los edificios que faltan
 
-**Estado: HECHO (2026-12-29)**, en `main` desde la fusión `694c428`, con la CI en verde (los cinco jobs, sobre `c4a4ec9`); falta la medida de los fps. Abierto el 2026-12-25, en la rama `claude/slice-edificios-imagen`, abierta sobre la de E49 (entonces sin
+**Estado: HECHO (2026-12-29)**, en `main` desde la fusión `694c428`, con la CI en verde (los cinco jobs, sobre `c4a4ec9`); los fps, medidos el 2026-12-30. Abierto el 2026-12-25, en la rama `claude/slice-edificios-imagen`, abierta sobre la de E49 (entonces sin
 fusionar, como las de E47 y E48). Contrato: [SPEC-BUILDING-SPRITES](../specs/building-sprites.md), propuesta y aceptada el
 2026-12-25: la persona usuaria pidió seguir con los edificios, vio las muestras (dos castillos, dos talleres, tres
 alturas de muralla con sus estados, tres opciones de enseña y la ciudad completa) y aceptó las ocho decisiones con la
@@ -4326,13 +4327,13 @@ del castillo, rehacer el daño de la casa y del mercado, y encender las imágene
    el navegador:** los estados con daño y en ruinas de los tres edificios y de la muralla (un ariete golpeándola hasta
    abrirla); el disparo del castillo desde su torre; una ciudad ajena amurallada, en rojo; el edificio del hueco del
    fondo y su clic con la muralla delante; una unidad en las dos esquinas laterales; el contorno del asalto ya
-   corregido; y la sombra de un atlas que llega tarde. **Pendiente:** la medida de los fps con una ciudad a la vista,
-   que necesita el panel visible; de ella depende encender las imágenes para todos (Q5), que es cambiar
+   corregido; y la sombra de un atlas que llega tarde. La medida de los fps, hecha el 2026-12-30: la condición
+   de la Q5 se cumple. **Pendiente:** que la persona usuaria decida encender las imágenes para todos, que es cambiar
    `IMAGES_BY_DEFAULT` y su test. Hasta entonces siguen tras `?arte=imagen`.
 
 ## E51 — El suelo continuo
 
-**Estado: HECHO (2026-12-29)**, en `main` desde la fusión `c4a4ec9`, con la CI en verde (los cinco jobs, sobre `c4a4ec9`); falta la medida de los fps. Abierto el 2026-12-29, en la rama `claude/slice-suelo`, abierta sobre `main` (con E47 a E50 fusionados y entonces sin
+**Estado: HECHO (2026-12-29)**, en `main` desde la fusión `c4a4ec9`, con la CI en verde (los cinco jobs, sobre `c4a4ec9`); los fps, medidos el 2026-12-30. Abierto el 2026-12-29, en la rama `claude/slice-suelo`, abierta sobre `main` (con E47 a E50 fusionados y entonces sin
 empujar). Contrato: [SPEC-GROUND](../specs/ground.md), propuesta y aceptada el 2026-12-29: la persona usuaria pidió
 comparar nuestros gráficos con los de un juego de navegador del género y acercarlos a ese nivel; el análisis, de técnica
 y con palabras y medidas, dio que la diferencia que más se ve es el suelo. Vio las muestras (el suelo de hoy frente al
@@ -4374,9 +4375,8 @@ unidades, los caminos curvos, la niebla y la medida de los fps.
    hierba, el momento en que llega un chunk vecino, los pasos de zoom 0,5, 1,5 y 2, el respaldo sin WebGL 2 y los fps.
 4. **HECHO (2026-12-29)** — Docs (spec §9.1, `frontend.md`, `tools/art/README.md`) y `pnpm run verify:full` entera
    tras cada entrega. La prueba en vivo es la de los entregables 2 y 3, con lo que quedó sin comprobar anotado allí.
-   **Pendiente:** la medida de los fps de [SPEC-WORLD-SPRITES](../specs/world-sprites.md) §4.10, que incluye ya el
-   suelo y de la que sigue dependiendo encender las imágenes para todos; y, tras fusionar y ver la CI en verde, pasar
-   la spec a `Implemented`.
+   La medida de los fps de [SPEC-WORLD-SPRITES](../specs/world-sprites.md) §4.10, que incluye el
+   suelo, se hizo el 2026-12-30.
 
 **Repaso (2026-12-30), con `?arte=imagen` en el navegador.** Visto: la colina, la montaña y el agua con su textura y sus
 fronteras; tres orillas de hierba (junto a (421, 80), (291, 168) y (64, 166)); el borde entre chunks, sin costura; una
@@ -4387,7 +4387,7 @@ navegador:** el momento en que llega un chunk vecino y el respaldo sin WebGL 2.
 ## E52 — El bosque y los adornos
 
 **Estado: HECHO (2026-12-30)**, en `main` desde la fusión `c62c6a2` (rama `claude/slice-bosque`), con la CI en verde;
-faltan la colina y la montaña en el navegador y la medida de los fps. Contrato: [SPEC-FOREST-DECOR](../specs/forest-decor.md), propuesta y aceptada el 2026-12-30: es el segundo paso
+los fps, medidos el 2026-12-30, y falta decidir la Q9. Contrato: [SPEC-FOREST-DECOR](../specs/forest-decor.md), propuesta y aceptada el 2026-12-30: es el segundo paso
 del plan de arte que salió del análisis del 2026-12-29. La persona usuaria vio las muestras (árboles a tres alturas, sus
 seis especies, la densidad del bosque, los adornos del prado, rocas y peñascos, la sombra, la unidad tapada y la escena
 de hoy frente a la propuesta) y aceptó las diez decisiones con la recomendación del agente. Sin ADR ni invariantes:
@@ -4425,8 +4425,8 @@ bosque junto a una ciudad (Q9) y la medida de los fps.
    la sierra de peñascos (no hay ninguna cerca de las ciudades de prueba), una unidad junto a un peñasco, los otros
    pasos de zoom y los fps.
 4. **HECHO (2026-12-30)** — Docs (spec §9.1, `frontend.md`, `tools/art/README.md`) y `pnpm run verify:full` entera tras
-   cada entrega. La prueba en vivo es la de los entregables 2 y 3. **Pendiente:** ver en el juego si el bosque pegado a
-   una ciudad molesta (Q9), la medida de los fps y, tras fusionar y ver la CI en verde, pasar la spec a `Implemented`.
+   cada entrega. La prueba en vivo es la de los entregables 2 y 3. Los fps y la mirada a la Q9, hechos el
+   2026-12-30. **Pendiente:** decidir si se despeja el bosque pegado a una ciudad.
 
 **Repaso (2026-12-30), con `?arte=imagen` en el navegador.** Visto: la colina con sus rocas y la sierra de peñascos; un
 tile a medio talar y otro agotado, talados en vivo (`--tala`); dos unidades propias tapadas, con su silueta azul; el
@@ -4439,7 +4439,7 @@ entra y sale del bosque a la vista y una junto a un peñasco.
 ## E53 — Las casas distintas y el repaso de la ciudad
 
 **Estado: HECHO (2026-12-30)**, en `main` desde la fusión `a9bd226` (rama `claude/slice-casas`), con la CI en verde;
-faltan una obra y un asedio en vivo en el navegador y la medida de los fps. Contrato: [SPEC-BUILDING-VARIANTS](../specs/building-variants.md), propuesta y aceptada el 2026-12-30: es el
+los fps, medidos el 2026-12-30, y falta ver un asedio en vivo hasta la ruina. Contrato: [SPEC-BUILDING-VARIANTS](../specs/building-variants.md), propuesta y aceptada el 2026-12-30: es el
 último paso del plan de arte que salió del análisis del 2026-12-29. La persona usuaria vio las muestras (tres casas
 nuevas, la casa girada y espejada, la teja, el desgaste, el daño rehecho y la ciudad de hoy frente a la propuesta) y
 aceptó las ocho decisiones con la recomendación del agente, entre ellas subir el tope de descarga de 4 a 5 MB. Sin ADR
@@ -4476,8 +4476,8 @@ variantes de los demás edificios, calles y adornos dentro del bloque, y la medi
    casa que se daña o se termina en vivo, un asedio de verdad, una ciudad ajena con los atlas nuevos (se miró en las
    hojas y con los de la primera entrega), una variante que no llega y los fps.
 4. **HECHO (2026-12-30)** — Docs (spec §9.1, `frontend.md`, `tools/art/README.md`) y `pnpm run verify:full` entera tras
-   cada entrega. La prueba en vivo es la de los entregables 2 y 3. **Pendiente:** la medida de los fps de
-   [SPEC-WORLD-SPRITES](../specs/world-sprites.md) §4.10.
+   cada entrega. La prueba en vivo es la de los entregables 2 y 3. La medida de los fps de
+   [SPEC-WORLD-SPRITES](../specs/world-sprites.md) §4.10 se hizo el 2026-12-30.
 
 **Repaso (2026-12-30), con `?arte=imagen` en el navegador.** Visto en vivo, en la ciudad de `smoke_clan_a` mirada como
 ajena y con los atlas finales: una casa en obras que se termina, y un guerrero de `smoke_norse` que la golpea hasta el

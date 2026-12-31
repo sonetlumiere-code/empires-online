@@ -6,7 +6,7 @@ a su calle, la teja y la piedra con el desgaste del uso, y el daño y las ruinas
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-BUILDING-VARIANTS` |
-| Estado | Implemented (2026-12-30). Propuesta en `Draft` el 2026-12-30; la persona usuaria vio las muestras y aceptó ese día las ocho recomendaciones de §10; en `main` desde la fusión `a9bd226`, con la CI en verde. Falta ver en el juego una casa que se termina o se daña en vivo y una ciudad ajena con los atlas finales, y la medida de los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10 (milestones §E53). |
+| Estado | Implemented (2026-12-30). Propuesta en `Draft` el 2026-12-30; la persona usuaria vio las muestras y aceptó ese día las ocho recomendaciones de §10; en `main` desde la fusión `a9bd226`, con la CI en verde. Los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10 y el repaso en el juego se hicieron el 2026-12-30; falta lo anotado como sin comprobar en el navegador (milestones §E53). |
 | Milestone | E53 Las casas distintas y el repaso de la ciudad |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [city-scale.md](city-scale.md) (el bloque, los huecos y la casa), [building-sprites.md](building-sprites.md) (los edificios con imagen y su Q7), [unit-sprites.md](unit-sprites.md) (los topes de peso), [world-sprites.md](world-sprites.md) (el catálogo con dos fuentes) |
@@ -48,7 +48,7 @@ dibujo propio (§4.5).
 - Variantes del mercado, del taller, del castillo, del centro urbano y de la muralla: hay uno de cada por ciudad.
 - Calles, plazas y adornos dentro del bloque; humo, fuego animado y banderas que ondean.
 - Despejar el bosque junto a una ciudad ([SPEC-FOREST-DECOR](forest-decor.md) Q9).
-- La medida de los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10: sigue pendiente allí.
+- La medida de los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10: se hizo allí el 2026-12-30.
 
 ## 3. Actores
 

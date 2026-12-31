@@ -6,7 +6,7 @@ primeros edificios se estrenan con imágenes de un juego de modelos nuevo.
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-CITY-SCALE` |
-| Estado | Implemented (2026-12-29). Propuesta en `Draft` el 2026-12-24; la persona usuaria vio las maquetas y aceptó las siete recomendaciones de §10 ese día; en `main` desde la fusión `3086ed2`, con la CI en verde. Falta la medida de los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10, de la que depende encender las imágenes para todos, y lo anotado como sin comprobar en el navegador (milestones §E48). |
+| Estado | Implemented (2026-12-29). Propuesta en `Draft` el 2026-12-24; la persona usuaria vio las maquetas y aceptó las siete recomendaciones de §10 ese día; en `main` desde la fusión `3086ed2`, con la CI en verde. Los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10 se midieron el 2026-12-30; encender las imágenes para todos espera la decisión de la persona usuaria. Falta lo anotado como sin comprobar en el navegador (milestones §E48). |
 | Milestone | E48 La ciudad a escala |
 | Canon | §1.3 (el servidor es la única verdad), §10 (geometría rectangular), §12 (persistencia), §13 (protocolo), §19 (niveles de test) |
 | Depende de | [city.md](city.md), [economy-wood.md](economy-wood.md), [combat-pillage.md](combat-pillage.md), [combat-siege.md](combat-siege.md), [siege-engines.md](siege-engines.md), [castle-age.md](castle-age.md), [city-fall.md](city-fall.md), [bots-defense.md](bots-defense.md), [bots-assault.md](bots-assault.md), [world-sprites.md](world-sprites.md) |
@@ -44,7 +44,7 @@ primeros edificios de un juego de modelos más rico.
 - Edificios nuevos (cuartel, establo…), más de ocho huecos, o huecos de tamaño distinto para un edificio concreto.
 - El resto del arte de edificios (taller, castillo, muralla): siguen con el dibujo por código, ampliado a su hueco, hasta
   otro slice. Edificios distintos por civilización.
-- La medida de los fps que [world-sprites.md](world-sprites.md) tiene pendiente.
+- La medida de los fps que [world-sprites.md](world-sprites.md) hizo el 2026-12-30.
 
 ## 3. Actores
 

@@ -7,7 +7,7 @@ sobre tierra pisada.
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-GROUND` |
-| Estado | Implemented (2026-12-29). Propuesta en `Draft` el 2026-12-29; la persona usuaria vio las muestras y aceptó las nueve recomendaciones de §10 ese día; en `main` desde la fusión `c4a4ec9`, con la CI en verde. Falta la medida de los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10, de la que depende encender las imágenes para todos, y lo anotado como sin comprobar en el navegador (milestones §E51). |
+| Estado | Implemented (2026-12-29). Propuesta en `Draft` el 2026-12-29; la persona usuaria vio las muestras y aceptó las nueve recomendaciones de §10 ese día; en `main` desde la fusión `c4a4ec9`, con la CI en verde. Los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10 se midieron el 2026-12-30; encender las imágenes para todos espera la decisión de la persona usuaria. Falta lo anotado como sin comprobar en el navegador (milestones §E51). |
 | Milestone | E51 El suelo continuo |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [world-look.md](world-look.md) (el terreno por código y `RN-LOOK-002`), [world-sprites.md](world-sprites.md) (el catálogo con dos fuentes, la procedencia y el interruptor), [unit-sprites.md](unit-sprites.md) (los topes de peso), [city-scale.md](city-scale.md) (el bloque de 7 × 7) |
@@ -57,7 +57,7 @@ texturas, que además derivan de otro juego con licencia de compartir igual, no 
 - La niebla de guerra y el borde del mundo; el minimapa.
 - El agua animada más allá de las olas de hoy; clima, día y noche.
 - Más variantes de casa y el repaso del daño ([SPEC-BUILDING-SPRITES](building-sprites.md) Q7).
-- La medida de los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10: sigue pendiente allí; este slice añade el suelo
+- La medida de los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10: se hizo allí el 2026-12-30; este slice añade el suelo
   a lo que hay que medir (§4.6).
 
 ## 3. Actores

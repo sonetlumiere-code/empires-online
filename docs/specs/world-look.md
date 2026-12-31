@@ -6,7 +6,7 @@ por código en el cliente, antes de las primeras partidas de prueba de la person
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-WORLD-LOOK` |
-| Estado | Accepted (2026-12-01). Propuesta en `Draft` el mismo día; la persona usuaria eligió el estilo B entre seis y aceptó las otras cinco recomendaciones de §10. En `main` desde la fusión `4738e64`, con la CI en verde; no pasa a `Implemented` hasta medir los fps (Q5) y repasar en el navegador lo que falta (milestones §E46). |
+| Estado | Implemented (2026-12-30). Aceptada el 2026-12-01. Propuesta en `Draft` el mismo día; la persona usuaria eligió el estilo B entre seis y aceptó las otras cinco recomendaciones de §10. En `main` desde la fusión `4738e64`, con la CI en verde; los fps (Q5) se midieron y el repaso en el navegador se completó el 2026-12-30 (milestones §E46). |
 | Milestone | E46 El aspecto del mundo |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [economy-forest.md](economy-forest.md), [economy-stone.md](economy-stone.md), [civilization-units.md](civilization-units.md), [siege-engines.md](siege-engines.md), [assault-map.md](assault-map.md), [city-fall.md](city-fall.md) |
@@ -107,6 +107,9 @@ sólo adorno (agua, estandarte, balanceo); lo que informa se queda, con un fotog
 Antes de tocar nada se miden los fps de la escena de hoy en el navegador, con el panel visible, en dos casos: una ciudad
 y una pelea con 200 unidades a la vista. La medida de después no puede ser peor (Q5). El objetivo de 60 fps de
 [frontend.md](../architecture/frontend.md) §7.6 nadie lo ha medido todavía.
+
+**Medida (2026-12-30).** En los dos casos, 120 fps antes (`bd811f6`) y después, el tope de la pantalla de esta Mac: la Q5
+se cumple. Los números y el método, en [SPEC-WORLD-SPRITES](world-sprites.md) §4.10.
 
 ### 4.7 Reglas
 
