@@ -7,7 +7,7 @@ sobre tierra pisada.
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-GROUND` |
-| Estado | Implemented (2026-12-29). Propuesta en `Draft` el 2026-12-29; la persona usuaria vio las muestras y aceptó las nueve recomendaciones de §10 ese día; en `main` desde la fusión `c4a4ec9`, con la CI en verde. Falta la medida de los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10, de la que depende encender las imágenes para todos, y lo anotado como sin comprobar en el navegador (milestones §E51). |
+| Estado | Implemented (2026-12-29). Propuesta en `Draft` el 2026-12-29; la persona usuaria vio las muestras y aceptó las nueve recomendaciones de §10 ese día; en `main` desde la fusión `c4a4ec9`, con la CI en verde. Los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10 se midieron el 2026-12-30; las imágenes se ven sin pedirlas desde ese día, por decisión de la persona usuaria. Falta lo anotado como sin comprobar en el navegador (milestones §E51). |
 | Milestone | E51 El suelo continuo |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [world-look.md](world-look.md) (el terreno por código y `RN-LOOK-002`), [world-sprites.md](world-sprites.md) (el catálogo con dos fuentes, la procedencia y el interruptor), [unit-sprites.md](unit-sprites.md) (los topes de peso), [city-scale.md](city-scale.md) (el bloque de 7 × 7) |
@@ -57,7 +57,7 @@ texturas, que además derivan de otro juego con licencia de compartir igual, no 
 - La niebla de guerra y el borde del mundo; el minimapa.
 - El agua animada más allá de las olas de hoy; clima, día y noche.
 - Más variantes de casa y el repaso del daño ([SPEC-BUILDING-SPRITES](building-sprites.md) Q7).
-- La medida de los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10: sigue pendiente allí; este slice añade el suelo
+- La medida de los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10: se hizo allí el 2026-12-30; este slice añade el suelo
   a lo que hay que medir (§4.6).
 
 ## 3. Actores
@@ -140,7 +140,8 @@ la ciudad.
   WebP con pérdida y a densidad 1 (Q5, [ADR-056](../decisions/ADR-056-ground-layers-and-textures.md)); los atlas de
   recortes siguen en PNG.
 - **El interruptor:** el suelo con texturas va con las demás imágenes, tras `?arte=imagen` hasta que se enciendan para
-  todos (`RN-LOOK-014`, `RN-LOOK-023`). La medida de los fps pendiente incluye el suelo nuevo.
+  todos (`RN-LOOK-014`, `RN-LOOK-023`). **Precisión (2026-12-30).** Encendidas para todos, con los fps medidos también
+  con este suelo.
 - **El respaldo:** si las texturas no llegan, o con las imágenes apagadas, el suelo se pinta por código, como hoy
   (`RN-LOOK-007`). Ese dibujo pierde el mosaico: un solo tono por terreno y la variación en manchas de varios tiles
   (Q8). Las fronteras, la orilla y la tierra de la ciudad valen también para el respaldo: son las mismas capas con

@@ -1387,7 +1387,8 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 > sólo tocones agotado; cada adorno dice su dibujo por código (`name`) y su imagen (`img`), y se pinta con ella si su
 > clase está completa. `occlusion.ts` (puro) decide si un árbol tapa el cuerpo de una unidad (`hiddenByTree`), y la
 > escena pinta entonces su silueta: el mismo dibujo en `ghostLayers`, dos capas encima de `entityLayer` (propia y
-> ajena), cada una con un `ColorMatrixFilter` que lo deja en un solo color. Se vuelve a mirar cuando la unidad se mueve
+> ajena), cada una con un `ColorMatrixFilter` que lo deja en un solo color, limitado a la caja de las que se
+> ven (`ghostArea`): sin ninguna, la capa no se pinta y no cuesta. Se vuelve a mirar cuando la unidad se mueve
 > y cuando cambian los árboles (`ghostDirty`). Los adornos del prado (`meadowOf`) salen de las coordenadas, en corros, y
 > sólo existen con imagen (`Placed.name` es `null`); las rocas, los cascotes y el peñasco tienen imagen y dibujo por
 > código. La capa de sombras de las imágenes va al 45 %.
@@ -1416,8 +1417,8 @@ Regla práctica: los píxeles nacen en la capa 3, viven un frame y mueren en la 
 
 > **Las imágenes (2026-12-23, [SPEC-WORLD-SPRITES](../specs/world-sprites.md), E47).** El catálogo tiene dos fuentes:
 > el dibujo por código de siempre y los atlas de imagen de `public/art/` (un PNG y un JSON por atlas, listados en
-> `index.json` con su procedencia). Están apagados (`IMAGES_BY_DEFAULT`, `art/imageLoad.ts`): `?arte=imagen` en la
-> dirección los enciende y `?arte=codigo` los apaga el día que pasen a verse sin pedirlos (`imagesEnabled`, que lee
+> `index.json` con su procedencia). Se ven sin pedirlos desde el 2026-12-30 (`IMAGES_BY_DEFAULT`, `art/imageLoad.ts`):
+> `?arte=codigo` en la dirección los apaga (`imagesEnabled`, que lee
 > `GameCanvas` y pasa a `IsoScene` como `SceneOptions.images`). Encendidos, la escena pide el índice y, a la vez, los atlas de
 > edificios y adornos (`ImageArtLoader`, `art/imageLoad.ts`; los de unidades, abajo, en E49); apagado no pide nada y la escena es la de E46. Lo puro va sin Pixi: los nombres
 > y lo que necesita cada tipo (`art/imageNames.ts`), la validación del índice y de cada JSON y el catálogo de lo que

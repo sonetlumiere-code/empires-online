@@ -7,7 +7,7 @@ unidad que tiene detrás.
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-FOREST-DECOR` |
-| Estado | Implemented (2026-12-30). Propuesta en `Draft` el 2026-12-30; la persona usuaria vio las muestras y aceptó ese día las diez recomendaciones de §10; en `main` desde la fusión `c62c6a2`, con la CI en verde. Falta ver en el juego la colina y la montaña con sus imágenes y si el bosque pegado a una ciudad molesta (Q9), y la medida de los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10 (milestones §E52). |
+| Estado | Implemented (2026-12-30). Propuesta en `Draft` el 2026-12-30; la persona usuaria vio las muestras y aceptó ese día las diez recomendaciones de §10; en `main` desde la fusión `c62c6a2`, con la CI en verde. Los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10 y el repaso en el juego se hicieron el 2026-12-30: el bosque pegado a una ciudad molesta (Q9) y despejarlo espera la decisión de la persona usuaria (milestones §E52). |
 | Milestone | E52 El bosque y los adornos |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [world-sprites.md](world-sprites.md) (los adornos con imagen, la sombra aparte y el interruptor), [ground.md](ground.md) (el suelo sobre el que van), [unit-sprites.md](unit-sprites.md) (los topes de peso), [economy-forest.md](economy-forest.md) y [economy-stone.md](economy-stone.md) (lo que queda en un tile de bosque y de colina) |
@@ -53,7 +53,7 @@ técnica del género, con dibujo propio (§4.6).
 - Los árboles que se mueven con el viento, las estaciones, el clima, día y noche.
 - Animales, cercas, cultivos y cualquier adorno que sugiera una mecánica que no existe.
 - Más variantes de casa y el repaso del daño ([SPEC-BUILDING-SPRITES](building-sprites.md) Q7).
-- La medida de los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10: sigue pendiente allí; este slice añade los
+- La medida de los fps de [SPEC-WORLD-SPRITES](world-sprites.md) §4.10: se hizo allí el 2026-12-30; este slice añade los
   adornos a lo que hay que medir.
 
 ## 3. Actores
@@ -211,7 +211,13 @@ De la segunda entrega (el prado, la colina, la montaña y la sombra):
   el de un tile tapa parte de la unidad del tile vecino de detrás: cuenta como un árbol para la silueta. Con dos
   variantes, una sierra grande repite.
 - **La sombra** al 45 % vale para la capa de sombras de las imágenes; las sombras pintadas por código siguen al 34 %.
-- **Sin comprobar en el navegador:** la colina y la montaña con sus imágenes (milestones §E52).
+- **Visto en el navegador (2026-12-30):** la colina y la montaña con sus imágenes, junto a (417, 495) del mundo de
+  desarrollo (milestones §E52).
+
+**Precisión (2026-12-30), el coste de la silueta.** Las dos capas de siluetas llevaban su filtro sobre toda la vista, y Pixi
+lo pasa entero aunque la capa esté vacía: dos pantallas por fotograma sin nadie tapado, unos 2 ms de los 5 a 7 que
+costaba la escena a 2880 × 1400 en la Mac de desarrollo, con imágenes y sin ellas. Ahora cada capa se filtra sólo en la
+caja de las siluetas que se ven (`ghostArea`) y no se pinta si no hay ninguna. Lo que se ve no cambia (`RN-LOOK-033`).
 
 ## 10. Decisiones de producto (2026-12-30)
 

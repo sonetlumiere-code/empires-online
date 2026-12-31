@@ -386,13 +386,13 @@ describe('el interruptor y la carga (RN-LOOK-014, RN-LOOK-007)', () => {
     }
   });
 
-  it('RN-LOOK-014: hoy, apagado por defecto; se enciende con `?arte=imagen`', () => {
-    expect(IMAGES_BY_DEFAULT).toBe(false);
-    expect(imagesEnabled('')).toBe(false);
+  it('RN-LOOK-023: encendidas para todos sin pedirlas; `?arte=codigo` vuelve al dibujo por código', () => {
+    expect(IMAGES_BY_DEFAULT).toBe(true);
+    expect(imagesEnabled('')).toBe(true);
+    expect(imagesEnabled('?arte')).toBe(true);
     expect(imagesEnabled('?arte=imagen')).toBe(true);
-    expect(imagesEnabled('?x=1&arte=imagen')).toBe(true);
     expect(imagesEnabled('?arte=codigo')).toBe(false);
-    expect(imagesEnabled('?arte')).toBe(false);
+    expect(imagesEnabled('?x=1&arte=codigo')).toBe(false);
   });
 
   it('RN-LOOK-014: apagado no pide nada, ni el índice', () => {

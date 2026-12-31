@@ -6,7 +6,7 @@ género, y un piloto de arte decide si esa manera de producirlas vale para todo 
 | Campo | Valor |
 |---|---|
 | Spec ID | `SPEC-WORLD-SPRITES` |
-| Estado | Implemented (2026-12-29). Propuesta en `Draft` el 2026-12-23; la persona usuaria aceptó las siete recomendaciones de §10 ese día; en `main` desde la fusión `44eeb28`, con la CI en verde. Falta la medida de los fps de §4.10, de la que depende encender las imágenes para todos, y lo anotado como sin comprobar en el navegador (milestones §E47). |
+| Estado | Implemented (2026-12-29). Propuesta en `Draft` el 2026-12-23; la persona usuaria aceptó las siete recomendaciones de §10 ese día; en `main` desde la fusión `44eeb28`, con la CI en verde. Los fps de §4.10 se midieron el 2026-12-30; las imágenes se ven sin pedirlas desde ese día, por decisión de la persona usuaria. Falta lo anotado como sin comprobar en el navegador (milestones §E47). |
 | Milestone | E47 Los sprites de imagen |
 | Canon | §1.3 (el servidor es la única verdad), §19 (niveles de test) |
 | Depende de | [world-look.md](world-look.md) |
@@ -192,6 +192,28 @@ que costó cada tipo, lo que pesa y los fps. Y decide: seguir así con el resto 
 4 MB de descarga con una ciudad propia en pantalla, con los atlas de unidades pedidos cuando hacen falta. **Precisión (2026-12-30).** El de
 descarga pasa a 5 MB ([SPEC-BUILDING-VARIANTS](building-variants.md) Q7).
 
+**Medida (2026-12-30).** MacBook Pro con M1 Pro, pantalla de 120 Hz, con batería; panel del navegador a la vista, web en
+modo desarrollo, lienzo de 2880 × 1800 píxeles (1440 × 900 a densidad 2) y el arreglo de las siluetas de
+[SPEC-FOREST-DECOR](forest-decor.md) §9.1 puesto. Cada fila son 1,8 s quieta y 1,5 s arrastrando la cámara, y sólo vale
+si, con el juego parado, el navegador da 100 fps o más antes y después (con el panel oculto baja a uno o dos). El coste es
+dibujar un fotograma y esperar a la GPU, sin el tope de la pantalla. La pelea son 200 unidades de los ocho tipos,
+inyectadas en la escena.
+
+| Sitio | Zoom | Fps con imágenes | Fps por código | Fps antes de E46 (`bd811f6`) | Coste con imágenes | Coste por código | Coste antes de E46 |
+|---|---|---|---|---|---|---|---|
+| La ciudad propia | los cinco | 120 | 120 | 120 (a 1) | 4,0-4,9 ms | 2,2-4,1 ms | 2,0-3,2 ms |
+| Una ciudad amurallada en un bosque | los cinco | 120 | 120 | 120 (a 1) | 4,7-6,9 ms | 2,9-3,9 ms | 2,3-2,8 ms |
+| Bosque denso | los cinco | 120 | 120 | 120 (a 1) | 5,0-6,7 ms | 3,3-3,8 ms | 2,0-2,8 ms |
+| 200 unidades | 0,5 y 1 | 120 | 120 | 120 (a 1) | 4,9-5,0 ms | 2,6-2,7 ms | 2,2-2,3 ms |
+
+- **Arrastrando** se queda entre 118 y 120 fps en las tres; lo peor, a zoom 0,5 en la ciudad, un fotograma o dos lentos
+  por pasada, de hasta 42 ms con imágenes y 24 ms por código, cuando entran chunks.
+- **Qué pesa** con imágenes (a 2880 × 1400, antes del arreglo): las siluetas, 2,0 a 2,3 ms; la capa de sombras, 1,1 ms;
+  las filas de adornos, de 0,2 ms en prado a 1,7 ms en bosque a zoom 0,5; todo el suelo por capas, de 0,1 a 0,3 ms.
+- **La Q6 se cumple en esta Mac:** 60 fps con una ciudad a la vista, y los mismos fps que el dibujo por código y que
+  antes de E46 en los dos casos. El tope de 120 Hz esconde que un fotograma con imágenes cuesta hasta el doble: en un
+  equipo mucho más lento la diferencia se vería, y ahí no se ha medido.
+
 ### 4.11 Reglas
 
 | ID | Regla |
@@ -209,6 +231,7 @@ descarga pasa a 5 MB ([SPEC-BUILDING-VARIANTS](building-variants.md) Q7).
 
 **Precisión (2026-12-25).** [SPEC-BUILDING-SPRITES](building-sprites.md) (Q5, `RN-LOOK-023`) decide que las imágenes se
 vean sin pedirlas en cuanto se midan los fps de §4.10; hasta entonces `RN-LOOK-014` sigue como está.
+**Precisión (2026-12-30).** Medidos y encendidas: se ven sin parámetro, y `?arte=codigo` las apaga.
 
 ## 5. Errores
 
@@ -248,7 +271,7 @@ No asigna invariantes: el cliente sólo dibuja ([INV-SEC-001](../invariants/secu
 **El catálogo y los atlas.**
 
 - **El interruptor** (`RN-LOOK-014`) es `?arte=imagen` en la dirección de la página. Sin él no se crea la capa de sombras
-  ni se pide ningún fichero.
+  ni se pide ningún fichero. **Precisión (2026-12-30).** Eso vale ahora sólo con `?arte=codigo` (`RN-LOOK-023`).
 - **Los ficheros** de `apps/web/public/art/`: `index.json` lista los atlas con su procedencia; cada atlas es un PNG y un
   JSON con sus recortes, todo en píxeles de la imagen y a densidad 2. Un recorte lleva su ancla y, si los tiene, la
   esquina de su máscara (del mismo tamaño) y el recorte de su sombra.

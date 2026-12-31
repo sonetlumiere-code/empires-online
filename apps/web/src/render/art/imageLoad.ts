@@ -2,7 +2,7 @@
  * El interruptor y la carga de los atlas de imagen (SPEC-WORLD-SPRITES §4.1, §4.9). Puro: la
  * red, la imagen y el aviso llegan como funciones, para probarlo sin navegador.
  *
- * Apagado (lo de siempre) no se pide nada (RN-LOOK-014). Encendido se pide el índice y, a la
+ * Apagado (`?arte=codigo`) no se pide nada (RN-LOOK-014). Encendido se pide el índice y, a la
  * vez, cada atlas que no es de una unidad; el que llega y valida se entrega, y el que falla se
  * avisa una vez y sus nombres siguen con el dibujo por código (RN-LOOK-007). Los de un tipo de
  * unidad se piden la primera vez que hace falta (RN-LOOK-019). Las texturas del suelo
@@ -15,10 +15,10 @@ import { parseAtlas, parseIndex, type GroundEntry, type ImageAtlas, type IndexEn
 export const ART_BASE = '/art/';
 
 /**
- * Si las imágenes se ven sin pedirlas. Apagadas hasta que la medida de los fps lo permita
- * (RN-LOOK-014, RN-LOOK-023): encenderlas para todos es cambiar esta constante.
+ * Si las imágenes se ven sin pedirlas. Encendidas para todos desde el 2026-12-30, con los fps
+ * medidos (RN-LOOK-023); el dibujo por código queda de respaldo y tras `?arte=codigo`.
  */
-export const IMAGES_BY_DEFAULT: boolean = false;
+export const IMAGES_BY_DEFAULT: boolean = true;
 
 /** El interruptor en la dirección de la página: `?arte=imagen` enciende y `?arte=codigo` apaga; sin él, lo que haya por defecto. */
 export function imagesEnabled(search: string, byDefault: boolean = IMAGES_BY_DEFAULT): boolean {

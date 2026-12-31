@@ -484,26 +484,27 @@ Matices que conviene no maquillar:
   está en `Implemented` y la persona usuaria aceptó sus seis decisiones: el constructor tiene guardias según su era, en
   su puesto, los entrena antes que nada en alarma y los manda a por el portaestandarte. Medido en una pasada corta; la
   ejecución larga espera al 2026-12-03. Sin ADR, migración ni cambios en el servidor.
-- **E46 está en `main`** desde la fusión `4738e64`, con la CI en verde; [SPEC-WORLD-LOOK](specs/world-look.md) sigue en
-  `Accepted`: el terreno, los edificios y las unidades tienen dibujo propio y animaciones, hechos por código en el cliente
-  (estilo B, elegido por la persona usuaria). Faltan la medida de los fps y el repaso en el navegador. Sin ADR, migración
-  ni cambios en el servidor.
+- **E46 está en `main`** desde la fusión `4738e64`, con la CI en verde; [SPEC-WORLD-LOOK](specs/world-look.md) está en
+  `Implemented`: el terreno, los edificios y las unidades tienen dibujo propio y animaciones, hechos por código en el cliente
+  (estilo B, elegido por la persona usuaria). Los fps se midieron y el repaso se completó el 2026-12-30. Sin ADR,
+  migración ni cambios en el servidor.
 - **E47 a E51 están en `main`** desde las fusiones `44eeb28`, `3086ed2`, `0edb183`, `694c428` y `c4a4ec9`, con la CI en
   verde, y sus specs en `Implemented`: [SPEC-WORLD-SPRITES](specs/world-sprites.md) (el catálogo pinta imágenes, con
   [ADR-054](decisions/ADR-054-art-asset-pipeline.md)), [SPEC-CITY-SCALE](specs/city-scale.md) (el bloque de 7 × 7, con
   [ADR-055](decisions/ADR-055-city-footprint-and-slots.md) y su migración), [SPEC-UNIT-SPRITES](specs/unit-sprites.md)
   (las ocho unidades), [SPEC-BUILDING-SPRITES](specs/building-sprites.md) (el castillo, el taller y la muralla) y
   [SPEC-GROUND](specs/ground.md) (el suelo continuo, con fronteras y orilla, con
-  [ADR-056](decisions/ADR-056-ground-layers-and-textures.md)). Las imágenes siguen tras `?arte=imagen`: falta medir los
-  fps para encenderlas para todos. El suelo continuo se ve ya sin ellas, con texturas por código.
+  [ADR-056](decisions/ADR-056-ground-layers-and-textures.md)). Las imágenes se ven sin pedirlas desde el
+  2026-12-30, con los fps medidos; `?arte=codigo` vuelve al dibujo por código. El suelo continuo se ve
+  también sin ellas, con texturas por código.
 - **E52 está en `main`** desde la fusión `c62c6a2`, con la CI en verde; [SPEC-FOREST-DECOR](specs/forest-decor.md) está
   en `Implemented`: seis árboles del tamaño del género por rodales, los adornos ordenados con unidades y edificios, la
   silueta de la unidad tapada, adornos en el prado, y rocas y peñascos con imagen. Sin ADR, migración ni cambios en el
-  servidor. Falta ver en el juego la colina y la montaña, y medir los fps.
+  servidor. El bosque pegado a una ciudad tapa su muralla: despejarlo está por decidir (Q9).
 - **E53 está en `main`** desde la fusión `a9bd226`, con la CI en verde; [SPEC-BUILDING-VARIANTS](specs/building-variants.md)
   está en `Implemented`: cuatro casas distintas por hueco, la de siempre también girada, la teja y la piedra con
   desgaste, y el daño de la casa y la ruina del mercado rehechos. El tope de descarga sube a 5 MB. Sin ADR, migración ni
-  cambios en el servidor. Falta ver en vivo una obra que termina y un asedio, y medir los fps.
+  cambios en el servidor. Falta ver en vivo un asedio hasta la ruina.
 
 - **La identidad vive en `apps/web`** desde [ADR-018](decisions/ADR-018-identity-store-and-ticket-issuer.md): un
   almacén propio (base `empires_identity`), contraseñas con `scrypt`, una cookie de sesión y el ticket firmado en

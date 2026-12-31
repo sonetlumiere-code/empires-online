@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { worldToIso } from './iso';
 import { decorDepth } from './art/chunkMesh';
-import { CODE_TREE_COVER, IMAGE_TREE_COVER, UNIT_BODY_PX, hiddenByTree, type TreeAt } from './occlusion';
+import { CODE_TREE_COVER, IMAGE_TREE_COVER, UNIT_BODY_PX, ghostArea, hiddenByTree, type TreeAt } from './occlusion';
 import { unitDepth } from './unitPlace';
 
 /** Árboles en pie, cada uno en el centro de su tile. */
@@ -56,5 +56,29 @@ describe('qué árbol tapa a una unidad', () => {
     expect(hiddenByTree(walking, trees([11, 10]), IMAGE_TREE_COVER)).toBe(true);
     // Y sigue sin taparla el del tile del que sale, que se pinta detrás.
     expect(hiddenByTree(walking, trees([10, 10]), IMAGE_TREE_COVER)).toBe(false);
+  });
+});
+
+describe('el área del filtro de las siluetas', () => {
+  const ghost = (x: number, y: number, visible = true, flip = 1) => ({
+    visible,
+    position: { x, y },
+    anchor: { x: 0.25, y: 1 },
+    scale: { x: 0.5 * flip, y: 0.5 },
+    texture: { width: 80, height: 120 },
+  });
+
+  it('sin ninguna unidad tapada no hay área: la capa no se pinta y su filtro no cuesta', () => {
+    expect(ghostArea([])).toBeNull();
+    expect(ghostArea([ghost(0, 0, false), ghost(500, 90, false)])).toBeNull();
+  });
+
+  it('con una, sólo su dibujo, también en espejo', () => {
+    expect(ghostArea([ghost(100, 200)])).toEqual({ minX: 90, maxX: 130, minY: 140, maxY: 200 });
+    expect(ghostArea([ghost(100, 200, true, -1)])).toEqual({ minX: 70, maxX: 110, minY: 140, maxY: 200 });
+  });
+
+  it('con varias, la caja de todas las que se ven', () => {
+    expect(ghostArea([ghost(100, 200), ghost(9_000, 9_000, false), ghost(300, 100)])).toEqual({ minX: 90, maxX: 330, minY: 40, maxY: 200 });
   });
 });
